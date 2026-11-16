@@ -152,6 +152,28 @@ h2 {
   }
 }
 
+/*
+ * Reduced motion, everywhere. Components turn off their own movement for a
+ * reader who asks - the home page lays its scenes out as a still page, the
+ * typing sets its text at once, the carousel jumps - and this is the net
+ * under all of it: any transition or keyframe animation still left runs
+ * straight to where it ends, so a state change shows at once and nothing
+ * loops. A duration of nearly nothing rather than none, so that whatever
+ * listens for a transition or an animation ending still hears it.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 .limitWidth {
   max-width: 1200px;
   margin-left: auto;

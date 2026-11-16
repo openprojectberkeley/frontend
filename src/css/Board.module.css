@@ -354,8 +354,12 @@
         transition: none;
     }
 
-    .flash {
+    /* Shown at once: the flash's keyframes would otherwise still hold the
+       name hidden until they had played. */
+    .flash,
+    .inView .flash {
         visibility: visible;
+        animation: none;
     }
 
     .flash::before {

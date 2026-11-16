@@ -5,6 +5,7 @@ import styles from '../css/ImmersiveHero.module.css';
 import homeStyles from '../css/HomePage.module.css';
 import LogoMark, { DISC_CENTRE_X, DISC_CENTRE_Y, DISC_WIDTH } from './LogoMark';
 import useScrollPlayhead from './useScrollPlayhead';
+import useScrollCue from './useScrollCue';
 import LogoArc, { arcMiddle, arcOutline, arcPath, STROKE_WIDTH } from './LogoArc';
 import { clearHeaderTone, setHeaderTone } from './headerTone';
 import screenHeight from './screenHeight';
@@ -14,6 +15,7 @@ import LogoSpill from './LogoSpill';
 import MomentStrip from './MomentStrip';
 import useTitlePixels from './useTitlePixels';
 import JoinScene from './JoinScene';
+import { communityMoments } from '../data/communityMoments';
 import StarField, { ABOUT_STARS_REACH, STAR_LAYERS, scatter } from './StarField';
 import { clients } from '../data/clientsData';
 import { whereWeWork, whereWeWorkRound, whereWeWorkRowScale, whereWeWorkScale } from '../data/whereWeWork';
@@ -722,6 +724,45 @@ const clamp01 = (value) => Math.min(1, Math.max(0, value));
 const snapToDevice = (px, dpr) => Math.round(px * dpr) / dpr;
 
 /*
+ * The words of the hero's scenes, kept apart from where they are laid out so
+ * the moving version and the still one under reduced motion - see StillScenes
+ * - say exactly the same thing.
+ */
+const WHAT_IS_BODY = (
+  <>
+    We are a group of students striving to redefine tech club culture at Berkeley. Open
+    Project is dedicated to creating a medium for passionate students to meet and work on
+    projects that make a positive difference in the world — without the unnecessary selective
+    application process.
+  </>
+);
+
+const PROJECTS_BODY = [
+  <>
+    Our club offers a dynamic array of projects, ranging from web/mobile development to data
+    science. The projects undertaken each semester are <strong>student-led</strong>, with
+    members empowered to propose ideas, evaluate options, and select the projects they want to
+    work on. This allows for a highly personalized and fulfilling experience for all members.
+  </>,
+  <>
+    Additionally, we offer <strong>client projects</strong>, giving members the opportunity to
+    work on impactful projects for organizations and gain valuable experience.
+  </>,
+];
+
+const COMMUNITY_BODY = (
+  <>
+    Project teams will be with a{' '}
+    <span className={styles.communityHighlight}>group of students (10-15)</span> to
+    encourage a tight-knit community where team members can really get to know each
+    other. Socials beyond general team meetings will vary by team such as
+    after-meeting dinners or late-night boba runs. In addition, there will be
+    multiple club-wide socials throughout the semester so you have the chance to
+    meet everyone in the club!
+  </>
+);
+
+/*
  * The copy that rides on the two big circles. It is laid out as ordinary text,
  * aligned to one side and allowed to hang off the circle it sits on - the
  * circle is the backdrop, not a mask, so nothing here is clipped to it.
@@ -739,18 +780,10 @@ function ProjectsCopy() {
           <span className={styles.ink}>Projects</span>
         </h2>
         <p className={`${styles.overlayBody} ${styles.drift4}`}>
-          <span className={styles.ink}>
-            Our club offers a dynamic array of projects, ranging from web/mobile development to data
-            science. The projects undertaken each semester are <strong>student-led</strong>, with
-            members empowered to propose ideas, evaluate options, and select the projects they want to
-            work on. This allows for a highly personalized and fulfilling experience for all members.
-          </span>
+          <span className={styles.ink}>{PROJECTS_BODY[0]}</span>
         </p>
         <p className={`${styles.overlayBody} ${styles.drift5}`}>
-          <span className={styles.ink}>
-            Additionally, we offer <strong>client projects</strong>, giving members the opportunity to
-            work on impactful projects for organizations and gain valuable experience.
-          </span>
+          <span className={styles.ink}>{PROJECTS_BODY[1]}</span>
         </p>
         </div>
       </>
@@ -769,17 +802,97 @@ function ProjectsCopy() {
           <span className={styles.ink}>What is Open Project?</span>
         </h2>
         <p className={`${styles.overlayBody} ${styles.drift2}`}>
-          <span className={styles.ink}>
-            We are a group of students striving to redefine tech club culture at Berkeley. Open
-            Project is dedicated to creating a medium for passionate students to meet and work on
-            projects that make a positive difference in the world — without the unnecessary selective
-            application process.
-          </span>
+          <span className={styles.ink}>{WHAT_IS_BODY}</span>
         </p>
         </div>
       </>
     );
   }
+
+/*
+ * The hero's scenes for a reader who has asked for reduced motion: the same
+ * words, logos and photographs, laid out as an ordinary page below the first
+ * screen instead of played on a pinned stage as the page scrolls. Nothing in
+ * here moves; it is all simply there to be read.
+ */
+function StillScenes() {
+  return (
+    <div className={`${styles.still} limitWidth`}>
+      <section className={styles.stillScene} aria-labelledby="still-what-is">
+        <img className={styles.stillArt} src={speechbubble} alt="" />
+        <div>
+          <h2 id="still-what-is" className={styles.stillTitle}>
+            What is Open Project?
+          </h2>
+          <p className={styles.stillBody}>{WHAT_IS_BODY}</p>
+        </div>
+      </section>
+
+      <section className={`${styles.stillScene} ${styles.stillSceneFlip}`} aria-labelledby="still-projects">
+        <img className={styles.stillArt} src={triangle} alt="" />
+        <div>
+          <h2 id="still-projects" className={styles.stillTitle}>
+            Projects
+          </h2>
+          {PROJECTS_BODY.map((body, index) => (
+            <p key={index} className={styles.stillBody}>
+              {body}
+            </p>
+          ))}
+        </div>
+      </section>
+
+      {/* Each set of logos on the ground it is drawn for: the clients' are
+          white, for the hero's coloured band, so they sit on the dark; the
+          employers' are in their own colours and land on paper in the hero,
+          so they sit on paper here too. */}
+      {[
+        { id: 'still-clients', title: HEADING_FROM, logos: clients, dark: true },
+        { id: 'still-where', title: HEADING_TO, logos: whereWeWork, dark: false },
+      ].map(({ id, title, logos, dark }) =>
+        logos.length > 0 ? (
+          <section key={id} className={styles.stillLogos} aria-labelledby={id}>
+            <h2 id={id} className={styles.stillTitle}>
+              {title}
+            </h2>
+            <ul className={`${styles.stillLogoList} ${dark ? styles.stillLogoListDark : ''}`}>
+              {logos.map((logo) => (
+                <li key={logo}>
+                  <img src={logo} alt="" loading="lazy" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null,
+      )}
+
+      <section className={styles.stillCommunity} aria-labelledby="still-community">
+        <div className={styles.stillScene}>
+          <img className={styles.stillArt} src={star} alt="" />
+          <div>
+            <h2 id="still-community" className={`${styles.stillTitle} ${styles.stillTitleStar}`}>
+              Community
+            </h2>
+            <p className={styles.stillBody}>{COMMUNITY_BODY}</p>
+          </div>
+        </div>
+
+        {/* The moments that pass by in the hero, in the same date order. A
+            clip is shown by its poster: nothing here plays. */}
+        <ul className={styles.stillMoments}>
+          {communityMoments.map((moment, index) => (
+            <li key={index}>
+              <figure className={styles.stillMoment}>
+                <img src={moment.image || moment.poster} alt={moment.caption} loading="lazy" />
+                <figcaption>{moment.caption}</figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
 
   // Accelerating away from rest: what a thing leaving under its own power does.
   const easeIn = (t) => t * t;
@@ -864,6 +977,9 @@ function ProjectsCopy() {
 
   export default function ImmersiveHero() {
     const prefersReducedMotion = useReducedMotion();
+    /* Under reduced motion there is no playhead to fade the cue, so it goes
+       once the page is off the top, as the other pages' cues do. */
+    const atTop = useScrollCue();
 
     const sectionRef = useRef(null);
     const stageRef = useRef(null);
@@ -1974,7 +2090,8 @@ function ProjectsCopy() {
         ref={sectionRef}
         className={styles.section}
         // Reduced motion gets a plain one-screen hero: pinning a stage that never
-        // moves would only be screens of scrolling that do nothing.
+        // moves would only be screens of scrolling that do nothing. The scenes
+        // follow it as an ordinary page - see StillScenes.
         style={{ height: prefersReducedMotion ? '100vh' : `${(TIMELINE_END + 1) * 100}vh` }}
       >
         <div ref={stageRef} className={styles.stage}>
@@ -2203,13 +2320,7 @@ function ProjectsCopy() {
                   Community
                 </h2>
                 <p ref={communityBodyRef} className={styles.communityBody}>
-                  Project teams will be with a{' '}
-                  <span className={styles.communityHighlight}>group of students (10-15)</span> to
-                  encourage a tight-knit community where team members can really get to know each
-                  other. Socials beyond general team meetings will vary by team such as
-                  after-meeting dinners or late-night boba runs. In addition, there will be
-                  multiple club-wide socials throughout the semester so you have the chance to
-                  meet everyone in the club!
+                  {COMMUNITY_BODY}
                 </p>
               </div>
             </div>
@@ -2394,7 +2505,11 @@ function ProjectsCopy() {
             aria-label="Scroll down"
             // The shared rule fades the cue over 0.3s, which would lag a value
             // the playhead rewrites every frame.
-            style={{ transition: 'none' }}
+            style={
+              prefersReducedMotion
+                ? { transition: 'none', opacity: atTop ? 1 : 0, pointerEvents: atTop ? 'auto' : 'none' }
+                : { transition: 'none' }
+            }
             onClick={scrollToPlayheadOne}
           >
             <span className={homeStyles.scrollCueMain}>⌄</span>
@@ -2415,6 +2530,8 @@ function ProjectsCopy() {
           </div>
         </div>
       </section>
+
+      {prefersReducedMotion && <StillScenes />}
 
       {/*
         Scene six's stars, after the section rather than in its stage: see

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import styles from '../css/ImmersiveHero.module.css';
 import scramble from './scramble';
 
@@ -9,11 +10,20 @@ import scramble from './scramble';
  * The full text sits invisibly underneath and holds the box's shape, so
  * nothing around it reflows as the letters arrive; the live letters are laid
  * over it.
+ *
+ * Every scramble here checks for reduced motion itself, so a caller that does
+ * not pass `instant` still sets its text at once for a reader who asked for it.
  */
 export default function ScrambleText({ text, delay, duration, hold, className }) {
   const liveRef = useRef(null);
+  const instant = useReducedMotion();
 
   useEffect(() => {
+    if (instant) {
+      if (liveRef.current) liveRef.current.textContent = text;
+      return undefined;
+    }
+
     let frame = null;
     const start = performance.now() + delay;
 
@@ -30,7 +40,7 @@ export default function ScrambleText({ text, delay, duration, hold, className })
     return () => {
       if (frame !== null) window.cancelAnimationFrame(frame);
     };
-  }, [text, delay, duration, hold]);
+  }, [text, delay, duration, hold, instant]);
 
   return (
     <span className={`${styles.scrambleBox} ${className ?? ''}`}>
@@ -59,7 +69,9 @@ export default function ScrambleText({ text, delay, duration, hold, className })
  * followed; the full sentence under it, holding the shape, is hidden from
  * everything.
  */
-export function ScrambleRuns({ runs, play, delay = 0, duration, hold, instant, className }) {
+export function ScrambleRuns({ runs, play, delay = 0, duration, hold, instant: asked, className }) {
+  const reducedMotion = useReducedMotion();
+  const instant = asked || reducedMotion;
   const nodeRefs = useRef([]);
   const playedRef = useRef(false);
   // Read in the effect by ref, so a new array of the same runs on a render
@@ -157,7 +169,9 @@ export function ScrambleRuns({ runs, play, delay = 0, duration, hold, instant, c
  * text can't paint for a frame before the scramble starts - and the work runs
  * in a layout effect, so the first frame is already the old text.
  */
-export function useScrambleSwap(text, write, { duration, hold, instant }) {
+export function useScrambleSwap(text, write, { duration, hold, instant: asked }) {
+  const reducedMotion = useReducedMotion();
+  const instant = asked || reducedMotion;
   const shownRef = useRef(text);
   const writeRef = useRef(write);
 
