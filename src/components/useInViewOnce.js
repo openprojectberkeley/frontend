@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { ROUTE_MS } from './motion';
 
-/* The page slides in over this long - see AnimatedRoutes. */
-const ROUTE_SETTLE_MS = 400;
+/* Once the page has finished sliding in, with a frame or two to spare. */
+const ROUTE_SETTLE_MS = ROUTE_MS + 50;
 
 /*
  * Raised the first time `ref` is on screen, at least `bottomShare` of the

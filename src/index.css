@@ -112,6 +112,45 @@ h2 {
   --font-title: "argent-pixel-cf", "Paper Mono", monospace;
 }
 
+/*
+ * Motion tokens. Every curve the site repeats lives here, so a reveal on one
+ * page and a wipe on another stay the same family; one-off curves tuned for a
+ * single moment stay where they are used. The JS side mirrors these in
+ * components/motion.js.
+ *
+ *   --ease-out     things arriving or revealing: fast start, long settle
+ *                  (≈ ease-out-quint). The house curve.
+ *   --ease-in-out  things already on screen moving off or across.
+ *   --ease-fill    the CTA fills: nearly all of the travel in the first fifth.
+ *
+ * Durations run from small feedback (--dur-1) to large surfaces (--dur-4);
+ * reveals and illustrative moments set their own, longer times.
+ */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-fill: cubic-bezier(0.13, 1, 0.26, 1);
+
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --dur-3: 240ms;
+  --dur-4: 300ms;
+
+  /*
+   * The yellow squiggle under links. The moving one is for hover only; the
+   * current page's link wears the still one, so nothing in the header crawls
+   * for as long as the reader stays on a page.
+   */
+  --squiggle-moving: url("data:image/svg+xml;charset=utf8,%3Csvg id='squiggle-link' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' xmlns:ev='http://www.w3.org/2001/xml-events' viewBox='0 0 20 4'%3E%3Cstyle type='text/css'%3E.squiggle{animation:shift 0.5s linear infinite;}@keyframes shift {from {transform:translateX(0);}to {transform:translateX(-20px);}}%3C/style%3E%3Cpath fill='none' stroke='%23F9C12C' stroke-width='2' class='squiggle' d='M0,3.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3'/%3E%3C/svg%3E");
+  --squiggle-still: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 4'%3E%3Cpath fill='none' stroke='%23F9C12C' stroke-width='2' d='M0,3.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --squiggle-moving: var(--squiggle-still);
+  }
+}
+
 .limitWidth {
   max-width: 1200px;
   margin-left: auto;

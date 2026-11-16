@@ -105,13 +105,28 @@
     height: 90%;
 }
 
-.links a:hover, .activeLink {
-    background-image: url("data:image/svg+xml;charset=utf8,%3Csvg id='squiggle-link' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' xmlns:ev='http://www.w3.org/2001/xml-events' viewBox='0 0 20 4'%3E%3Cstyle type='text/css'%3E.squiggle{animation:shift 0.5s linear infinite;}@keyframes shift {from {transform:translateX(0);}to {transform:translateX(-20px);}}%3C/style%3E%3Cpath fill='none' stroke='%23F9C12C' stroke-width='2' class='squiggle' d='M0,3.5 c 5,0,5,-3,10,-3 s 5,3,10,3 c 5,0,5,-3,10,-3 s 5,3,10,3'/%3E%3C/svg%3E");
+/*
+ * The current page's link wears the squiggle still; a hovered one wears it
+ * moving - see --squiggle-* in index.css. Hover only where there is a pointer
+ * to hover with, or a tap on a phone would leave it crawling under the link.
+ */
+.activeLink {
+    background-image: var(--squiggle-still);
     background-position: 0 100%;
     background-size: auto 6px;
     padding-bottom: 5px;
     background-repeat: repeat-x;
     text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .links a:hover {
+        background-image: var(--squiggle-moving);
+        background-position: 0 100%;
+        background-size: auto 6px;
+        padding-bottom: 5px;
+        background-repeat: repeat-x;
+    }
 }
 
 /*
@@ -223,10 +238,12 @@
         box-shadow 140ms ease;
 }
 
-.links a.openportalLink:hover {
-    background-color: white;
-    background-image: none;
-    color: #cd9700;
+@media (hover: hover) and (pointer: fine) {
+    .links a.openportalLink:hover {
+        background-color: white;
+        background-image: none;
+        color: #cd9700;
+    }
 }
 
 .hamburger {
@@ -325,15 +342,28 @@
         z-index: 2;
     }
 
+    /*
+     * Slid in from the right, the side the hamburger is on, so the menu comes
+     * out of the button that opened it. Moved by transform rather than by
+     * `left`, so the slide needs no layout on every frame.
+     *
+     * Hidden once it is out of sight, so its links are not tabbed to while
+     * closed: the visibility waits for the slide out to finish, and on the way
+     * in turns on at once.
+     */
     .links {
         display: flex;
         position: fixed;
-        left: -100%;
+        left: 0;
         flex-direction: column;
         top: 0rem;
         width: 100%;
         text-align: center;
-        transition: 0.3s;
+        transform: translateX(100%);
+        visibility: hidden;
+        transition:
+            transform var(--dur-2) var(--ease-out),
+            visibility 0s linear var(--dur-2);
         height: 99%;
         z-index: 2;
         justify-content: center;
@@ -342,9 +372,22 @@
         padding-left: 0px;
     }
 
+    /* Opening is a little slower than closing: the reader wants it gone at
+       once, but it has to be seen to come from somewhere. */
     .linksActive {
         composes: links;
-        left: 0px;
+        transform: none;
+        visibility: visible;
+        transition:
+            transform 280ms var(--ease-out),
+            visibility 0s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .links,
+        .linksActive {
+            transition: none;
+        }
     }
 
     .links a,
@@ -441,11 +484,13 @@
  * On white, a white hover fill would dissolve into the page, so the button
  * keeps a gold ring to hold its edge. Drawn inset so it costs no layout.
  */
-:global(html.op-light) .links a.openportalLink:hover,
-:global(html.op-light) .linksActive a.openportalLink:hover {
-    background-color: white;
-    color: #cd9700;
-    box-shadow: inset 0 0 0 1.5px #cd9700;
+@media (hover: hover) and (pointer: fine) {
+    :global(html.op-light) .links a.openportalLink:hover,
+    :global(html.op-light) .linksActive a.openportalLink:hover {
+        background-color: white;
+        color: #cd9700;
+        box-shadow: inset 0 0 0 1.5px #cd9700;
+    }
 }
 
 /*

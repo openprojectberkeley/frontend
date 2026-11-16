@@ -6,6 +6,7 @@ import ScrambleText from './ScrambleText';
 import { NavLink, useLocation } from 'react-router-dom';
 import { HashLink } from 'react-router-hash-link';
 import { useEffect, useRef, useState } from 'react';
+import { scrollBehavior } from './motion';
 
 /*
  * The board page's sections, for the menu under "board". Each id is set on
@@ -26,7 +27,7 @@ const SECTION_SCROLL_OFFSET = 100;
 
 function scrollToSection(el) {
   const top = el.getBoundingClientRect().top + window.scrollY - SECTION_SCROLL_OFFSET;
-  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  window.scrollTo({ top: Math.max(0, top), behavior: scrollBehavior() });
 }
 
 function normalizePath(pathname) {

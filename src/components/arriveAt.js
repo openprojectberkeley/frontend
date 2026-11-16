@@ -1,8 +1,10 @@
 import styles from '../css/ArrivalLines.module.css';
 import scrollToCentre from './scrollToCentre';
+import { ROUTE_MS, prefersReducedMotion } from './motion';
 
-/* The page slides in over 400ms - see AnimatedRoutes. */
-const ROUTE_SETTLE_MS = 450;
+/* Once the page has finished sliding in, with room for what loads as it lands
+   to move things one last time. */
+const ROUTE_SETTLE_MS = ROUTE_MS + 100;
 // How far each line is from the next, and how much thicker than that it is, so
 // that they overlap and the seams between them hardly show.
 const LINE_PITCH_PX = 20;
@@ -55,7 +57,7 @@ export default function arriveAt(element) {
     // Once more after the page has settled, as that can move what it arrived at.
     window.setTimeout(
       () => scrollToCentre(element, () => {
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) playLines(element);
+        if (!prefersReducedMotion()) playLines(element);
       }),
       Math.max(0, started + ROUTE_SETTLE_MS - performance.now()),
     );

@@ -11,6 +11,7 @@ import MemberProfile from './MemberProfile';
 import NotFound from './NotFound';
 import styles from '../css/AnimatedRoutes.module.css';
 import { isLite } from './liteMode';
+import { ROUTE_EASE, ROUTE_MS } from './motion';
 const ROUTE_ORDER = ['/', '/about', '/apply', '/board', '/projects', '/contact'];
 
 const routes = [
@@ -122,7 +123,7 @@ export default function AnimatedRoutes() {
 
   const transition = prefersReducedMotion
     ? { duration: 0 }
-    : { type: 'tween', duration: 0.35, ease: [0.32, 0.72, 0, 1] };
+    : { type: 'tween', duration: ROUTE_MS / 1000, ease: ROUTE_EASE };
 
   /*
    * The container takes the height of the newest page, followed from the

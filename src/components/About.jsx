@@ -6,6 +6,7 @@ import useScrollCue from './useScrollCue';
 import AboutScene from './AboutScene';
 import StarField, { useStarParallax } from './StarField';
 import TeamCarousel from './TeamCarousel';
+import { scrollBehavior } from './motion';
 
 export default function About() {
   const nextSectionRef = useRef(null);
@@ -48,7 +49,7 @@ export default function About() {
           type="button"
           className={homeStyles.scrollCue}
           aria-label="Scroll down"
-          onClick={() => nextSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          onClick={() => nextSectionRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })}
           style={{ opacity: showScrollCue ? 1 : 0, pointerEvents: showScrollCue ? 'auto' : 'none' }}
         >
           <span className={homeStyles.scrollCueMain}>⌄</span>

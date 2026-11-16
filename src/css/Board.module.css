@@ -111,7 +111,7 @@
     transition:
         opacity 900ms ease,
         filter 900ms ease,
-        transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+        transform 900ms var(--ease-out);
 }
 
 .inView .gridImage {
@@ -292,8 +292,8 @@
 
 .inView .flash::before {
     animation:
-        flashWipeIn var(--flash-in) cubic-bezier(0.22, 1, 0.36, 1) var(--flash-at) both,
-        flashWipeOut var(--flash-out) cubic-bezier(0.22, 1, 0.36, 1)
+        flashWipeIn var(--flash-in) var(--ease-out) var(--flash-at) both,
+        flashWipeOut var(--flash-out) var(--ease-out)
             calc(var(--flash-at) + var(--flash-in) * 0.65) forwards;
 }
 
@@ -394,15 +394,15 @@
 @media (prefers-reduced-motion: no-preference) {
     .hoverIn .wipe {
         animation:
-            cardWipeIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both,
-            cardWipeOut 480ms cubic-bezier(0.65, 0, 0.35, 1) 360ms forwards;
+            cardWipeIn 420ms var(--ease-out) both,
+            cardWipeOut 480ms var(--ease-in-out) 360ms forwards;
     }
 
     /* The same wipe under other names, so swapping classes restarts it. */
     .hoverOut .wipe {
         animation:
-            cardWipeBackIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both,
-            cardWipeBackOut 480ms cubic-bezier(0.65, 0, 0.35, 1) 360ms forwards;
+            cardWipeBackIn 420ms var(--ease-out) both,
+            cardWipeBackOut 480ms var(--ease-in-out) 360ms forwards;
     }
 
     /* Swapped under the band once it has covered the photo, either way. */

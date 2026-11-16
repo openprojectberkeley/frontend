@@ -103,17 +103,20 @@
   background-color: #4DB6AC;
 }
 
-.getInvolvedButton:hover {
-  box-shadow: 200px 0px 0px white inset;
-  color: #5BBC88;
-}
+/* The fill on hover only: a tap on a phone would leave it filled. */
+@media (hover: hover) and (pointer: fine) {
+  .getInvolvedButton:hover {
+    box-shadow: 200px 0px 0px white inset;
+    color: #5BBC88;
+  }
 
-.getInvolvedButton2:hover {
-  color: #C24BCF;
-}
+  .getInvolvedButton2:hover {
+    color: #C24BCF;
+  }
 
-.learnMoreButton:hover {
-  color: #4DB6AC;
+  .learnMoreButton:hover {
+    color: #4DB6AC;
+  }
 }
 
 .bluesection {

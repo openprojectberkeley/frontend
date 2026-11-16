@@ -185,8 +185,8 @@
    * Hard out: almost all of the travel is spent in the first fifth of the
    * time, so the fill retreats at once and then takes an age to come to rest.
    */
-  transition: box-shadow 620ms cubic-bezier(0.13, 1, 0.26, 1),
-    color 620ms cubic-bezier(0.13, 1, 0.26, 1);
+  transition: box-shadow 620ms var(--ease-fill),
+    color 620ms var(--ease-fill);
 }
 
 /*
@@ -208,7 +208,6 @@
  * again, with nothing in the timing to show why. Change one, remeasure and
  * change the other - about 1.04x the rendered width.
  */
-.ctaButton.ctaButton:hover,
 .ctaButton.ctaButton:focus-visible {
   box-shadow: 221px 0 0 0 #FFFDF8 inset;
   color: #30093A;
@@ -229,8 +228,19 @@
    * ahead and the label turns dark purple while the button behind it is still
    * black, which is a word you cannot read for as long as it lasts.
    */
-  transition: box-shadow 600ms cubic-bezier(0.13, 1, 0.26, 1),
-    color 600ms cubic-bezier(0.13, 1, 0.26, 1);
+  transition: box-shadow 600ms var(--ease-fill),
+    color 600ms var(--ease-fill);
+}
+
+/* The same fill on hover, only where there is a pointer to hover with: a tap
+   on a phone would otherwise leave the button filled after it. */
+@media (hover: hover) and (pointer: fine) {
+  .ctaButton.ctaButton:hover {
+    box-shadow: 221px 0 0 0 #FFFDF8 inset;
+    color: #30093A;
+    transition: box-shadow 600ms var(--ease-fill),
+      color 600ms var(--ease-fill);
+  }
 }
 
 /* Decoration, so it is out of the accessibility tree: the label already says
@@ -245,9 +255,14 @@
 
 /* A back button says different things, so is no one width for the wipe's travel
    to be measured against - see .ctaButton:hover. This clears the longest of them. */
-.ctaButton.ctaButton.ctaBack:hover,
 .ctaButton.ctaButton.ctaBack:focus-visible {
   box-shadow: 320px 0 0 0 #FFFDF8 inset;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ctaButton.ctaButton.ctaBack:hover {
+    box-shadow: 320px 0 0 0 #FFFDF8 inset;
+  }
 }
 
 .markBox {
@@ -1965,7 +1980,7 @@
 }
 
 .momentTipOn::before {
-  animation: tipWipeIn 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: tipWipeIn 380ms var(--ease-out) forwards;
 }
 
 /* Starting before the white has finished, so the two passes read as one
@@ -1973,13 +1988,13 @@
    speeds match the value cards' titles in scene six (.titleFlash). */
 .momentTipOn::after,
 .momentTipOn .momentTipText {
-  animation: tipWipeIn 380ms cubic-bezier(0.22, 1, 0.36, 1) 200ms forwards;
+  animation: tipWipeIn 380ms var(--ease-out) 200ms forwards;
 }
 
 .momentTipOut::before,
 .momentTipOut::after,
 .momentTipOut .momentTipText {
-  animation: tipWipeOut 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: tipWipeOut 420ms var(--ease-out) forwards;
 }
 
 /*
@@ -2612,7 +2627,7 @@
   border-radius: 6px;
   background: #FFFDF8;
   box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.35);
-  animation: valueCardWipe 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: valueCardWipe 320ms var(--ease-out) both;
 }
 
 @keyframes valueCardWipe {
@@ -2659,7 +2674,7 @@
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   transition:
-    background-size 650ms cubic-bezier(0.65, 0, 0.35, 1),
+    background-size 650ms var(--ease-in-out),
     color 450ms ease 150ms;
 }
 
@@ -2719,8 +2734,8 @@
   background: var(--hl);
   clip-path: inset(0 100% 0 0);
   animation:
-    tipWipeIn var(--flash-in) cubic-bezier(0.22, 1, 0.36, 1) var(--flash-at) both,
-    tipWipeOut var(--flash-out) cubic-bezier(0.22, 1, 0.36, 1)
+    tipWipeIn var(--flash-in) var(--ease-out) var(--flash-at) both,
+    tipWipeOut var(--flash-out) var(--ease-out)
       calc(var(--flash-at) + var(--flash-in) * 0.65) forwards;
 }
 

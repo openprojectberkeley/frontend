@@ -13,6 +13,7 @@ import { recruitmentTimeline, applySteps } from '../data/recruitmentTimeline';
 import { CURRENT_SEMESTER, NEXT_SEMESTER } from '../data/site';
 import { aboutValues } from '../data/aboutValues';
 import circle from "../images/circle.png";
+import { scrollBehavior } from './motion';
 
 /*
  * The heading's sentence, marked the way the home page's is: each semester
@@ -331,7 +332,7 @@ export default function Apply() {
           type="button"
           className={homeStyles.scrollCue}
           aria-label="Scroll down"
-          onClick={() => nextSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          onClick={() => nextSectionRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })}
           style={{ opacity: showScrollCue ? 1 : 0, pointerEvents: showScrollCue ? 'auto' : 'none' }}
         >
           <span className={homeStyles.scrollCueMain}>⌄</span>

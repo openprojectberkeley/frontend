@@ -23,6 +23,7 @@ import coffeechaticon from "../images/about/coffeechat.png";
 import { board, projectLeads, alumni, profilePath } from '../data/boardMembers';
 import { orderedProjects, toAnchorId } from '../data/projectsData';
 import { CURRENT_SEMESTER } from '../data/site';
+import { scrollBehavior } from './motion';
 
 /* As many columns as the old grid had at each width - see .columns. */
 const columnCountFor = (width) => {
@@ -612,7 +613,7 @@ export default function Board() {
         type="button"
         className={homeStyles.scrollCue}
         aria-label="Scroll down"
-        onClick={() => nextSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        onClick={() => nextSectionRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })}
         style={{ opacity: showScrollCue ? 1 : 0, pointerEvents: showScrollCue ? 'auto' : 'none' }}
       >
         <span className={homeStyles.scrollCueMain}>⌄</span>

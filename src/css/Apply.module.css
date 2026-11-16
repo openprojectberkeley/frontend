@@ -275,8 +275,8 @@
  */
 .inView .flash {
   animation:
-    flashWipeIn var(--flash-in) cubic-bezier(0.22, 1, 0.36, 1) var(--flash-delay) both,
-    flashWipeOut var(--flash-out) cubic-bezier(0.22, 1, 0.36, 1)
+    flashWipeIn var(--flash-in) var(--ease-out) var(--flash-delay) both,
+    flashWipeOut var(--flash-out) var(--ease-out)
       calc(var(--flash-delay) + var(--flash-in) * 0.65) forwards,
     flashInk 1ms step-start calc(var(--flash-delay) + var(--flash-in) * 0.65) forwards;
 }

@@ -354,9 +354,14 @@
 }
 
 /* On the fill, the text takes whichever of white and dark reads on it. */
-.projectRow:hover,
 .projectRow:has(:focus-visible) {
   color: var(--on-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .projectRow:hover {
+    color: var(--on-accent);
+  }
 }
 
 /* What has no words to type or highlight just blurs in with them. */
@@ -411,8 +416,8 @@
 
 .inView .flash {
   animation:
-    flashWipeIn var(--flash-in) cubic-bezier(0.22, 1, 0.36, 1) var(--flash-delay) both,
-    flashWipeOut var(--flash-out) cubic-bezier(0.22, 1, 0.36, 1)
+    flashWipeIn var(--flash-in) var(--ease-out) var(--flash-delay) both,
+    flashWipeOut var(--flash-out) var(--ease-out)
       calc(var(--flash-delay) + var(--flash-in) * 0.65) forwards,
     flashInk 1ms step-start calc(var(--flash-delay) + var(--flash-in) * 0.65) forwards;
 }
@@ -482,12 +487,19 @@
       60% 50% / 66.667% 62.5% no-repeat,
     var(--accent);
   transform: translateX(-105%);
-  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 560ms var(--ease-out);
 }
 
-.projectRow:hover .cardWipe::before,
 .projectRow:has(:focus-visible) .cardWipe::before {
   transform: translateX(0);
+}
+
+/* On hover only where there is a pointer: a tap on a phone opens the project,
+   and would otherwise leave the row wiped behind it. */
+@media (hover: hover) and (pointer: fine) {
+  .projectRow:hover .cardWipe::before {
+    transform: translateX(0);
+  }
 }
 
 /* The logo, masked to a rounded square, or the name's first letter where there
