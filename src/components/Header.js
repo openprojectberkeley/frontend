@@ -21,6 +21,9 @@ const BOARD_SECTIONS = [
 /* The menu's rows type in one after another, each this far behind the last. */
 const MENU_LINE_STAGGER_MS = 70;
 const MENU_LINE_MS = 280;
+/* The typing is for the menu's first showing. Back within this long, it is a
+   shortcut being reached for again, and its rows are simply there. */
+const MENU_REPLAY_AFTER_MS = 5000;
 
 /* Clear of the fixed header, so a section's heading isn't landed under it. */
 const SECTION_SCROLL_OFFSET = 100;
@@ -47,9 +50,11 @@ export default function Header() {
   const [renderBackdrop, setRenderBackdrop] = useState(false);
   const [backdropOpen, setBackdropOpen] = useState(false);
   const backdropOpenRef = useRef(false);
-  /* Bumped each time the board menu opens, to key the rows so they replay. */
+  /* Bumped when the board menu opens after a while shut, to key the rows so
+     they replay. */
   const [menuPlay, setMenuPlay] = useState(0);
   const menuOpenRef = useRef(false);
+  const menuClosedAtRef = useRef(-Infinity);
 
   /*
    * Whether the page is more than SCROLLED_AFTER down, from a marker at the top
@@ -126,7 +131,10 @@ export default function Header() {
 
     if (!menuOpenRef.current) {
       menuOpenRef.current = true;
-      setMenuPlay((play) => play + 1);
+
+      if (performance.now() - menuClosedAtRef.current > MENU_REPLAY_AFTER_MS) {
+        setMenuPlay((play) => play + 1);
+      }
     }
   }
 
@@ -142,6 +150,7 @@ export default function Header() {
       return;
     }
 
+    if (menuOpenRef.current) menuClosedAtRef.current = performance.now();
     menuOpenRef.current = false;
   }
 

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
 import styles from "../css/About.module.css";
 import { useScrambleSwap } from './ScrambleText';
 import { carouselSemesters } from '../data/teamCarousel';
@@ -29,6 +29,16 @@ const semesters = carouselSemesters.map((semester) => ({
 const SWIPE_DISTANCE = 0.18;
 const SWIPE_VELOCITY = 0.5;
 const CAPTION_SCRAMBLE_MS = 450;
+
+/*
+ * How the track settles on a semester: a spring rather than a fixed curve, so
+ * it carries on at the speed a drag or a flick let go at - a hard flick lands
+ * quickly, a slow drag eases in - and a new turn mid-way picks up from where
+ * the track is and how fast it is going. No bounce: it settles, it does not
+ * wobble. visualDuration is about how long it takes from a standstill, the
+ * 450ms the track used to take on a curve.
+ */
+const SNAP_SPRING = { type: 'spring', bounce: 0, visualDuration: 0.45 };
 
 // A trackpad's sideways scroll, or shift and the wheel: how far it has to
 // travel, as a share of the frame's width, to turn the page, and how long it
@@ -132,13 +142,86 @@ function useParallax(frameRef, disabled) {
 
 export default function TeamCarousel() {
   const [index, setIndex] = useState(0);
-  const [dragOffset, setDragOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
   const dragRef = useRef(null);
   const frameRef = useRef(null);
   const reducedMotion = useReducedMotion();
   const parallax = useParallax(frameRef, reducedMotion);
   const count = semesters.length;
+
+  /*
+   * Where the track is, in px. A motion value rather than state, so a drag
+   * moves it without re-rendering the carousel on every pointer move, and so
+   * the spring can read how fast it was moving when it is let go.
+   */
+  const trackX = useMotionValue(0);
+  const widthRef = useRef(0);
+  const settleRef = useRef({ to: 0, animation: null });
+
+  const stopSettling = () => {
+    settleRef.current.animation?.stop();
+    settleRef.current.animation = null;
+  };
+
+  // Settles the track on semester `to`, from wherever and however fast it is.
+  const settle = (to) => {
+    stopSettling();
+    settleRef.current.to = to;
+    const target = -to * widthRef.current;
+
+    if (reducedMotion) {
+      trackX.set(target);
+      return;
+    }
+
+    settleRef.current.animation = animate(trackX, target, {
+      ...SNAP_SPRING,
+      velocity: trackX.getVelocity(),
+    });
+  };
+
+  // Where the track would be with the semester shown and `offset` px dragged,
+  // giving way grudgingly past either end rather than following the pointer.
+  const placeDragged = (from, offset) => {
+    const width = widthRef.current;
+    const min = -(count - 1) * width;
+    let x = from + offset;
+
+    if (x > 0) x /= 3;
+    if (x < min) x = min + (x - min) / 3;
+    trackX.set(x);
+  };
+
+  /*
+   * A change of semester from anywhere - the arrows, the dots, the keys -
+   * settles the track on it. A drag or a wheel that turned it has already set
+   * it going, with the speed it let go at, and is left alone.
+   */
+  useEffect(() => {
+    if (settleRef.current.to !== index) settle(index);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
+
+  // The frame's width is what a semester's step is: measured before the first
+  // paint, and on every resize jumps the track to where it should be.
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return undefined;
+
+    const measure = () => {
+      widthRef.current = frame.offsetWidth;
+      if (dragRef.current) return;
+      stopSettling();
+      trackX.set(-settleRef.current.to * widthRef.current);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   /*
    * Slides load their layers once they are the current one or next to it,
    * and keep them after, so the first visit doesn't fetch every semester.
@@ -162,7 +245,14 @@ export default function TeamCarousel() {
 
   const onPointerDown = (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    dragRef.current = { startX: event.clientX, startTime: performance.now(), id: event.pointerId };
+    // Caught where it is, even mid-way through settling.
+    stopSettling();
+    dragRef.current = {
+      startX: event.clientX,
+      startTime: performance.now(),
+      from: trackX.get(),
+      id: event.pointerId,
+    };
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
   };
@@ -172,11 +262,7 @@ export default function TeamCarousel() {
     const drag = dragRef.current;
     if (!drag || drag.id !== event.pointerId) return;
 
-    let offset = event.clientX - drag.startX;
-    // Past either end there is nothing to drag in, so the track gives way
-    // grudgingly rather than following the pointer.
-    if ((index === 0 && offset > 0) || (index === count - 1 && offset < 0)) offset /= 3;
-    setDragOffset(offset);
+    placeDragged(drag.from, event.clientX - drag.startX);
   };
 
   const endDrag = (event) => {
@@ -188,14 +274,15 @@ export default function TeamCarousel() {
     const velocity = Math.abs(distance) / Math.max(1, performance.now() - drag.startTime);
     const turned = Math.abs(distance) > width * SWIPE_DISTANCE || (velocity > SWIPE_VELOCITY && Math.abs(distance) > 10);
 
-    if (turned) {
-      const step = distance < 0 ? 1 : -1;
-      setIndex((current) => Math.min(count - 1, Math.max(0, current + step)));
-    }
+    const next = turned
+      ? Math.min(count - 1, Math.max(0, index + (distance < 0 ? 1 : -1)))
+      : index;
 
     dragRef.current = null;
     setDragging(false);
-    setDragOffset(0);
+    // Let go here, so the spring starts with the speed the pointer had.
+    settle(next);
+    setIndex(next);
   };
 
   /*
@@ -209,20 +296,26 @@ export default function TeamCarousel() {
    */
   const indexRef = useRef(index);
   indexRef.current = index;
+  // The latest settle and placeDragged, for the listener set up once below;
+  // settling on null only stops whatever settling is under way.
+  const settleBack = useRef(null);
+  const placeBack = useRef(null);
+  settleBack.current = (to) => (to === null ? stopSettling() : settle(to));
+  placeBack.current = placeDragged;
 
   useEffect(() => {
     const frame = frameRef.current;
     if (!frame) return undefined;
 
-    const gesture = { travelled: 0, turned: false, following: false, timer: null };
+    const gesture = { travelled: 0, turned: false, following: false, from: 0, timer: null };
 
-    const settle = () => {
+    const quiet = () => {
       gesture.travelled = 0;
       gesture.turned = false;
       if (gesture.following) {
         gesture.following = false;
         setDragging(false);
-        setDragOffset(0);
+        settleBack.current(indexRef.current);
       }
     };
 
@@ -235,7 +328,7 @@ export default function TeamCarousel() {
 
       event.preventDefault();
       window.clearTimeout(gesture.timer);
-      gesture.timer = window.setTimeout(settle, WHEEL_IDLE_MS);
+      gesture.timer = window.setTimeout(quiet, WHEEL_IDLE_MS);
 
       if (gesture.turned) return;
 
@@ -248,17 +341,21 @@ export default function TeamCarousel() {
       if (!atEnd && Math.abs(gesture.travelled) >= width * WHEEL_DISTANCE) {
         gesture.turned = true;
         gesture.following = false;
-        setIndex(current + step);
         setDragging(false);
-        setDragOffset(0);
+        settleBack.current(current + step);
+        setIndex(current + step);
         return;
       }
 
       // Following the fingers, and giving way grudgingly past either end,
       // as a drag does.
-      gesture.following = true;
-      setDragging(true);
-      setDragOffset(-gesture.travelled / (atEnd ? 3 : 1));
+      if (!gesture.following) {
+        settleBack.current(null);
+        gesture.from = trackX.get();
+        gesture.following = true;
+        setDragging(true);
+      }
+      placeBack.current(gesture.from, -gesture.travelled);
     };
 
     frame.addEventListener('wheel', onWheel, { passive: false });
@@ -267,7 +364,7 @@ export default function TeamCarousel() {
       frame.removeEventListener('wheel', onWheel);
       window.clearTimeout(gesture.timer);
     };
-  }, [count]);
+  }, [count, trackX]);
 
   return (
     <section
@@ -298,13 +395,7 @@ export default function TeamCarousel() {
           onPointerCancel={endDrag}
           onPointerLeave={parallax.onPointerLeave}
         >
-          <div
-            className={styles.carouselTrack}
-            style={{
-              transform: `translateX(calc(${-index * 100}% + ${dragOffset}px))`,
-              transition: dragging || reducedMotion ? 'none' : undefined,
-            }}
-          >
+          <motion.div className={styles.carouselTrack} style={{ x: trackX }}>
             {semesters.map((semester, i) => (
               <div
                 key={semester.label}
@@ -334,7 +425,7 @@ export default function TeamCarousel() {
                 ))}
               </div>
             ))}
-          </div>
+          </motion.div>
         </div>
 
         <button

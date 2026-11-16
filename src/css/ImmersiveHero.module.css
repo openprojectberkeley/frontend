@@ -150,7 +150,7 @@
  * The hero's skin on HomePage's button. The structure - the padding, the
  * radius, the minimum width and the size of the type - is inherited from
  * .getInvolvedButton and deliberately not repeated; this rule changes how it
- * is coloured and how the wipe is timed.
+ * is coloured and carries the wipe.
  *
  * Nothing at rest: no fill and no outline, so on a black stage it is a line of
  * type with a generous target around it. The hover is the whole of the button,
@@ -159,8 +159,15 @@
  * Doubled class name for specificity, the same trick .arcTitle uses: both
  * stylesheets set these properties with one class each, and HomePage's is
  * injected after this one, so on an equal count it would win on source order.
+ *
+ * Its own stacking context, so the wipe below can sit under the label and
+ * still over the button's own fill (the join button's yellow); clipped, so
+ * the wipe keeps to the rounded corners.
  */
 .ctaButton.ctaButton {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   background-color: transparent;
   color: #FFFDF8;
   /*
@@ -173,73 +180,64 @@
   min-width: 170px;
   padding: 9px 18px;
   font-size: 21px;
-  /* At rest the inset shadow has no width at all, so there is nothing to see
-     until the hover grows it. */
-  box-shadow: 0 0 0 0 #FFFDF8 inset;
   /*
    * The way back out, and only that: a transition is read off whichever state
    * the element is heading INTO, so this rule times the return to rest and the
-   * :hover rule below times the fill. That split is what lets the cream leave
-   * briskly but arrive at a pace worth watching.
+   * :hover rules below time the fill. The ink is on exactly the same clock as
+   * the paper - let the colour run ahead and the label turns dark purple while
+   * the button behind it is still black, a word you cannot read for as long as
+   * it lasts.
    *
    * Hard out: almost all of the travel is spent in the first fifth of the
    * time, so the fill retreats at once and then takes an age to come to rest.
    */
-  transition: box-shadow 620ms var(--ease-fill),
-    color 620ms var(--ease-fill);
+  transition: color 620ms var(--ease-fill);
 }
 
 /*
- * The wipe, run to the end - and only just past it.
- *
- * HomePage's 200px stops short of its own 222px button and leaves a sliver of
- * background down the right-hand edge, so this has to clear the button's
- * width. But every pixel beyond it is travel spent off the end where nothing
- * can be seen, and the clock keeps running through it: at 600px the fill
- * looked finished two fifths of the way into the transition and the rest was
- * the shadow sweeping into the void. 221px against a 212px button is about
- * the smallest overshoot that still closes cleanly, so the timing below is
- * spent almost entirely on screen.
- *
- * This number is not free to drift from the button's width: the two set the
- * speed together. Shrinking the type from 25px to 21px took the button from
- * 249px to 212px, and leaving the travel at 260px would have handed the sweep
- * a longer run-up through the steep opening of the curve and made it quicker
- * again, with nothing in the timing to show why. Change one, remeasure and
- * change the other - about 1.04x the rendered width.
+ * The wipe: a cream sheet the size of the button, scaled out from its left
+ * edge. Scaled rather than grown, so the sweep is drawn by the compositor and
+ * not repainted every frame, and so it always ends exactly at the button's
+ * right edge whatever the label makes its width - a back button and a join
+ * button need no travel of their own measured for them. And as the whole of
+ * the travel is on screen, the duration is the sweep you see: 60% done a
+ * quarter of the way in, easing into the last of it.
  */
+.ctaButton.ctaButton::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: #FFFDF8;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 620ms var(--ease-fill);
+  pointer-events: none;
+}
+
+/* The fill, on the exit's own curve so the two directions match, and a touch
+   quicker. */
 .ctaButton.ctaButton:focus-visible {
-  box-shadow: 221px 0 0 0 #FFFDF8 inset;
   color: #30093A;
-  /*
-   * The fill, on the exit's own curve so the two directions match, and 200ms
-   * shorter: a 254ms sweep against the 262ms the button takes to empty.
-   *
-   * How fast this reads is the distance and the curve together, not the
-   * duration on its own. While the shadow travelled 600px across a 249px
-   * button only the first two fifths of the curve was ever on screen - the
-   * front-loaded part of it - and the sweep was over in 65ms however long the
-   * transition nominally ran. That is why this same curve was unusable then
-   * and is right now: with the travel barely clearing the button, the whole
-   * of it is visible, and what was a flash is a readable sweep that is 60%
-   * done a quarter of the way in and eases into the last of it.
-   *
-   * The ink is tied to exactly the same clock as the paper. Let the colour run
-   * ahead and the label turns dark purple while the button behind it is still
-   * black, which is a word you cannot read for as long as it lasts.
-   */
-  transition: box-shadow 600ms var(--ease-fill),
-    color 600ms var(--ease-fill);
+  transition: color 600ms var(--ease-fill);
+}
+
+.ctaButton.ctaButton:focus-visible::before {
+  transform: none;
+  transition: transform 600ms var(--ease-fill);
 }
 
 /* The same fill on hover, only where there is a pointer to hover with: a tap
    on a phone would otherwise leave the button filled after it. */
 @media (hover: hover) and (pointer: fine) {
   .ctaButton.ctaButton:hover {
-    box-shadow: 221px 0 0 0 #FFFDF8 inset;
     color: #30093A;
-    transition: box-shadow 600ms var(--ease-fill),
-      color 600ms var(--ease-fill);
+    transition: color 600ms var(--ease-fill);
+  }
+
+  .ctaButton.ctaButton:hover::before {
+    transform: none;
+    transition: transform 600ms var(--ease-fill);
   }
 }
 
@@ -251,18 +249,6 @@
 
 .ctaArrowBack {
   margin-right: 0.5em;
-}
-
-/* A back button says different things, so is no one width for the wipe's travel
-   to be measured against - see .ctaButton:hover. This clears the longest of them. */
-.ctaButton.ctaButton.ctaBack:focus-visible {
-  box-shadow: 320px 0 0 0 #FFFDF8 inset;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ctaButton.ctaButton.ctaBack:hover {
-    box-shadow: 320px 0 0 0 #FFFDF8 inset;
-  }
 }
 
 .markBox {
@@ -2390,8 +2376,11 @@
 .ctaButton.ctaButton.joinButton:disabled {
   background-color: #4A4A50;
   color: rgba(255, 253, 248, 0.5);
-  box-shadow: none;
   cursor: default;
+}
+
+.ctaButton.ctaButton.joinButton:disabled::before {
+  display: none;
 }
 
 /* That label is .momentTip; it only needs hiding on touch. */

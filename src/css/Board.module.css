@@ -106,7 +106,12 @@
     object-position: 50% 30%;
     border-radius: 14px;
     opacity: 0;
-    filter: blur(14px);
+    /*
+     * A soft focus rather than a heavy one: every portrait in view blurs in at
+     * once, and a filter costs in proportion to its radius on every frame of
+     * the 900ms. At 8px it still reads as coming into focus.
+     */
+    filter: blur(8px);
     transform: scale(1.03);
     transition:
         opacity 900ms ease,
@@ -114,9 +119,12 @@
         transform 900ms var(--ease-out);
 }
 
+/* None rather than blur(0): the same to look at, but no longer a filter for
+   the browser to keep applying once the portrait is in. It still eases off,
+   as none counts as no blur when it is transitioned to. */
 .inView .gridImage {
     opacity: 1;
-    filter: blur(0);
+    filter: none;
     transform: none;
 }
 

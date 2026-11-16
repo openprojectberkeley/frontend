@@ -2373,10 +2373,9 @@ function ProjectsCopy() {
             </h1>
 
             {/* The foot of the page's button, reskinned for a black stage: the
-                shape, size and the wipe's timing are HomePage's and are not
-                copied here, while .ctaButton hollows it out and takes the wipe
-                the whole way across. .cta only places it and lifts it clear of
-                the overlay copy. */}
+                shape and size are HomePage's and are not copied here, while
+                .ctaButton hollows it out and carries the wipe. .cta only
+                places it and lifts it clear of the overlay copy. */}
             <Link
               to="/apply"
               className={`${styles.cta} ${revealed.ctaHidden ? styles.ctaGone : ''}`}

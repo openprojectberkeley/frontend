@@ -106,12 +106,13 @@
 }
 
 /*
- * The current page's link wears the squiggle still; a hovered one wears it
- * moving - see --squiggle-* in index.css. Hover only where there is a pointer
- * to hover with, or a tap on a phone would leave it crawling under the link.
+ * The current page's link wears the squiggle, always moving, and a hovered
+ * one wears it too - see --squiggle-* in index.css, which holds it still for a
+ * reader who has asked for reduced motion. Hover only where there is a pointer
+ * to hover with, or a tap on a phone would leave it under the link.
  */
 .activeLink {
-    background-image: var(--squiggle-still);
+    background-image: var(--squiggle-moving);
     background-position: 0 100%;
     background-size: auto 6px;
     padding-bottom: 5px;

@@ -119,19 +119,33 @@
     gap: 16px;
 }
 
+/*
+ * The icon lifts, not the link: the link holds still under the cursor, so a
+ * pointer resting on its bottom edge cannot fall off the lifted icon and drop
+ * the hover, then pick it up again as it settles back.
+ */
 .socialLinks a {
     display: block;
     line-height: 0;
-    transition: transform 0.15s ease;
 }
 
-.socialLinks a:focus-visible {
+.socialLinks a .socialicons {
+    transition: transform 150ms ease;
+}
+
+.socialLinks a:focus-visible .socialicons {
     transform: translateY(-2px);
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .socialLinks a:hover {
+    .socialLinks a:hover .socialicons {
         transform: translateY(-2px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .socialLinks a .socialicons {
+        transition: none;
     }
 }
 
