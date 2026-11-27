@@ -956,86 +956,6 @@
 }
 
 /*
- * The logos the clients turn into.
- *
- * The container is the stage, so the simulation can work in plain screen
- * pixels and the stage's own overflow keeps the pile on stage. Each logo is
- * placed at the origin and moved entirely by the transform written to it per
- * frame, which is the one property a falling thing needs and the one the
- * compositor can take on its own.
- */
-.spill {
-  position: absolute;
-  inset: 0;
-  /*
-   * The grid's own layer, and after it in the stage, so the pile sits on the
-   * ruling rather than under it. The heading is this same layer and later
-   * still, so anything passing it goes behind the word.
-   */
-  z-index: 6;
-  pointer-events: none;
-  /*
-   * The pile goes with the panel in scene five.
-   *
-   * On the container rather than on each logo: the per-logo transform is the
-   * simulation's and is rewritten every frame, and the pan is the frame those
-   * transforms are read in. It is also why the spill measures the panel
-   * against this element rather than the stage - see LogoSpill - so that the
-   * two moving together comes to the world standing still.
-   */
-  transform: translateX(var(--pan, 0px));
-  will-change: transform;
-}
-
-/*
- * In their own colours.
- *
- * Which is a thing to know when adding to the list: these land on paper, so a
- * logo drawn white for a dark background will be invisible here. The rows on
- * the band above are forced black because they have to work over both; these
- * are only ever over the page, and are better for being themselves.
- */
-/*
- * The engine's own picture of the world, drawn over the logos.
- *
- * Temporary, and off unless the page is asked for with ?hitboxes - see
- * LogoSpill. It is matter-js's wireframe renderer rather than anything drawn
- * here, so what it shows is not an impression of the simulation, it is the
- * simulation: if an outline is not sitting on its logo, the body and the
- * picture have come apart.
- */
-.spillDebug {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  pointer-events: none;
-  /* With the pile, or the boxes would come off the logos the moment the pan
-     started and the picture would be a lie exactly when it was wanted. */
-  transform: translateX(var(--pan, 0px));
-}
-
-.spillDebug canvas {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-.spillLogo {
-  position: absolute;
-  top: 0;
-  left: 0;
-  /*
-   * No width or height here: both are written on from the decoded ratio - see
-   * LogoSpill - so that an SVG carrying its size only in a viewBox lays out
-   * like everything else, and so that every logo covers the same area however
-   * long or square it happens to be.
-   *
-   * Nothing here is laid out, so nothing should be reflowed by it.
-   */
-  will-change: transform;
-}
-
-/*
  * The page's own black, held there for the whole scene rather than changing
  * hands as the sheet passes.
  *
@@ -1058,7 +978,8 @@
 /* The black that fills the band. The page's own, so what the band becomes is
    the page rather than a dark panel laid over it. */
 .arcInk {
-  fill: #000;
+  fill: none;
+  stroke: #000;
 }
 
 /*
@@ -1574,13 +1495,7 @@
 /*
  * Scene four: the community panel, which comes up from under the fold.
  *
- * It is a wall as much as a picture. The three pieces inside it - the star,
- * the heading and the paragraph - are handed to the spill as obstacles, so the
- * pile of logos lying on the floor is pushed up the page in front of them
- * rather than being slid through. Three walls and not one because the panel is
- * mostly air, and a box drawn round the whole of it pushes the air too.
- *
- * At nil the whole panel sits just below the fold, so nothing of it shows
+ * Before the travel starts the whole panel sits just below the fold, so nothing of it shows
  * during the scenes before it. The distance is the panel's own half-height
  * (the 50%) plus half a screen, which is what carries a box centred on the
  * stage down until its top edge meets the bottom of the stage - plus a short
@@ -1597,11 +1512,10 @@
   gap: clamp(1.5rem, 4vw, 3.5rem);
   width: min(calc(100vw - 2 * var(--margin-from-screen)), 68rem);
   padding: 0 var(--margin-from-screen);
-  /* And then scene five carries the whole thing sideways, in the stage's own
-     pixels. */
-  transform: translate(-50%, -50%)
-    translateY(calc((1 - var(--community, 0)) * (50vh + 50% + 2vh)))
-    translateX(var(--pan, 0px));
+  /* Waits just below the fold, then rides the travel up through the middle
+     and off the top without stopping, in the stage's own pixels, at the rate
+     of a moment at z 1. */
+  transform: translate(-50%, -50%) translateY(calc(50vh + 50% + 2vh + var(--travel, 0px)));
   pointer-events: none;
   will-change: transform;
 }
@@ -1614,9 +1528,7 @@
 
 /*
  * A phone has no room beside the words for it: the star took most of the
- * width and squeezed the paragraph into a column a few words wide. Out of
- * the layout, its box measures nothing, and the spill drops it from the
- * things the logos are pushed by.
+ * width and squeezed the paragraph into a column a few words wide.
  */
 @media (max-width: 760px) {
   .communityStar {
@@ -1632,9 +1544,8 @@
 
 .communityTitle {
   margin: 0;
-  /* Only as wide as the word. A heading in a flex column is otherwise as wide
-     as the paragraph under it, and the heading is a wall: stretched, it sweeps
-     the logos out of the space to the right of it that they can sit in. */
+  /* Only as wide as the word, rather than stretched to the paragraph under
+     it. */
   align-self: flex-start;
   font-family: var(--font-title);
   font-size: clamp(1.75rem, 4.4vw, 3.25rem);
@@ -1660,12 +1571,12 @@
 }
 
 /*
- * Scene five: the strip of moments coming the other way.
+ * Scene five: the moments coming up after the panel.
  *
  * Over the panel rather than behind it. These are the near distance - the
- * thing the camera is passing - and the panel and its pile are what is being
- * left; a card sliding under the paragraph it has caught up with would read as
- * the strip being somewhere else rather than nearer.
+ * thing the camera is passing - and the panel is what is being left; a card
+ * sliding under the paragraph it has caught up with would read as the strip
+ * being somewhere else rather than nearer.
  */
 .moments {
   position: absolute;
@@ -1677,7 +1588,7 @@
    * purpose: this is the picture moving against the paper behind it, not the
    * strip being steered. The cards multiply it by their own z, so the near
    * ones shift furthest and the far ones barely stir, which is the same depth
-   * the pan already runs on.
+   * the travel already runs on.
    */
   --drift-x: 16px;
   --drift-y: 9px;
@@ -1687,44 +1598,54 @@
  * One card, and the whole of the scene's movement.
  *
  * Its own three numbers are written once by MomentStrip and never again; the
- * only thing that changes after that is --pan, which the stage sets from the
- * playhead. So the travel is `where it waits, plus its nearness times how far
- * the frame has gone`, and the compositor has everything it needs to carry all
- * of them without a frame of script. --z is that nearness twice: the scale,
- * and the share of the pan, so a larger card is the one pulling ahead. The
- * stacking order is the same nearness, written as z-index by MomentStrip:
- * without it the cards paint in arrival order, and the first one sits under
- * every card that follows, however much nearer it is.
+ * only thing that changes after that is --travel, which the stage sets from
+ * the playhead. So the rise is `where it waits, plus its nearness times how
+ * far the frame has gone`, and the compositor has everything it needs to carry
+ * all of them without a frame of script. --z is that nearness twice: the
+ * scale, and the share of the travel, so a larger card is the one pulling
+ * ahead. The stacking order is the same nearness, written as z-index by
+ * MomentStrip: without it the cards paint in arrival order, and the first one
+ * sits under every card that follows, however much nearer it is.
+ *
+ * --lane is a fraction, 0 to 1, of the room left across the stage once a
+ * gutter either side and the card's own scaled width are taken out: 0 is
+ * against the left gutter, 1 against the right. So a lane never hangs a card
+ * off the side, whatever its z and however narrow or wide the screen. The
+ * gutter is at least the page margin, and at least what the pointer drift can
+ * pull a card sideways, so the drift cannot take it to the edge either.
  *
  * The origin is the top left corner, so z sizes a card without moving it
- * out of the lane it was given: scaled about its centre, a small card would
- * drift down the screen and a large one up it, and the lanes in the data would
- * stop meaning what they say.
+ * off the point it was given.
  */
 .moment {
+  --moment-w: clamp(14rem, 26vw, 24rem);
+  --moment-gutter: max(var(--margin-from-screen, 30px), calc(var(--drift-x) * 1.4));
   position: absolute;
-  top: var(--lane, 0%);
-  left: 0;
-  width: clamp(14rem, 26vw, 24rem);
+  top: 0;
+  left: calc(
+    var(--moment-gutter) +
+      (100% - 2 * var(--moment-gutter) - var(--moment-w) * var(--z, 1)) * var(--lane, 0)
+  );
+  width: var(--moment-w);
   margin: 0;
   /*
-   * Where it waits, plus its nearness times how far the frame has travelled,
-   * plus the pointer's pull on something that near. The drift is subtracted
-   * so the strip shifts away from the cursor rather than following it, which
-   * is what reads as looking past the cards instead of dragging them. Down
-   * the page there is only that pull and scene six's lift, which is the same
-   * for every card: they rise together, as the far side of the copy.
+   * Across, only the pointer's pull on something that near. Down, where it
+   * waits, plus its nearness times how far the frame has travelled, plus scene
+   * six's lift - the same for every card, so they rise together as the far
+   * side of the copy - plus the pointer's pull. The drift is subtracted so the
+   * strip shifts away from the cursor rather than following it, which is what
+   * reads as looking past the cards instead of dragging them.
    *
    * The scale comes last and the origin is the top left corner, so it never
    * moves the point the translate put the card on and the px above stay px
    * on the glass whatever z the card is.
    */
   transform: translate3d(
+      calc(var(--mx, 0) * var(--drift-x) * var(--z, 1) * -1),
       calc(
-        var(--stagger, 100vw) + var(--pan, 0px) * var(--z, 1) - var(--mx, 0) * var(--drift-x) *
-          var(--z, 1)
+        var(--stagger, 100vh) + var(--travel, 0px) * var(--z, 1) + var(--moments-lift, 0px) -
+          var(--my, 0) * var(--drift-y) * var(--z, 1)
       ),
-      calc(var(--moments-lift, 0px) + var(--my, 0) * var(--drift-y) * var(--z, 1) * -1),
       0
     )
     scale(var(--z, 1));
@@ -1732,12 +1653,12 @@
   will-change: transform;
 }
 
-/* The floor of 14rem is wider than the gaps in the strip once the window is
-   phone-narrow, and the cards land on each other. A share of the viewport
-   keeps the same air the desktop spacing was tuned for. */
+/* The floor of 14rem is most of a phone's width, and the cards land on each
+   other. A share of the viewport keeps the same air the desktop spacing was
+   tuned for. */
 @media (max-width: 640px) {
   .moment {
-    width: 42vw;
+    --moment-w: 42vw;
   }
 }
 
@@ -1755,9 +1676,8 @@
   opacity: 0;
   filter: blur(7px);
   transition: opacity 420ms ease-out, filter 520ms ease-out;
-  /* The strip as a whole stays out of the way of the pointer - the pile of
-     logos underneath is draggable and the cards pass straight over it - but
-     the picture itself has to be hoverable, because the label only appears
+  /* The strip as a whole stays out of the way of the pointer, but the
+     picture itself has to be hoverable, because the label only appears
      when the cursor is on one. */
   pointer-events: auto;
 }
@@ -2947,8 +2867,8 @@
  * orbit run forever whether or not anyone is looking at them. The reveals
  * that blurred in fade in, filter being the dearer half of them. The band's
  * paper shadow goes, as it repainted the whole band on every frame of the ink
- * filling it. And the band, which no longer drops its logos into a pile,
- * fades out as it leaves with the heading instead (--arc-leave).
+ * filling it. And the band fades out as it leaves with the heading
+ * (--arc-leave).
  */
 :global(html.op-lite) .mark,
 :global(html.op-lite) .starSpin,

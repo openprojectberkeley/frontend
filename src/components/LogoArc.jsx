@@ -208,10 +208,11 @@ export function arcMiddle(flat = 0) {
 export default function LogoArc({
   className,
   pathRef,
-  maskPathRef,
   /* The band's outline, which the caller rewrites per frame with arcOutline
      alongside the paths above. */
   clipPathRef,
+  /* The black that fills the band: a second copy of the band's own path,
+     whose d the caller rewrites with the first and whose dash it grows. */
   inkRef,
   inkClassName,
   /*
@@ -247,7 +248,6 @@ export default function LogoArc({
   // but invalid in a CSS selector, so drop the colons before they spread.
   const uid = useId().replace(/:/g, '');
   const arcFill = `la-arc-${uid}`;
-  const arcMask = `la-arc-mask-${uid}`;
   const arcClip = `la-arc-clip-${uid}`;
   const wipeClip = (index) => `la-arc-wipe-${uid}-${index}`;
   /* Where a row's white starts, in the band's own frame: just the far side of
@@ -255,12 +255,11 @@ export default function LogoArc({
   const halfTop = (half) => (half > 0 ? -WIPE_OVERLAP : -HALF_STROKE - WIPE_BLEED);
 
   /*
-   * The shape at rest. Both paths are handed back to the caller, which rewrites
-   * this attribute on each of them per frame as the arc straightens - two
-   * copies of one shape, so neither can be left behind.
+   * The shape at rest. Both paths - the band and its black - are handed back to
+   * the caller, which rewrites this attribute on each of them per frame as the
+   * arc straightens - two copies of one shape, so neither can be left behind.
    */
   const d = arcPath(0);
-  const middle = arcMiddle(0);
 
   return (
     <svg
@@ -278,38 +277,13 @@ export default function LogoArc({
         </linearGradient>
 
         {/*
-          The shape itself, painted white, used as a mask for the black that
-          fills the band.
-
-          The region is given in user space and set wide enough for the path at
-          its longest, since the default is worked out from the bounding box of
-          the content being masked, which moves.
-        */}
-        <mask
-          id={arcMask}
-          maskUnits="userSpaceOnUse"
-          x="200"
-          y="0"
-          width="820"
-          height="1200"
-        >
-          <path
-            ref={maskPathRef}
-            d={d}
-            stroke="#fff"
-            strokeWidth={STROKE_WIDTH}
-            strokeLinecap="round"
-            fill="none"
-          />
-        </mask>
-        {/*
           The same shape again as a clip, for anything riding it. Belt and
           braces: what rides the arc is sized to stay inside it, but a logo is a
           straight rectangle laid across a curve, so how far its ends stand off
           the stroke depends on both how wide it is and how tight the bend - and
           there is no width this cannot answer for.
 
-          A clip and not the mask above: in Chrome, content moving inside a
+          A clip and not a mask: in Chrome, content moving inside a
           masked group is not reliably repainted, and the logos move every
           frame - they were left behind as ghosts, cut off at hard edges or
           missing altogether. A clip path is made from fill geometry rather than
@@ -357,15 +331,34 @@ export default function LogoArc({
           two are a path and a group inside one SVG, and nothing in the page can
           be put between them - only something in here can.
 
-          A circle opening out from the middle of the band, in its own copy of the
-          same mask: the mask is the band's ink, so however big the circle gets
-          it is only ever seen as the band filling in, and not a pixel of it can
-          reach the page outside. The caller sets the centre and the radius per
-          frame; at no radius it paints nothing.
+          A second copy of the band's own stroke, in black, drawn out from the
+          middle of the band towards both ends as a single dash - so it is only
+          ever the band filling in, and not a pixel of it can reach the page
+          outside. pathLength makes the dash a share of the band whatever its
+          shape. The caller sets the dash per frame, and hides it at nil: a
+          dash of no length still draws its round caps, as a dot.
+
+          Not a circle under a mask of the band, which is what this used to be.
+          Chrome caches a mask's picture and does not reliably redraw it when
+          the shape under it changes: after the band straightened, the black
+          kept being cut by the bowl it had been, so most of the flat band went
+          missing - and the white clients on it with it - leaving slanted
+          fragments of black at the ends, worst while the rows were being
+          wiped. The mask also had to be redrawn, wider than the screen, on
+          every frame anything in the band changed, which is what dragged the
+          page at full-screen sizes in every browser. A plain stroke has
+          neither problem.
         */}
-        <g mask={`url(#${arcMask})`}>
-          <circle ref={inkRef} className={inkClassName} cx={middle.x} cy={middle.y} r="0" />
-        </g>
+        <path
+          ref={inkRef}
+          className={inkClassName}
+          d={d}
+          pathLength="1"
+          strokeWidth={STROKE_WIDTH}
+          strokeLinecap="round"
+          strokeDasharray="0 2"
+          visibility="hidden"
+        />
 
         {/* Anything riding the arc goes here, inside the same SVG, so the
             rotation and scale above carry it too - and clipped to the band, so

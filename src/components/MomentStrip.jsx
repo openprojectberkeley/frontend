@@ -15,18 +15,19 @@ import {
 /*
  * The strip of club life that comes past at the end of the hero.
  *
- * It travels on the hero's own `--pan`. Each card is given its three layout
- * numbers once - where it waits, which lane it is in and how near it is - and
- * the crossing itself is then one variable on the stage moving, with the
- * compositor carrying all forty-six off the same value. The sideways drift
- * against the pointer is the same trick: a mousemove writes two numbers on
- * the container and every card reads them out of the declaration it already
- * reads the pan from, so the drift costs two property writes per event
- * rather than forty-six transforms. It is a shift and nothing else - no
+ * The cards come up from the bottom of the screen and leave off the top, on
+ * the hero's own `--travel`. Each card is given its three layout numbers once
+ * - where it waits below the fold, which lane it is in across the screen and
+ * how near it is - and the rise itself is then one variable on the stage
+ * moving, with the compositor carrying every card off the same value. The
+ * drift against the pointer is the same trick: a mousemove writes two numbers
+ * on the container and every card reads them out of the declaration it
+ * already reads the travel from, so the drift costs two property writes per
+ * event rather than a transform per card. It is a shift and nothing else - no
  * lean, no blur.
  *
  * Nothing here is React state except the arrival latch: a hover that
- * re-rendered the strip would rebuild forty-six cards to change one word.
+ * re-rendered the strip would rebuild every card to change one word.
  *
  * What is in the cards and how they are scattered is communityMoments.js; this
  * is only the shape they take on the page.
@@ -102,6 +103,9 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
   const pixelRefs = useRef(new Map());
   const dissolveRef = useRef(0);
   const dissolveApplyRef = useRef(null);
+  /* Set whenever the dissolve is back at nil, so the order the cards go in is
+     read afresh from where they are the next time it starts. */
+  const dissolveRemeasureRef = useRef(true);
   const captionsOffRef = useRef(false);
   const [revealedCards, setRevealedCards] = useState(() => new Set());
 
@@ -126,6 +130,7 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
         if (value === previous && (value <= 0 || value >= 1)) return;
 
         dissolveRef.current = value;
+        if (value <= 0) dissolveRemeasureRef.current = true;
         if (dissolveApplyRef.current) dissolveApplyRef.current();
       },
       setCaptionsOff(off) {
@@ -174,15 +179,16 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
   /*
    * The photographs are fetched only as their card comes near.
    *
-   * Only about eight of the cards are in shot at once, and the page they sit on
+   * Only a handful of the cards are in shot at once, and the page they sit on
    * is a long way down from the top of the hero, so none of them is worth
-   * fetching or decoding at load. A screen and a half of warning is enough for
-   * one to be there by the time the observer above fades it in. It is written
+   * fetching or decoding at load. A screen and a half of warning below the
+   * fold is enough for one to be there by the time the observer above fades
+   * it in. It is written
    * straight on to the element, not through state, for the reason at the top of
    * this file; and React leaves it alone, having never been given a src.
    *
    * The strip itself is the root rather than the window, because the stage's
-   * overflow: hidden would otherwise cut the cards waiting off to the right out
+   * overflow: hidden would otherwise cut the cards waiting below the fold out
    * of the intersection, margin or no margin, and each would start loading only
    * as it came into shot.
    *
@@ -202,7 +208,7 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
           observer.unobserve(entry.target);
         });
       },
-      { root: rootRef.current, rootMargin: '100% 150% 100% 100%', threshold: 0 },
+      { root: rootRef.current, rootMargin: '100% 100% 150% 100%', threshold: 0 },
     );
 
     cardRefs.current.forEach((card, index) => {
@@ -315,9 +321,9 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
    *
    * The loop runs only while some of the trail is still alive, so a still
    * pointer costs nothing a moment after it stops. The cards it looks at are
-   * the ones an IntersectionObserver says are in shot - about eight of the
-   * forty-six - and each is measured through its picture's own rect, which
-   * already has the pan and the card's scale in it.
+   * the ones an IntersectionObserver says are in shot, and each is measured
+   * through its picture's own rect, which already has the travel and the
+   * card's scale in it.
    *
    * Off for touch, which has no pointer to leave a trail, and for anyone who
    * has asked for less motion.
@@ -541,8 +547,7 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
    * And the masks are shared: cards of the same size at the same step get
    * the very same mask, built once, which the browser decodes once.
    *
-   * Only the cards in shot, or about to be, are kept up - about ten of the
-   * forty-six. One the coast or a scroll back brings in is caught up as it
+   * Only the cards in shot, or about to be, are kept up. One the coast or a scroll back brings in is caught up as it
    * comes near, a quarter of a screen out, so it does not arrive stale.
    *
    * A clip is paused for as long as it is breaking up. It is going to
@@ -562,11 +567,11 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
     /*
      * When each card's dissolve starts, as a share of the whole: 0 for the
      * card whose bottom edge is lowest on the screen, 1 for the highest.
-     * Read off the layout rather than the glass - the lane and the card's
-     * own height times its z - because every card is lifted by the same
-     * amount through the scene, so the order on the glass is this order.
+     * Read off the glass, because the cards rise at their own depths and
+     * where each one is depends on how far the frame has travelled - so it
+     * is read as the dissolve starts, and again each time it starts over.
      * And each card's grid, its picture's size on the glass over
-     * DISSOLVE_BLOCK. Both kept until the window changes size.
+     * DISSOLVE_BLOCK. The grids are kept until the window changes size.
      */
     const measure = () => {
       const root = rootRef.current;
@@ -580,7 +585,10 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
 
         if (!moment) return;
 
-        bottoms.set(index, moment.lane / 100 + (card.offsetHeight * moment.z) / height);
+        /* Clamped to the screen: a card already gone off the top, or still
+           waiting below, would otherwise stretch the spread the ones in shot
+           share. */
+        bottoms.set(index, clamp01(card.getBoundingClientRect().bottom / height));
 
         const width = (element ? element.offsetWidth : card.offsetWidth) * moment.z;
         const tall = (element ? element.offsetHeight : card.offsetHeight) * moment.z;
@@ -781,7 +789,10 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
     };
 
     const apply = () => {
-      if (!starts) measure();
+      if (!starts || (dissolveRef.current > 0 && dissolveRemeasureRef.current)) {
+        measure();
+        dissolveRemeasureRef.current = false;
+      }
 
       const dissolve = dissolveRef.current;
 
@@ -895,8 +906,8 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
             onMouseEnter={() => showTip(moment.caption, accent)}
             onMouseLeave={hideTip}
             style={{
-              '--stagger': `${moment.stagger}vw`,
-              '--lane': `${moment.lane}%`,
+              '--stagger': `${moment.stagger}vh`,
+              '--lane': moment.lane / 100,
               '--z': moment.z,
               /* Nearer cards paint in front. Source order is arrival order,
                  which would leave the first card under everything after it. */

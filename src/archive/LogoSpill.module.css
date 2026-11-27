@@ -1,0 +1,78 @@
+/*
+ * Styles for LogoSpill, lifted out of ImmersiveHero.module.css when the
+ * gravity spill came off the home page. See README.md.
+ */
+
+/*
+ * The logos the clients turn into.
+ *
+ * The container is the stage, so the simulation can work in plain screen
+ * pixels and the stage's own overflow keeps the pile on stage. Each logo is
+ * placed at the origin and moved entirely by the transform written to it per
+ * frame, which is the one property a falling thing needs and the one the
+ * compositor can take on its own.
+ */
+.spill {
+  position: absolute;
+  inset: 0;
+  /*
+   * The grid's own layer, and after it in the stage, so the pile sits on the
+   * ruling rather than under it. The heading is this same layer and later
+   * still, so anything passing it goes behind the word.
+   */
+  z-index: 6;
+  pointer-events: none;
+  /*
+   * On the home page this container also carried the hero's sideways pan, so
+   * the pile left with the panel. If the host moves the pile as a whole, put
+   * that transform here rather than on each logo: the per-logo transform is
+   * the simulation's and is rewritten every frame.
+   */
+}
+
+/*
+ * In their own colours.
+ *
+ * Which is a thing to know when adding to the list: these land on paper, so a
+ * logo drawn white for a dark background will be invisible here. The rows on
+ * the band above are forced black because they have to work over both; these
+ * are only ever over the page, and are better for being themselves.
+ */
+/*
+ * The engine's own picture of the world, drawn over the logos.
+ *
+ * Temporary, and off unless the page is asked for with ?hitboxes - see
+ * LogoSpill. It is matter-js's wireframe renderer rather than anything drawn
+ * here, so what it shows is not an impression of the simulation, it is the
+ * simulation: if an outline is not sitting on its logo, the body and the
+ * picture have come apart.
+ */
+.spillDebug {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  /* Give this the same transform as .spill if the host moves the pile, or
+     the boxes come off the logos. */
+}
+
+.spillDebug canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.spillLogo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /*
+   * No width or height here: both are written on from the decoded ratio - see
+   * LogoSpill - so that an SVG carrying its size only in a viewBox lays out
+   * like everything else, and so that every logo covers the same area however
+   * long or square it happens to be.
+   *
+   * Nothing here is laid out, so nothing should be reflowed by it.
+   */
+  will-change: transform;
+}

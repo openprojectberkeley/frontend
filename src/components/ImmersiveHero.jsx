@@ -11,14 +11,13 @@ import { clearHeaderTone, setHeaderTone } from './headerTone';
 import screenHeight from './screenHeight';
 import { isLite } from './liteMode';
 import ArcTicker from './ArcTicker';
-import LogoSpill from './LogoSpill';
 import MomentStrip from './MomentStrip';
 import useTitlePixels from './useTitlePixels';
 import JoinScene from './JoinScene';
 import { communityMoments } from '../data/communityMoments';
 import StarField, { ABOUT_STARS_REACH, STAR_LAYERS, scatter } from './StarField';
 import { clients } from '../data/clientsData';
-import { whereWeWork, whereWeWorkRound, whereWeWorkRowScale, whereWeWorkScale } from '../data/whereWeWork';
+import { whereWeWork, whereWeWorkRowScale } from '../data/whereWeWork';
 import { CURRENT_SEASON, CURRENT_YEAR } from '../data/site';
 import speechbubble from '../images/speechbubbles.png';
 import star from '../images/star.png';
@@ -59,22 +58,22 @@ const CUE_SCROLL_MS = 1250;
 const SCENES = [
   { name: 'zoom into the mark', end: 0.51 },
   { name: 'bubbles rise', end: 2 },
-  /* The arc is still on its way out when the next scene starts - the two
-     overlap by design - so this is where the community takes over the frame
-     rather than where the arc has finished leaving it. */
-  { name: 'the arc returns', end: 3.7 },
-  /* The panel is still settling when the frame starts travelling, which is the
-     same overlap as above: scene five opens on scene four finishing. */
-  { name: 'the community rises', end: 3.9 },
+  /* The band is still on its way up when the next scene starts - the two
+     overlap by design - so this is where the community starts coming up
+     rather than where the band has finished leaving. */
+  { name: 'the arc returns', end: 3.2 },
+  /* No stop between the two: the panel comes up and keeps going, and the
+     moments follow it on the same travel. */
+  { name: 'the community rises', end: 4.0 },
   /* And the frame is still coasting to a stop as the about sheet comes up:
      scene six opens on scene five finishing, like every scene before it. The
-     pan would halt at 7.5, after the timeline has ended, but the moments have
-     gone from the stage by then. */
-  { name: 'the moments pass', end: 6.9 },
+     travel would halt at 7.2, after the timeline has ended, but the moments
+     have gone from the stage by then. */
+  { name: 'the moments pass', end: 6.6 },
   /* Ends the moment the call to apply comes to rest in the middle, so the
      very next scroll lets go of it and brings the footer up - there is
      nothing after it to wait for. See JOIN_AT. */
-  { name: 'join us comes up', end: 7.3 },
+  { name: 'join us comes up', end: 7.0 },
 ];
 
 const TIMELINE_END = SCENES[SCENES.length - 1].end;
@@ -160,19 +159,19 @@ const PROJECTS_HIGHLIGHT_AT = 1.7;
 const CLIENTS_AT = 2.4;
 
 /*
- * Where the bowl straightens out: both ends swing outwards and come down while
- * the bulge rises to meet them, until what is left is a level band running off
- * either side of the screen, centred on it, with the logos riding along it. The
- * heading climbs as it does, so the band arrives under the word and never
- * crosses it.
+ * Where the bowl straightens out: both ends swing outwards and come down,
+ * until what is left is a level band running off either side of the screen,
+ * low down near the bottom of it, with the logos riding along it. The heading
+ * comes down with it, so the band arrives under the word and never crosses it.
  *
- * It starts after the sheet has turned the arc dark and the logos have faded
- * up, so what flattens is the finished band rather than a shape still settling
- * into its colour. And it is over before the wipes start, so what they run
- * across is something standing still.
+ * It starts once the ink has turned the band black, so what flattens is the
+ * finished band rather than a shape still settling into its colour. And it is
+ * over before the wipes start, so what they run across is already straight.
  */
-const FLATTEN_AT = 2.6;
-const FLATTEN_OVER = 0.2;
+const FLATTEN_AT = 2.5;
+const FLATTEN_OVER = 0.15;
+/* Where the flat band's bottom edge lands, as a share of the stage's height. */
+const BAND_LAND = 0.92;
 /* How far the circle's centre, which the straight line lands on, sits above the
    holder's own, as a share of the holder's width. */
 const ARC_CENTRE_RISE = 0.1572;
@@ -187,7 +186,7 @@ const ARC_CENTRE_RISE = 0.1572;
  * Thrown open and coasting, like the arc's own arrival: a fill that starts
  * where it says it does.
  */
-const INK_AT = 2.73;
+const INK_AT = 2.42;
 const INK_OVER = 0.12;
 
 /*
@@ -203,13 +202,16 @@ const INK_OVER = 0.12;
  * bowl. Tied to the same number, the two cannot disagree.
  */
 /*
- * Not straight after the flatten: the straight band holds, white clients on
- * black, for a while first, so "Clients" is there long enough to be read as
- * the heading for what is riding under it.
+ * Shortly after the flatten, with the band parked low on the screen: the
+ * clients have been on it, white on black, since the ink came in. Not on the
+ * frame it goes flat - the band's shape and its clip are rewritten every
+ * frame of the flatten, and the old timeline always gave them a still beat
+ * before anything ran across them. See BAND_SCROLL_AT for why the band stays
+ * parked until these are done.
  */
-const WIPE_SECOND_AT = 3.1;
-const WIPE_TOP_AT = 3.13;
-const WIPE_OVER = 0.1;
+const WIPE_SECOND_AT = 2.68;
+const WIPE_TOP_AT = 2.7;
+const WIPE_OVER = 0.07;
 
 /*
  * With the second row turned over there is nothing left for the band to do.
@@ -241,85 +243,51 @@ const WIPE_FADE_AT = BAND_FADE_AT + BAND_FADE_OVER;
 const WIPE_FADE_OVER = 0.06;
 
 /*
- * Then the band, by now carrying where our members work, leaves upwards with the
- * heading, at the rate the reader is going - starting just after the heading
- * changes, so the logos are turning over as it goes.
+ * Then the band, by now just its logos on the paper, goes up with the page at
+ * the reader's own rate: one stage height per screen of scrolling, with a
+ * short run-up so it does not set off with a jolt.
  *
- * The span is held rather than run to the end of the timeline, so moving the
- * start earlier moves the whole journey earlier instead of stretching it over
- * more scrolling and slowing it down.
+ * Not before. The band is parked, low on the screen, from the moment it is
+ * flat until the wipes and both fades are over, and that is load-bearing
+ * rather than a pause for effect: the black band, the white bars and the
+ * second, black copy of every logo the wipes draw are expensive to repaint,
+ * and Chrome repaints them on every frame the band moves - which, while they
+ * were still on screen, flickered the wipes and dragged the whole page.
+ * Keyed off the last fade rather than written down, so retiming the wipes
+ * cannot set the band moving under them again.
  */
-const ARC_EXIT_AT = 3.32;
-const ARC_EXIT_OVER = 0.95;
+const BAND_SCROLL_AT = WIPE_FADE_AT + WIPE_FADE_OVER;
+const BAND_SCROLL_RAMP = 0.06;
 
-/*
- * Scene four. The heading goes up with the arc rather than after it, and what
- * comes up from the bottom to replace them is the club's third value - the one
- * the whole of this scene has been building towards.
- *
- * The two overlap on purpose: the heading is still clearing the top of the
- * screen as the panel clears the bottom of it, so the eye is handed from one
- * to the other instead of waiting in an empty frame.
- *
- * The pile stays where it is. It is on the floor, and the floor is the bottom
- * of the screen: the panel coming up is a wall moving through that space, so
- * it arrives underneath the logos and pushes them up the page in front of it.
- * That is the point of it having a body at all.
- */
-const COMMUNITY_AT = 3.6;
-/*
- * And once the panel is on its way and the band has gone a little way up, the
- * logos still on screen fall off it. Only those: the rest have left with the
- * band, and the pile is made of what was there to be seen.
- */
-const GRAVITY_AT = 3.68;
-const COMMUNITY_OVER = 0.55;
-/*
- * Thrown up and settling, rather than eased evenly at both ends. A smoothstep
- * spends its opening going nowhere, which on a panel that is meant to be
- * arriving is just a wait - and the whole point of where it starts is that
- * the first of the move is already on screen.
- */
-const COMMUNITY_LEAD_IN = 1.3;
-const COMMUNITY_LEAD_OUT = 4.5;
 /*
  * The heading goes up with the band, by exactly as much - see --title-exit - so
  * the two keep their spacing and leave as one thing rather than the word
- * running on ahead into the header.
+ * running on ahead into the header. Once both are well off the top, the word
+ * blurs away, the same blur it arrived out of at 2.4.
  */
-
-/* And then the word blurs away, the same blur it arrived out of at 2.4. */
-const TITLE_GONE_AT = 3.9;
+const TITLE_GONE_AT = BAND_SCROLL_AT + 1.1;
 
 /*
- * Scene five: the frame starts travelling.
+ * Scenes four and five: one travel, at the reader's own rate.
  *
- * The panel and the pile it has just carried up the page stop being the thing
- * on screen and become the thing being left behind - everything already in
- * shot slides off to the left while scattered moments come past from the
- * right. The scroll stays vertical; what it drives is sideways.
+ * The community panel comes up from under the fold while the band is still
+ * in the top of the screen, and does not stop in the middle: it keeps going
+ * up and off the top, and the moments come up after it, each at its own
+ * depth, and leave the same way. Nothing parks, so there is never a fast move
+ * between two still frames - everything here is the page being scrolled.
  *
- * It opens while the panel is still settling, which is the same overlap the
- * rest of the timeline is built on: the pan is already under way by the time
- * the thing being panned has finished arriving.
- *
- * Linear, with no easing anywhere on it. Everything else here is a move with
- * a beginning and an end and is eased accordingly; this is the reader's own
- * scrolling turned on its side, and a scroller that accelerates out from
- * under the hand feels broken rather than smooth.
+ * Linear, with no easing anywhere on it but the coast at the end. This is the
+ * reader's own scrolling, and a scroller that accelerates out from under the
+ * hand feels broken rather than smooth.
  */
-const PAN_AT = 3.9;
-const PAN_OVER = 3.6;
+const PAN_AT = 3.2;
+const PAN_OVER = 4.0;
 /*
- * How far the frame travels over that, in screens.
- *
- * The tuning knob for the whole scene: it is what decides how much of the
- * strip is seen and how fast it goes past, and the moments are placed in the
- * same units - see communityMoments.js - so the two can be read against each
- * other. It is the whole distance, coast included, so the pan comes to rest
- * at playhead 7.5 with every card exactly where communityMoments.js says.
+ * How fast the frame travels, in stage heights per screen of scrolling, for
+ * something at z 1 - the panel, and a card at life size. 1 is the page's own
+ * rate.
  */
-const PAN_TRAVEL = 4.46;
+const TRAVEL_RATE = 1;
 /*
  * And it coasts to a halt at the end of its span rather than being let go of.
  *
@@ -330,6 +298,12 @@ const PAN_TRAVEL = 4.46;
  * where the run hands over, so nothing jumps.
  */
 const PAN_SETTLE = 1;
+/*
+ * And so how far it travels in all, in screens of height, coast included: the
+ * travel comes to rest at playhead 7.2 with every card exactly where
+ * communityMoments.js says. The moments are placed in these same units.
+ */
+const PAN_TRAVEL = TRAVEL_RATE * (PAN_OVER - PAN_SETTLE / 2);
 
 function panScreens(playhead) {
   const rate = PAN_TRAVEL / (PAN_OVER - PAN_SETTLE / 2);
@@ -400,7 +374,7 @@ const MOMENTS_DISSOLVE_AT = ABOUT_AT - 0.1;
 const MOMENTS_DISSOLVE_OVER = 0.45;
 /* And from here the cards raise no captions on hover: the call to apply is
    well up over them, and a label would come up on top of its words. */
-const MOMENT_CAPTIONS_OFF_AT = 7.1;
+const MOMENT_CAPTIONS_OFF_AT = ABOUT_AT + 0.2;
 
 function momentsLift(playhead) {
   const t = Math.max(0, Math.min(playhead, TIMELINE_END) - ABOUT_AT);
@@ -439,7 +413,7 @@ const HEADER_DARK_OVER = 0.05;
  * white text on teal. TITLE_SWAP_SHARE is how far through that the swap falls,
  * and the stylesheet's keyframes are cut at the same place.
  */
-const SPILL_AT = 3.3;
+const SPILL_AT = BAND_SCROLL_AT + 0.25;
 const TITLE_CHANGE_MS = 460;
 const TITLE_SWAP_SHARE = 0.45;
 /* How far past the top of the screen to carry the band before it is certainly
@@ -600,7 +574,7 @@ const MARK_SUPERSAMPLE_MAX = 20;
  *
  * They used to all go on the stage, and a custom property is inherited: every
  * one that changed restyled every element in the stage - the stars, the
- * bubbles, the band, the pile, the moments - to answer something only one
+ * bubbles, the band, the moments - to answer something only one
  * corner of it reads. Written on the elements that use it, a change restyles
  * that corner. Anything that does read one of these must sit inside an
  * element listed for it; a variable that is not listed, or whose elements are
@@ -634,8 +608,7 @@ const VAR_TARGETS = {
   '--grid-sub': ['gridSheet'],
   '--grid-hair': ['gridSheet'],
   '--grid-shift': ['gridSheet'],
-  '--community': ['community'],
-  '--pan': ['community', 'moments', 'spill', 'spillDebug'],
+  '--travel': ['community', 'moments'],
   '--moments-lift': ['moments'],
   '--about-wipe': ['aboutWipe'],
   '--join-rise': ['joinRise'],
@@ -657,15 +630,6 @@ function resolveTargets(stage) {
 
   return found;
 }
-
-/*
- * The spill's logos against the arc's box, so a phone's pile is in proportion
- * to the band it falls from: full size once the box is SPILL_FULL_AT wide or
- * more, which is a laptop's, and shrinking with it below that, but never
- * past SPILL_SMALLEST - under that a wordmark stops being legible.
- */
-const SPILL_FULL_AT = 600;
-const SPILL_SMALLEST = 0.6;
 
 /* The bubble carrying the projects copy, which the disc's copy is kept clear
    of on a phone - see .discCopy. */
@@ -914,18 +878,6 @@ function StillScenes() {
   const smootherstep = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 
   /*
-   * Starts from a standstill and settles into a constant rate, which is not what
-   * an ease-in-out does - that would slow down again at the end, and something
-   * leaving with the page should keep leaving with it.
-   *
-   * It is the integral of a velocity that ramps up over the first fifth and then
-   * holds, normalised to arrive at 1.
-   */
-  const SCROLL_RAMP = 0.2;
-  const easeIntoScroll = (t) =>
-    (t <= SCROLL_RAMP ? (t * t) / (2 * SCROLL_RAMP) : t - SCROLL_RAMP / 2) / (1 - SCROLL_RAMP / 2);
-
-  /*
    * A short ease in and a long one out: away almost at once, and the rest of
    * itself spent arriving.
    *
@@ -999,7 +951,6 @@ function StillScenes() {
        first rather than fighting it. */
     const cueScrollRef = useRef(null);
     const arcPathRef = useRef(null);
-    const arcMaskPathRef = useRef(null);
     const arcClipPathRef = useRef(null);
     /* How far the arc has straightened, for the ticker to size its logos by.
        A ref, because it changes every frame and the ticker reads it in its own
@@ -1015,8 +966,6 @@ function StillScenes() {
     /* The second paint of the rows. Kept out of the tree until a wipe starts,
        so the arc can scale without redrawing a second copy of every logo. */
     const wipesRef = useRef(null);
-    /* Whether the clients were taken for having been skipped - see render. */
-    const skippedClientsRef = useRef(false);
 
     /*
      * Where each row draws itself a second time, in black over its own white:
@@ -1026,42 +975,6 @@ function StillScenes() {
      */
     const [topWipeSlot, setTopWipeSlot] = useState(null);
     const [secondWipeSlot, setSecondWipeSlot] = useState(null);
-    /* Each row's handle on its logos, for taking them off it. */
-    const outerRowRef = useRef(null);
-    const innerRowRef = useRef(null);
-    /* Both rows off the band, with the new logos that were on screen handed
-       back by their place in whereWeWork - see WHERE_OUTER. */
-    const takeLogos = useCallback(
-      () => [
-        ...(outerRowRef.current?.takeVisible() ?? []).map(({ index, rect }) => ({ index: index * 2, rect })),
-        ...(innerRowRef.current?.takeVisible() ?? []).map(({ index, rect }) => ({ index: index * 2 + 1, rect })),
-      ],
-      [],
-    );
-    /* The rows back on the band, to turn back into the clients as the heading
-       turns back - see ArcTicker's swapped. */
-    const restoreClients = useCallback(() => {
-      outerRowRef.current?.restore();
-      innerRowRef.current?.restore();
-    }, []);
-    /*
-     * The three pieces of the community panel, which are also the three things
-     * the fallen logos are pushed along by as it comes up.
-     *
-     * Separately rather than as one box, because the panel is mostly air: the
-     * heading is a short word above a much wider paragraph, and a single box
-     * around the pair sweeps the logos out of the gap beside the heading that
-     * they ought to be able to sit in. The star is a shape rather than a box
-     * for the same reason, only more so.
-     */
-    const communityStarRef = useRef(null);
-    const communityTitleRef = useRef(null);
-    const communityBodyRef = useRef(null);
-    const communityBodies = useRef([
-      { ref: communityStarRef, outline: star },
-      communityTitleRef,
-      communityBodyRef,
-    ]);
     const momentStripRef = useRef(null);
     const starFieldRef = useRef(null);
     /* The two blocks of copy in scenes one and two, measured for .discCopy's
@@ -1110,7 +1023,6 @@ function StillScenes() {
     aboutArrived: false,
       ctaHidden: false,
       spill: false,
-      gravity: false,
       titleGone: false,
     };
     const revealedRef = useRef(initialFlags);
@@ -1321,28 +1233,11 @@ function StillScenes() {
         ctaHidden: crossed(flags.ctaHidden, playhead, CTA_HIDE_AT, 0.02),
         /* Back into the blur it came out of. */
         titleGone: crossed(flags.titleGone, playhead, TITLE_GONE_AT, 0.02),
-        /* What lets the spill go. Everything past this point is the spill's own
-           clock, which is why it is a flag and not a value. */
+        /* What turns the heading and the rows over to where our members
+           work. Everything past this point runs on ArcTicker's own clock,
+           which is why it is a flag and not a value. */
         spill: crossed(flags.spill, playhead, SPILL_AT, 0.02),
-        /* And when what is still on screen of it falls. */
-        gravity: crossed(flags.gravity, playhead, GRAVITY_AT, 0.02),
       };
-
-      /*
-       * Arriving past the fall without having come through the band, as a reload
-       * partway down does: there is nothing on screen to fall, so the rows are
-       * emptied before they first draw, not a moment after.
-       */
-      if (!isLite && next.gravity && !flags.clients && !flags.gravity) {
-        takeLogos();
-        skippedClientsRef.current = true;
-      }
-
-      /* Going back up past the change: the rows are the clients again. */
-      if (!next.spill && flags.spill) {
-        restoreClients();
-        skippedClientsRef.current = false;
-      }
 
       if (Object.keys(next).some((key) => next[key] !== flags[key])) {
         revealedRef.current = next;
@@ -1467,51 +1362,52 @@ function StillScenes() {
       // The arc's box is 453.6 of its own units across, however wide it is drawn.
       const unit = (holderWidth * arcScale) / 453.6;
       /*
-       * Two journeys on one value, one after the other: down as it straightens,
-       * on the same curve, so the line lands on the middle of the stage; and
-       * then, once the clients have all gone, on up and out of the top of it.
+       * Two journeys, one after the other: down as it straightens, on the same
+       * curve, so the line lands low on the stage with the band's bottom edge
+       * at BAND_LAND; and then, from the moment it is flat, on up and out of
+       * the top at the reader's own rate.
        *
-       * The second is measured from where the first left it, and it carries half
-       * the stage and the band's depth plus a little, which is what makes it gone
-       * rather than nearly gone.
+       * arcSettle is what takes the circle's centre onto the line; the drop
+       * then carries that line from the middle of the stage down to where it
+       * lands. The rise is the page being scrolled - a short run-up, then one
+       * stage height per screen - and stops once the band and a little more
+       * are past the top, which is what makes it gone rather than nearly gone.
        */
+      const halfBand = (STROKE_WIDTH / 2) * unit;
+      const bandLandY = stageHeight * BAND_LAND - halfBand;
       const arcSettle = flat * ARC_CENTRE_RISE * holderWidth * arcScale;
-      const arcLeave = easeIntoScroll(clamp01((playhead - ARC_EXIT_AT) / ARC_EXIT_OVER));
-      const arcExit = arcLeave * (stageHeight / 2 + (STROKE_WIDTH / 2) * unit + ARC_EXIT_CLEAR);
+      const drop = flat * (bandLandY - stageHeight / 2);
+      const since = Math.max(0, playhead - BAND_SCROLL_AT);
+      const riseMax = bandLandY + halfBand + ARC_EXIT_CLEAR;
+      const bandRise = Math.min(
+        riseMax,
+        stageHeight *
+          (since <= BAND_SCROLL_RAMP
+            ? (since * since) / (2 * BAND_SCROLL_RAMP)
+            : since - BAND_SCROLL_RAMP / 2),
+      );
+      const bandShift = drop - bandRise;
 
-      /* In lite mode the band, still carrying its logos rather than dropping
-         them, fades as it goes - see .arcHolder there. */
+      /* In lite mode the band fades as it goes - see .arcHolder there. */
       if (isLite) {
-        setStageVar('--arc-leave', arcLeave.toFixed(4));
+        setStageVar('--arc-leave', (bandRise / riseMax).toFixed(4));
       }
 
-      setStageVar('--arc-rise', `${(arcSettle - arcExit).toFixed(2)}px`);
+      setStageVar('--arc-rise', `${(arcSettle + bandShift).toFixed(2)}px`);
 
+      /* The heading moves with the band, by exactly as much. */
+      setStageVar('--title-exit', `${(-bandShift).toFixed(2)}px`);
       /*
-       * Scene four: the heading goes up and out, and the community panel comes up
-       * behind it. Both eased to a stop, because both are arriving somewhere -
-       * one at the top of the screen and one at the middle of it.
-       */
-      setStageVar('--title-exit', `${arcExit.toFixed(2)}px`);
-      setStageVar(
-        '--community',
-        easeLead(
-          clamp01((playhead - COMMUNITY_AT) / COMMUNITY_OVER),
-          COMMUNITY_LEAD_IN,
-          COMMUNITY_LEAD_OUT,
-        ).toFixed(4),
-      );
-      /*
-       * Scene five: how far the frame has travelled, in pixels of the stage.
+       * Scene five: how far the frame has travelled up, in pixels of the stage.
        *
-       * One number for the whole scene. The panel, the pile and every moment
-       * card are moved by this and nothing else, which is what keeps them a
-       * single picture being panned across rather than a set of things that
-       * happen to be sliding at similar rates.
+       * One number for the whole scene. The panel and every moment card are
+       * moved by this and nothing else, each at its own share of it, which is
+       * what keeps them a single picture with depth rather than a set of
+       * things that happen to be rising at similar rates.
        */
-      const panPx = -panScreens(playhead) * stageWidth;
+      const travelPx = -panScreens(playhead) * stageHeight;
 
-      setStageVar('--pan', `${panPx.toFixed(1)}px`);
+      setStageVar('--travel', `${travelPx.toFixed(1)}px`);
 
       /* Scene six: the black behind the moments, and the moments lifting. */
       const aboutWipe = clamp01((playhead - ABOUT_COPY_AT) / ABOUT_WIPE_OVER);
@@ -1584,12 +1480,13 @@ function StillScenes() {
         );
         const sub = Math.max(4, Math.round(subDevice / 4) * 4) / dpr;
         const hair = Math.max(2, Math.round(Math.max(1, 0.12 * vmin) * dpr)) / dpr;
-        const shiftX = snapToDevice(panPx * 0.12, dpr);
+        /* Only ever up: it already drifts with the scroll, which is the same
+           way the moments travel, so scene five needs nothing extra here. */
         const shiftY = snapToDevice(Math.max(0, playhead - SHEET_AT) * -0.1 * stageHeight, dpr);
 
         setStageVar('--grid-sub', `${sub.toFixed(3)}px`);
         setStageVar('--grid-hair', `${hair.toFixed(3)}px`);
-        setStageVar('--grid-shift', `${shiftX.toFixed(3)}px ${shiftY.toFixed(3)}px`);
+        setStageVar('--grid-shift', `0px ${shiftY.toFixed(3)}px`);
       }
 
       /*
@@ -1601,7 +1498,7 @@ function StillScenes() {
        * still saves the write, which is the point: rewriting d invalidates the
        * path's cached length, and the ticker asks for that on every frame.
        */
-      [arcPathRef, arcMaskPathRef].forEach((ref) => {
+      [arcPathRef, arcInkRef].forEach((ref) => {
         if (ref.current && ref.current.getAttribute('d') !== shape) {
           ref.current.setAttribute('d', shape);
         }
@@ -1617,12 +1514,12 @@ function StillScenes() {
       /*
        * The black filling the band, and the paper shadow going with it.
        *
-       * Both the centre and the radius are the arc's, read off the same flat
-       * value the shape itself is drawn from: the middle of the band rides up as
-       * the bulge drops away, and the reach is to the far end of the stroke, so
-       * at 1 the circle covers the band exactly and at no point is it covering
-       * anything else. The mask around it in LogoArc is what keeps it off the
-       * page; this is only what decides how much of the band it has reached.
+       * One dash along the band's own path, centred on the middle of it and as
+       * long as the share of the band the ink has reached, so it opens out from
+       * the middle towards both ends and at 1 covers the band exactly. The
+       * path's length is 1 (see LogoArc), so the gap only has to be long enough
+       * that the next dash never comes round. Hidden at nil, where the dash's
+       * round caps would otherwise draw a dot.
        */
       const ink = easeOut(clamp01((playhead - INK_AT) / INK_OVER));
       const middle = arcMiddle(flat);
@@ -1630,9 +1527,14 @@ function StillScenes() {
       setStageVar('--ink', ink.toFixed(4));
 
       if (arcInkRef.current) {
-        arcInkRef.current.setAttribute('cx', middle.x.toFixed(2));
-        arcInkRef.current.setAttribute('cy', middle.y.toFixed(2));
-        arcInkRef.current.setAttribute('r', (ink * middle.reach).toFixed(2));
+        const inkEl = arcInkRef.current;
+        const visibility = ink > 0 ? 'visible' : 'hidden';
+        const dash = `${ink.toFixed(4)} 2`;
+        const offset = ((ink - 1) / 2).toFixed(4);
+
+        if (inkEl.getAttribute('visibility') !== visibility) inkEl.setAttribute('visibility', visibility);
+        if (inkEl.getAttribute('stroke-dasharray') !== dash) inkEl.setAttribute('stroke-dasharray', dash);
+        if (inkEl.getAttribute('stroke-dashoffset') !== offset) inkEl.setAttribute('stroke-dashoffset', offset);
       }
 
       /*
@@ -1785,7 +1687,7 @@ function StillScenes() {
             ? `scene ${SCENES.length}/${SCENES.length} · end of timeline`
             : `scene ${index + 1}/${SCENES.length} · ${SCENES[index].name}`;
       }
-    }, [takeLogos, restoreClients]);
+    }, []);
 
     useTitlePixels({
       playheadRef,
@@ -2052,28 +1954,6 @@ function StillScenes() {
       return () => observer.disconnect();
     }, []);
 
-    /* The spill's size against the arc's - see SPILL_FULL_AT. Whole hundredths,
-       so a resize that moves the box a pixel does not rebuild the pile. */
-    const [spillScale, setSpillScale] = useState(1);
-
-    useEffect(() => {
-      const holder = arcHolderRef.current;
-
-      if (!holder) {
-        return undefined;
-      }
-
-      const observer = new ResizeObserver(() => {
-        const scale = Math.min(1, Math.max(SPILL_SMALLEST, holder.offsetWidth / SPILL_FULL_AT));
-
-        setSpillScale(Math.round(scale * 100) / 100);
-      });
-
-      observer.observe(holder);
-
-      return () => observer.disconnect();
-    }, []);
-
     /* A tween still running when the route changes would scroll the next page. */
     useEffect(
       () => () => {
@@ -2207,7 +2087,6 @@ function StillScenes() {
               <LogoArc
                 className={styles.arcSpin}
                 pathRef={arcPathRef}
-                maskPathRef={arcMaskPathRef}
                 clipPathRef={arcClipPathRef}
                 inkRef={arcInkRef}
                 inkClassName={styles.arcInk}
@@ -2234,7 +2113,6 @@ function StillScenes() {
                   direction={1}
                   height={TICKER_LOGO_HEIGHT}
                   growRef={arcFlatRef}
-                  handleRef={outerRowRef}
                   lite={isLite}
                   overhang={STROKE_WIDTH / 2}
                 />
@@ -2253,7 +2131,6 @@ function StillScenes() {
                   direction={-1}
                   height={TICKER_LOGO_HEIGHT}
                   growRef={arcFlatRef}
-                  handleRef={innerRowRef}
                   lite={isLite}
                   overhang={STROKE_WIDTH / 2}
                 />
@@ -2277,49 +2154,20 @@ function StillScenes() {
           )}
 
           {/*
-            Before the heading in the stage, so the heading paints over the top
-            of anything that passes it.
-          */}
-          {/* Not in lite mode: the rows carry on and leave with the heading
-              instead of falling - see .arcHolder there. */}
-          {!prefersReducedMotion && !isLite && (
-            <LogoSpill
-              className={styles.spill}
-              logoClassName={styles.spillLogo}
-              debugClassName={styles.spillDebug}
-              items={whereWeWork}
-              scales={whereWeWorkScale}
-              sizeScale={spillScale}
-              roundSet={whereWeWorkRound}
-              obstacleRefs={communityBodies.current}
-              running={revealed.spill}
-              gravity={revealed.gravity}
-              stageRef={stageRef}
-              takeLogos={takeLogos}
-            />
-          )}
-
-          {/*
             Scene four, waiting below the fold.
 
             Its words are the club's own: this is the Community section that used
             to sit further down the page, arriving at the end of the hero instead
             of being scrolled past after it.
-
-            The star, the heading and the paragraph are handed to the spill as
-            obstacles, so the panel does not slide up through the pile of logos
-            on the floor - it gets underneath them and carries them up the page.
-            Three of them and not one: what pushes is the words and the star
-            themselves, and the logos keep the room between them.
           */}
           {!prefersReducedMotion && (
             <div className={styles.community} aria-hidden="true">
-              <img ref={communityStarRef} className={styles.communityStar} src={star} alt="" />
+              <img className={styles.communityStar} src={star} alt="" />
               <div className={styles.communityText}>
-                <h2 ref={communityTitleRef} className={styles.communityTitle}>
+                <h2 className={styles.communityTitle}>
                   Community
                 </h2>
-                <p ref={communityBodyRef} className={styles.communityBody}>
+                <p className={styles.communityBody}>
                   {COMMUNITY_BODY}
                 </p>
               </div>
@@ -2327,14 +2175,14 @@ function StillScenes() {
           )}
 
           {/*
-            Scene five, waiting off the right of the screen.
+            Scene five, waiting below the fold.
 
-            The panel above and the pile on the floor both carry the stage's
-            --pan and are taken off to the left by it; these come the other way
-            on the same number, each at its own share of it. Nothing about the
-            strip is timed here - where every card waits, how fast it travels and
-            how big it is are communityMoments.js, and the one thing this scene
-            needs from the playhead is --pan itself.
+            The panel above carries the stage's --travel and is taken off the
+            top by it; these come up after it on the same number, each at its
+            own share of it. Nothing about the strip is timed here - where every
+            card waits, how fast it travels and how big it is are
+            communityMoments.js, and the one thing this scene needs from the
+            playhead is --travel itself.
           */}
           {/*
             Scene six's black. Before the strip at the same z-index, so the

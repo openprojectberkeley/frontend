@@ -4,21 +4,19 @@
  *
  * Same shape as clientsData.js on purpose: default-import each file at the top
  * and list the bindings below, so an entry is a plain image src and the order
- * of the array is the order they fall in. Nothing reads names or alt text off
+ * of the array is the order they come in along the band. Nothing reads names or alt text off
  * this - the logos are decoration and the section is labelled by its heading -
  * so there is no object wrapper to fill in.
  *
- * Images go in src/images/wherewework/. An empty list is a working state and
- * not a broken one: LogoSpill renders nothing and starts no loop, and the rest
- * of the scene plays exactly as it does without it.
+ * Images go in src/images/wherewework/.
  *
  * SVG and PNG both work, and an SVG needs no width or height of its own - the
- * spill reads each file's ratio and sizes it, so a viewBox is enough. Every
- * logo is given the same area rather than the same height, so a long wordmark
- * and a round mark carry the same weight in the pile whatever they measure.
+ * band reads each file's ratio and sizes it, so a viewBox is enough.
  *
- * They fall in their own colours, so a logo drawn white for a dark background
- * will be invisible here: these land on paper.
+ * whereWeWorkScale and whereWeWorkRound below were tuned for the gravity
+ * spill that used to drop these logos into a pile (now in src/archive - see
+ * its README). Nothing on the home page reads them; they are kept for when the
+ * spill is used again.
  *
  * One thing to know about SVGs. Create React App puts every SVG imported from
  * JavaScript through SVGR, which turns it into JSX on the way past, and JSX

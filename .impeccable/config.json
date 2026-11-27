@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/components/MomentStrip.jsx"
+        ],
+        "createdAt": "2026-11-26T10:47:06.982Z",
+        "reason": "Claude: the moment <img> has no src on purpose; an IntersectionObserver writes src as the card nears the screen (lazy load, MomentStrip.jsx ~L191-213)"
+      }
+    ]
+  }
+}

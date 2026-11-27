@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Matter from 'matter-js';
 
 import { measureOutline } from './alphaOutline';
-import logoSource from './logoSource';
+import logoSource from '../components/logoSource';
 
 /*
  * The logos of where our members work, falling off the band they were riding
