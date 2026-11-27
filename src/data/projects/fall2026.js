@@ -38,7 +38,7 @@ const fall2026 = {
       accent: "#06B6D4",
       difficulty: "advanced",
       logo: cloudTCPLogo,
-      pms: ["Ashley Iattoni", "Benjamin Huang", "Dayton Phan"],
+      pms: ["Ashley Iattoni", "Benjamin Huang"],
       description: "An AI-powered platform that turns the time-consuming process of drafting Traffic Control Plans into an automated workflow. Build tools that combine image analysis with official traffic-control standards to generate accurate engineering drawings for construction permits in minutes instead of hours.",
       clientName: "Traffic Patterns, LLC"
     },
@@ -194,7 +194,7 @@ const fall2026 = {
       accent: "#3B5BDB",
       difficulty: "intermediate",
       logo: inductionLogo,
-      pms: ["Leo Park", "Haaziq Kazi", "Benjamin Wang"],
+      pms: ["Leo Park", "Haaziq Kazi", "Matthew Djumin"],
       description: "We study how fine-tuning on one reasoning task changes a model’s internal mechanisms and whether those same mechanisms are reused on related, unseen tasks. By tracking behavior and causal circuit changes across fine-tuning checkpoints, we test whether mechanistic transfer emerges before, alongside, or after behavioral generalization."
     },
     {

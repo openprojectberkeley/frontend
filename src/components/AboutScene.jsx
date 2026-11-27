@@ -294,7 +294,10 @@ export default function AboutScene({ arrived, reducedMotion }) {
       </div>
 
       <div ref={diamondRef} className={styles.valuesDiamond}>
-        <h3 className={styles.valuesTitle}>Our Values</h3>
+        {/* Floating on the hero's own drift for its headings. */}
+        <h3 className={styles.valuesTitle}>
+          <span className={styles.drift3}>Our Values</span>
+        </h3>
         {aboutValues.map((item, index) => (
           <button
             key={item.key}

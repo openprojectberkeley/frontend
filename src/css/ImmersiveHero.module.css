@@ -2551,6 +2551,13 @@
   animation: valuesOrbit 80s linear infinite reverse;
 }
 
+/* The words inside, floating on the same drift as the hero's headings - see
+   AboutScene. A box of their own, as the drift is a transform and the heading
+   already turns. */
+.valuesTitle > span {
+  display: inline-block;
+}
+
 /* Held while a shape is under the cursor or has the focus, so its card stays
    with it - and the heading with them, so it stays level. */
 .valuesDiamond:has(.valueShape:hover),

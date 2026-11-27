@@ -31,7 +31,6 @@ import cindy from "../images/about/fall2026/cindy.thumb.jpg";
 // import emmanuel from "../images/about/fall2026/emmanuel.thumb.jpg"; // (placeholder for now)
 import sainik from "../images/about/fall2026/sainik.thumb.jpg";
 import leol from "../images/about/fall2026/leol.thumb.jpg";
-import dayton from "../images/about/fall2026/dayton.thumb.jpg";
 import james from "../images/about/fall2026/james.thumb.jpg";
 import justin from "../images/about/spring2026/justin.thumb.jpg";
 import jamil from "../images/about/fall2026/jamil.thumb.jpg";
@@ -55,7 +54,7 @@ import leop from "../images/about/fall2026/leop.thumb.jpg";
 import harshini from "../images/about/fall2026/harshini.thumb.jpg";
 import zander from "../images/about/fall2026/zander.thumb.jpg";
 import caden from "../images/about/fall2026/caden.thumb.jpg";
-import benw from "../images/about/fall2026/benw.thumb.jpg";
+import djumin from "../images/about/fall2026/djumin.thumb.jpg";
 import melody from "../images/about/fall2026/melody.thumb.jpg";
 import haaziq from "../images/about/fall2026/haaziq.thumb.jpg";
 // import yuchan from "../images/about/fall2026/yuchan.thumb.jpg"; // (placeholder for now)
@@ -466,13 +465,6 @@ const managers = [
         link: "https://www.linkedin.com/in/austin-tenbrink-aqt/"
     },
     {
-        name: "Dayton Phan",
-        image: dayton,
-        major: "Data Science, CS",
-        year: "Junior",
-        link: "https://www.linkedin.com/in/dayton-phan/"
-    },
-    {
         name: "Matthew Rodrigues",
         image: matthew,
         major: "Computer Science + Business",
@@ -494,11 +486,11 @@ const managers = [
         link: "https://www.linkedin.com/in/chester-duan-3b1775303/"
     },
     {
-        name: "Benjamin Wang",
-        image: benw,
-        major: "Data Science",
-        year: "Junior",
-        link: "https://www.linkedin.com/in/benjamin--wang/"
+        name: "Matthew Djumin",
+        image: djumin,
+        major: "Applied Math + Econ",
+        year: "Freshman",
+        link: "https://www.linkedin.com/in/matthewkdjumin/"
     },
     {
         name: "Haaziq Kazi",
