@@ -978,8 +978,7 @@
 /* The black that fills the band. The page's own, so what the band becomes is
    the page rather than a dark panel laid over it. */
 .arcInk {
-  fill: none;
-  stroke: #000;
+  fill: #000;
 }
 
 /*

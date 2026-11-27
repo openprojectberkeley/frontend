@@ -185,8 +185,13 @@ const ARC_CENTRE_RISE = 0.1572;
  *
  * Thrown open and coasting, like the arc's own arrival: a fill that starts
  * where it says it does.
+ *
+ * Over before FLATTEN_AT, and it has to be: the circle is drawn under a mask
+ * of the band, and a mask left on screen while the band changes shape is what
+ * Chrome fails to redraw - see LogoArc. Once full, a plain black band takes
+ * its place and the mask leaves the tree.
  */
-const INK_AT = 2.42;
+const INK_AT = 2.37;
 const INK_OVER = 0.12;
 
 /*
@@ -951,6 +956,7 @@ function StillScenes() {
        first rather than fighting it. */
     const cueScrollRef = useRef(null);
     const arcPathRef = useRef(null);
+    const arcMaskPathRef = useRef(null);
     const arcClipPathRef = useRef(null);
     /* How far the arc has straightened, for the ticker to size its logos by.
        A ref, because it changes every frame and the ticker reads it in its own
@@ -958,6 +964,7 @@ function StillScenes() {
     const arcFlatRef = useRef(0);
     /* The black filling the band. */
     const arcInkRef = useRef(null);
+    const arcInkFillRef = useRef(null);
     const arcHolderRef = useRef(null);
     /* How far each row's white has travelled: rects inside clip paths, whose
        leading edge is all a wipe is. */
@@ -1498,7 +1505,7 @@ function StillScenes() {
        * still saves the write, which is the point: rewriting d invalidates the
        * path's cached length, and the ticker asks for that on every frame.
        */
-      [arcPathRef, arcInkRef].forEach((ref) => {
+      [arcPathRef, arcMaskPathRef, arcInkFillRef].forEach((ref) => {
         if (ref.current && ref.current.getAttribute('d') !== shape) {
           ref.current.setAttribute('d', shape);
         }
@@ -1514,27 +1521,39 @@ function StillScenes() {
       /*
        * The black filling the band, and the paper shadow going with it.
        *
-       * One dash along the band's own path, centred on the middle of it and as
-       * long as the share of the band the ink has reached, so it opens out from
-       * the middle towards both ends and at 1 covers the band exactly. The
-       * path's length is 1 (see LogoArc), so the gap only has to be long enough
-       * that the next dash never comes round. Hidden at nil, where the dash's
-       * round caps would otherwise draw a dot.
+       * While it spreads, a circle under the band's mask: the centre and the
+       * radius are the arc's, read off the same flat value the shape itself is
+       * drawn from, so at 1 the circle covers the band exactly. Before and
+       * after the spread the masked group is out of the tree altogether, and
+       * once it is full a plain black copy of the band stands in for it - see
+       * LogoArc for why the mask must not stay up.
        */
       const ink = easeOut(clamp01((playhead - INK_AT) / INK_OVER));
       const middle = arcMiddle(flat);
+      const spreading = ink > 0 && ink < 1;
 
       setStageVar('--ink', ink.toFixed(4));
 
       if (arcInkRef.current) {
-        const inkEl = arcInkRef.current;
-        const visibility = ink > 0 ? 'visible' : 'hidden';
-        const dash = `${ink.toFixed(4)} 2`;
-        const offset = ((ink - 1) / 2).toFixed(4);
+        const circle = arcInkRef.current;
+        const group = circle.parentNode;
+        const display = spreading ? 'inline' : 'none';
 
-        if (inkEl.getAttribute('visibility') !== visibility) inkEl.setAttribute('visibility', visibility);
-        if (inkEl.getAttribute('stroke-dasharray') !== dash) inkEl.setAttribute('stroke-dasharray', dash);
-        if (inkEl.getAttribute('stroke-dashoffset') !== offset) inkEl.setAttribute('stroke-dashoffset', offset);
+        if (group.getAttribute('display') !== display) group.setAttribute('display', display);
+
+        if (spreading) {
+          circle.setAttribute('cx', middle.x.toFixed(2));
+          circle.setAttribute('cy', middle.y.toFixed(2));
+          circle.setAttribute('r', (ink * middle.reach).toFixed(2));
+        }
+      }
+
+      if (arcInkFillRef.current) {
+        const visibility = ink >= 1 ? 'visible' : 'hidden';
+
+        if (arcInkFillRef.current.getAttribute('visibility') !== visibility) {
+          arcInkFillRef.current.setAttribute('visibility', visibility);
+        }
       }
 
       /*
@@ -2087,8 +2106,10 @@ function StillScenes() {
               <LogoArc
                 className={styles.arcSpin}
                 pathRef={arcPathRef}
+                maskPathRef={arcMaskPathRef}
                 clipPathRef={arcClipPathRef}
                 inkRef={arcInkRef}
+                inkFillRef={arcInkFillRef}
                 inkClassName={styles.arcInk}
                 fadeClassName={styles.bandFade}
                 wipeClassName={styles.rowWipe}
