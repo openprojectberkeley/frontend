@@ -59,6 +59,22 @@ body::before {
   pointer-events: none;
 }
 
+/*
+ * Selected text, in the star's own yellow rather than the browser's blue, and
+ * solid: the same colour and the same dark ink wherever it is selected, on
+ * the dark pages and the light. Images drop the tint the browser lays over
+ * them when they are caught up in a selection.
+ */
+::selection {
+  background-color: #F9C12C;
+  color: #1A1A1A;
+}
+
+img::selection,
+svg::selection {
+  background-color: transparent;
+}
+
 /* Form controls take the system UI font unless told otherwise, so they are the
    one place the page font has to be handed down by hand. */
 button,

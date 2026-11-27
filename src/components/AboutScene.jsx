@@ -294,6 +294,7 @@ export default function AboutScene({ arrived, reducedMotion }) {
       </div>
 
       <div ref={diamondRef} className={styles.valuesDiamond}>
+        <h3 className={styles.valuesTitle}>Our Values</h3>
         {aboutValues.map((item, index) => (
           <button
             key={item.key}

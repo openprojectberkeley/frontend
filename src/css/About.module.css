@@ -27,7 +27,9 @@
     width: 100%;
     border-radius: 16px;
     overflow: hidden;
-    background: rgba(255, 255, 255, 0.04);
+    /* No fill of its own: the background crop leaves the card bare round its
+       edge, and that has to be the page itself, not a lighter panel. */
+    background: none;
     cursor: grab;
     touch-action: pan-y;
     /* A sideways scroll that reaches the frame's end stays here, rather than
@@ -75,6 +77,8 @@
 .carouselLayer {
     --parallax-reach-x: 28px;
     --parallax-reach-y: 14px;
+    /* How much bigger than the frame every layer is drawn - see above. */
+    --layer-scale: calc((1.06 + 2 * max(var(--shift-x, 0), -1 * var(--shift-x, 0))) * var(--zoom, 1));
     position: absolute;
     inset: 0;
     width: 100%;
@@ -87,8 +91,61 @@
             calc(var(--parallax-y, 0) * var(--depth) * var(--parallax-strength, 1) * -1 * var(--parallax-reach-y)),
             0
         )
-        scale(calc((1.06 + 2 * max(var(--shift-x, 0), -1 * var(--shift-x, 0))) * var(--zoom, 1)));
+        scale(var(--layer-scale));
     will-change: transform;
+}
+
+/*
+ * How far the background is cropped in from the card's edge, and how round
+ * its corners are - registered so they can be eased, which a clip-path built
+ * from them cannot be on its own.
+ */
+@property --back-crop {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --back-radius {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 16px;
+}
+
+/*
+ * The photo's background layers - its back BACK_SHARE in TeamCarousel - in
+ * one box the size of the card, which neither moves nor scales: the layers
+ * inside it do all of that. So one clip on it crops all of them together, at
+ * one speed, and in the card's own pixels - centred on the card whatever the
+ * photo has been shifted or zoomed by, and still while the parallax moves the
+ * layers underneath it, so it is never repainted for the cursor.
+ */
+.carouselBack {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(var(--back-crop) round var(--back-radius));
+}
+
+/*
+ * And on a parallax photo, cropped in from the card's edge until the photo is
+ * hovered, when it opens out to the whole card - so the layers read as
+ * standing apart until you reach for them. Cropped, not shrunk: the picture
+ * keeps its size and only less of it shows. Only where there is a hover to
+ * wait for: on touch the photo is whole.
+ */
+@media (hover: hover) and (pointer: fine) {
+    .carouselBackCrop {
+        --back-crop: 44px;
+        --back-radius: 12px;
+        transition:
+            --back-crop 900ms cubic-bezier(0.22, 1, 0.36, 1),
+            --back-radius 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .carouselFrame:hover .carouselBackCrop {
+        --back-crop: 0px;
+        --back-radius: 16px;
+    }
 }
 
 /* No fill: the whole column beside the photo is the hit area. */

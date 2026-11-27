@@ -14,6 +14,7 @@ import ArcTicker from './ArcTicker';
 import MomentStrip from './MomentStrip';
 import useTitlePixels from './useTitlePixels';
 import JoinScene from './JoinScene';
+import SlotTitle from './SlotTitle';
 import { communityMoments } from '../data/communityMoments';
 import StarField, { ABOUT_STARS_REACH, STAR_LAYERS, scatter } from './StarField';
 import { clients } from '../data/clientsData';
@@ -198,42 +199,41 @@ const INK_OVER = 0.12;
  * Each row of logos turns over: a white box runs the length of it, the row's
  * half of the band going white behind the box and every logo in it black as it
  * passes. The rows go opposite ways and one is a little behind the other, so
- * the band reads as two things turning rather than one.
+ * the band reads as two things turning rather than one. Then everything that
+ * was holding the logos goes - see the fades below.
  *
- * Both are read off the playhead like everything else here, and that is the
- * point of them being so: the band is only straight because the playhead is
- * past the flatten, and a wipe running on a clock of its own could still be
- * painting its straight bars across a band that had been scrolled back into a
- * bowl. Tied to the same number, the two cannot disagree.
- */
-/*
+ * The playhead only sets this off. Past WIPES_AT the whole of it plays on a
+ * clock, at the same pace however fast the page is being scrolled, and on the
+ * way back up the same clock plays it backwards - see WIPES_BACK_AT. What the
+ * clock cannot do is run straight bars across a band that has been scrolled
+ * back into a bowl, which is why these used to be read off the playhead: so
+ * the moment the band is anything less than flat the sequence is taken
+ * straight back to its start, rather than played back - see the wipe clock
+ * in render.
+ *
  * Shortly after the flatten, with the band parked low on the screen: the
  * clients have been on it, white on black, since the ink came in. Not on the
- * frame it goes flat - the band's shape and its clip are rewritten every
- * frame of the flatten, and the old timeline always gave them a still beat
- * before anything ran across them. See BAND_SCROLL_AT for why the band stays
- * parked until these are done.
+ * frame it goes flat - the band's shape and its clip are rewritten every frame
+ * of the flatten, and the old timeline always gave them a still beat before
+ * anything ran across them.
  */
-const WIPE_SECOND_AT = 2.68;
-const WIPE_TOP_AT = 2.7;
-const WIPE_OVER = 0.07;
+const WIPES_AT = 2.68;
+/* The second row's run, and how far behind it the top row sets off, in ms. */
+const WIPE_MS = 480;
+const WIPE_STAGGER_MS = 100;
 
 /*
- * With the second row turned over there is nothing left for the band to do.
- * The purple, the black that filled it and the white the rows were turned with
+ * With the top row turned over there is nothing left for the band to do. The
+ * purple, the black that filled it and the white the rows were turned with
  * were all only ever how the logos got onto the page; what is worth looking at
  * now is the logos, so the rest of it goes and leaves them on the paper.
  *
- * Keyed off the wipes rather than written down, so it cannot start before they
- * have finished however they are retimed.
- */
-const BAND_FADE_AT = WIPE_TOP_AT + WIPE_OVER;
-/*
  * Short, because what is waiting on it is the stroke going, and the white is
  * already lying over it. The white runs past the stroke, so there is no dark
  * edge left to hide; the fade only has to be long enough to be gone.
  */
-const BAND_FADE_OVER = 0.06;
+const BAND_FADE_START_MS = WIPE_STAGGER_MS + WIPE_MS;
+const BAND_FADE_MS = 180;
 
 /*
  * The white of the wipes goes after it, not with it.
@@ -244,24 +244,40 @@ const BAND_FADE_OVER = 0.06;
  * it is the paper's own colour, so by then taking it away is not a change
  * anyone can see.
  */
-const WIPE_FADE_AT = BAND_FADE_AT + BAND_FADE_OVER;
-const WIPE_FADE_OVER = 0.06;
+const WIPE_FADE_START_MS = BAND_FADE_START_MS + BAND_FADE_MS;
+const WIPE_FADE_MS = 180;
+/* The whole sequence, end to end. */
+const WIPE_SEQUENCE_MS = WIPE_FADE_START_MS + WIPE_FADE_MS;
 
 /*
  * Then the band, by now just its logos on the paper, goes up with the page at
  * the reader's own rate: one stage height per screen of scrolling, with a
  * short run-up so it does not set off with a jolt.
  *
- * Not before. The band is parked, low on the screen, from the moment it is
- * flat until the wipes and both fades are over, and that is load-bearing
- * rather than a pause for effect: the black band, the white bars and the
- * second, black copy of every logo the wipes draw are expensive to repaint,
- * and Chrome repaints them on every frame the band moves - which, while they
- * were still on screen, flickered the wipes and dragged the whole page.
- * Keyed off the last fade rather than written down, so retiming the wipes
- * cannot set the band moving under them again.
+ * It is parked, low on the screen, for a fifth of a screen after the wipes
+ * are set off, which at an ordinary pace is the whole of their sequence. A
+ * faster scroll takes it up while they are still playing, which is fine now
+ * that nothing in the band is masked - see LogoArc - but the parked stretch
+ * is still the moment they are meant to be watched in.
  */
-const BAND_SCROLL_AT = WIPE_FADE_AT + WIPE_FADE_OVER;
+const BAND_SCROLL_AT = WIPES_AT + 0.21;
+
+/*
+ * And scrolling back up, the sequence plays backwards from here - a tenth of
+ * a screen before the band is back down on its parked spot - rather than from
+ * WIPES_AT. Only 0.03 of a screen separates WIPES_AT from the flatten, and
+ * anything short of a flat band clears the sequence at once, so a reverse set
+ * off there would be cut off before it had begun. From here it has the last
+ * of the band's descent and the whole parked stretch to play in: the black
+ * comes back over the band, then runs back across the rows to put the white
+ * clients on it again, all before the band bends.
+ *
+ * It also runs quicker going back, by WIPE_BACK_SPEED: undoing is not the
+ * moment anyone stops to watch, and it has to fit in a scroll that is
+ * already heading somewhere else.
+ */
+const WIPES_BACK_AT = BAND_SCROLL_AT + 0.1;
+const WIPE_BACK_SPEED = 1.5;
 const BAND_SCROLL_RAMP = 0.06;
 
 /*
@@ -413,10 +429,10 @@ const HEADER_DARK_OVER = 0.05;
  * show, the clients on the rows turn into where our members have gone, one by
  * one along each row, while the rows carry on - see ArcTicker.
  *
- * Only the crossing is on the scroll. The highlight plays on a clock from there:
- * black across the word, the swap, and the black on off the far side, leaving
- * white text on teal. TITLE_SWAP_SHARE is how far through that the swap falls,
- * and the stylesheet's keyframes are cut at the same place.
+ * Only the crossing is on the scroll. The heading rolls over letter by letter
+ * on a clock from there, like a row of slot reels (see SlotTitle), and the
+ * logos start turning over TITLE_CHANGE_MS * TITLE_SWAP_SHARE in, as the first
+ * of the new letters are landing.
  */
 const SPILL_AT = BAND_SCROLL_AT + 0.25;
 const TITLE_CHANGE_MS = 460;
@@ -692,6 +708,15 @@ const clamp01 = (value) => Math.min(1, Math.max(0, value));
  */
 const snapToDevice = (px, dpr) => Math.round(px * dpr) / dpr;
 
+/* How wide the fade at each end of the flat band's logos is, once the band
+   itself has gone, as a share of the stage's width - see the arc's ends in
+   render. */
+const EDGE_FADE = 0.08;
+
+/* How fast the ruled paper goes up, as a share of the scroll: Board.jsx's
+   1 - GRID_LAG, so the paper keeps the same pace on both pages. */
+const GRID_RATE = 0.6;
+
 /*
  * The words of the hero's scenes, kept apart from where they are laid out so
  * the moving version and the still one under reduced motion - see StillScenes
@@ -966,6 +991,9 @@ function StillScenes() {
     const arcInkRef = useRef(null);
     const arcInkFillRef = useRef(null);
     const arcHolderRef = useRef(null);
+    /* How far in from each end of the band, in its own units, the logos left
+       on the paper fade out - see the arc's ends in render, and ArcTicker. */
+    const edgeFadeRef = useRef(0);
     /* How far each row's white has travelled: rects inside clip paths, whose
        leading edge is all a wipe is. */
     const topWipeRef = useRef(null);
@@ -1005,6 +1033,12 @@ function StillScenes() {
      * leaves the lockup agreeing with both.
      */
     const playheadRef = useRef(0);
+    /*
+     * Where the wipe sequence is, in ms, and where it is heading - see
+     * WIPES_AT. tick is filled in once render exists, and frame is the loop's
+     * pending animation frame, or 0 when it is at rest.
+     */
+    const wipeClockRef = useRef({ at: 0, goal: 0, frame: 0, last: null, tick: null, seen: null });
     /* What render last wrote to the stage's variables - see setStageVar. */
     const stageVarsRef = useRef({ stage: null, values: {}, targets: {} });
     const centreRef = useRef({ value: 0, target: 0, frame: null, last: 0, first: true });
@@ -1368,6 +1402,22 @@ function StillScenes() {
       const arcScale = 0.25 + grow * 0.75;
       // The arc's box is 453.6 of its own units across, however wide it is drawn.
       const unit = (holderWidth * arcScale) / 453.6;
+
+      /*
+       * The band's ends, for the logos left on the paper. While it is a band
+       * its own round ends are what show; once the black has gone, what is
+       * left is the row of logos, and on a wide, shallow window that row would
+       * stop in mid-air where the band used to end. So the copies drawn on the
+       * paper - the row in black and the logos it turns into - fade out over
+       * the last EDGE_FADE of the screen's width before each end, already
+       * faded as they are drawn, so the fade is simply there the moment the
+       * black goes. In the path's own units, which is what ArcTicker measures
+       * a logo's place in. Off the screen, as on a window the band runs past,
+       * there is nothing to see of it.
+       */
+      if (unit > 0) {
+        edgeFadeRef.current = (stageWidth * EDGE_FADE) / unit;
+      }
       /*
        * Two journeys, one after the other: down as it straightens, on the same
        * curve, so the line lands low on the stage with the band's bottom edge
@@ -1475,9 +1525,15 @@ function StillScenes() {
        * The rule itself is at least two device pixels, and grows with the window
        * so a 4K view is not looking at a 1px hairline from across the room.
        *
-       * Linear, and for the bubbles' reason - a backdrop that eased would be a
-       * backdrop keeping time with something, and this one is only keeping time
-       * with the scroll.
+       * It goes up at GRID_RATE of a stage height per screen of scrolling -
+       * the Board page's paper, which scrolls GRID_LAG behind its page (see
+       * Board.jsx), so the ruled paper moves at the same pace on both pages.
+       * Linear, and from the moment the sheet arrives: a backdrop that eased
+       * or picked up speed would be keeping time with something other than
+       * the scroll.
+       *
+       * Taken modulo one cell, so the value stays small; the tile repeats, so
+       * shifting it by a whole cell is shifting it by nothing.
        */
       {
         const dpr = window.devicePixelRatio || 1;
@@ -1487,9 +1543,11 @@ function StillScenes() {
         );
         const sub = Math.max(4, Math.round(subDevice / 4) * 4) / dpr;
         const hair = Math.max(2, Math.round(Math.max(1, 0.12 * vmin) * dpr)) / dpr;
-        /* Only ever up: it already drifts with the scroll, which is the same
-           way the moments travel, so scene five needs nothing extra here. */
-        const shiftY = snapToDevice(Math.max(0, playhead - SHEET_AT) * -0.1 * stageHeight, dpr);
+        const cell = sub * 4;
+        const shiftY = snapToDevice(
+          (-(Math.max(0, playhead - SHEET_AT) * GRID_RATE * stageHeight) % cell),
+          dpr,
+        );
 
         setStageVar('--grid-sub', `${sub.toFixed(3)}px`);
         setStageVar('--grid-hair', `${hair.toFixed(3)}px`);
@@ -1569,8 +1627,46 @@ function StillScenes() {
        * started. Up to then it is a copy of both rows, redrawn on every frame of
        * the arc's scale for a clip that is still closed.
        */
-      const secondProgress = clamp01((playhead - WIPE_SECOND_AT) / WIPE_OVER);
-      const topProgress = clamp01((playhead - WIPE_TOP_AT) / WIPE_OVER);
+      /*
+       * The wipe clock. The playhead only says which way it is running - on
+       * past WIPES_AT, backwards above it - and the clock's own loop walks it
+       * there in real time, calling render as it goes. Anything short of a
+       * flat band takes it straight back to nil, so a bowl never has straight
+       * bars across it.
+       */
+      const clock = wipeClockRef.current;
+
+      /*
+       * Which way it is heading. On the way down it plays forwards from
+       * WIPES_AT; on the way up it plays backwards from WIPES_BACK_AT, and
+       * between the two it keeps going whichever way it was last sent. Below
+       * WIPES_AT it is always heading home.
+       */
+      if (playhead < WIPES_AT) {
+        clock.goal = 0;
+      } else if (clock.seen !== null && playhead < clock.seen && playhead < WIPES_BACK_AT) {
+        clock.goal = 0;
+      } else if (clock.seen === null || playhead > clock.seen) {
+        clock.goal = WIPE_SEQUENCE_MS;
+      }
+
+      if (playhead !== clock.seen) {
+        clock.seen = playhead;
+      }
+
+      if (flat < 1) {
+        clock.at = 0;
+        clock.goal = 0;
+      }
+
+      /* The loop's own timestamp is cleared when it comes to rest, so a run
+         set off from here starts with a step of nothing. */
+      if (clock.at !== clock.goal && !clock.frame && clock.tick) {
+        clock.frame = window.requestAnimationFrame(clock.tick);
+      }
+
+      const secondProgress = clamp01(clock.at / WIPE_MS);
+      const topProgress = clamp01((clock.at - WIPE_STAGGER_MS) / WIPE_MS);
       const wipe = (rect, progress, from) => {
         if (!rect) {
           return;
@@ -1631,12 +1727,11 @@ function StillScenes() {
        */
       setStageVar(
         '--band-fade',
-        smoothstep(clamp01((playhead - BAND_FADE_AT) / BAND_FADE_OVER)).toFixed(4),
+        smoothstep(clamp01((clock.at - BAND_FADE_START_MS) / BAND_FADE_MS)).toFixed(4),
       );
-      setStageVar(
-        '--wipe-fade',
-        smoothstep(clamp01((playhead - WIPE_FADE_AT) / WIPE_FADE_OVER)).toFixed(4),
-      );
+      const wipeFade = smoothstep(clamp01((clock.at - WIPE_FADE_START_MS) / WIPE_FADE_MS));
+
+      setStageVar('--wipe-fade', wipeFade.toFixed(4));
 
       /*
        * The sheet that turns the page light. Everything that has to change with
@@ -1707,6 +1802,48 @@ function StillScenes() {
             : `scene ${index + 1}/${SCENES.length} · ${SCENES[index].name}`;
       }
     }, []);
+
+    /*
+     * The wipe clock's loop: walks the sequence toward wherever the playhead
+     * last said it should be heading, a frame's worth of real time at a time,
+     * and has render paint each step. It stops itself on arrival - render only
+     * asks for another frame while the two still differ - so it costs nothing
+     * outside the second or so the sequence takes. A long gap between frames,
+     * as after the tab has been in the background, is taken as one ordinary
+     * frame rather than as permission to jump.
+     */
+    useEffect(() => {
+      const clock = wipeClockRef.current;
+
+      clock.tick = (now) => {
+        clock.frame = 0;
+
+        const step = clock.last === null ? 0 : Math.min(now - clock.last, 100);
+
+        clock.last = now;
+
+        if (clock.at < clock.goal) {
+          clock.at = Math.min(clock.goal, clock.at + step);
+        } else if (clock.at > clock.goal) {
+          clock.at = Math.max(clock.goal, clock.at - step * WIPE_BACK_SPEED);
+        }
+
+        if (clock.at === clock.goal) {
+          clock.last = null;
+        }
+
+        render();
+      };
+
+      return () => {
+        if (clock.frame) {
+          window.cancelAnimationFrame(clock.frame);
+        }
+
+        clock.frame = 0;
+        clock.tick = null;
+      };
+    }, [render]);
 
     useTitlePixels({
       playheadRef,
@@ -2134,6 +2271,7 @@ function StillScenes() {
                   direction={1}
                   height={TICKER_LOGO_HEIGHT}
                   growRef={arcFlatRef}
+                  edgeFadeRef={edgeFadeRef}
                   lite={isLite}
                   overhang={STROKE_WIDTH / 2}
                 />
@@ -2152,6 +2290,7 @@ function StillScenes() {
                   direction={-1}
                   height={TICKER_LOGO_HEIGHT}
                   growRef={arcFlatRef}
+                  edgeFadeRef={edgeFadeRef}
                   lite={isLite}
                   overhang={STROKE_WIDTH / 2}
                 />
@@ -2230,16 +2369,12 @@ function StillScenes() {
               would be scaled with it. */}
           {!prefersReducedMotion && (
             <h2
-              aria-label={HEADING_TO}
+              aria-label={revealed.spill ? HEADING_TO : HEADING_FROM}
               className={`${styles.overlayTitle} ${styles.arcTitle} ${
                 revealed.clients && !revealed.titleGone ? styles.revealed : ''
-              } ${revealed.spill ? styles.arcTitleChanged : ''}`}
-              style={{ '--title-change': `${TITLE_CHANGE_MS}ms` }}
+              }`}
             >
-              <span className={styles.arcTitleTeal} aria-hidden="true" />
-              <span className={styles.arcTitleFrom} aria-hidden="true">{HEADING_FROM}</span>
-              <span className={styles.arcTitleTo} aria-hidden="true">{HEADING_TO}</span>
-              <span className={styles.arcTitleCover} aria-hidden="true" />
+              <SlotTitle from={HEADING_FROM} to={HEADING_TO} changed={revealed.spill} />
             </h2>
           )}
 

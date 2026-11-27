@@ -54,6 +54,13 @@ const WHEEL_IDLE_MS = 180;
 const PARALLAX_BACK = 0.15;
 const PARALLAX_EASE = 0.08;
 
+// How many of a photo's layers, from the back, are its background - set per
+// semester as `back` in data/teamCarousel.js - kept to at least one and to no
+// more than the photo has. Those are cropped in from the card's edge until
+// hover (see .carouselBack), while the rest fill the card.
+const backCount = (semester) =>
+  Math.min(semester.layers.length, Math.max(1, semester.back ?? 1));
+
 const Chevron = ({ direction }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.carouselChevron}>
     <path d={direction === 'prev' ? 'M15 4 7 12l8 8' : 'M9 4l8 8-8 8'} />
@@ -409,20 +416,38 @@ export default function TeamCarousel() {
                   '--zoom': semester.zoom ?? 1,
                 }}
               >
-                {loaded.has(i) && semester.layers.map((layer, depth) => (
-                  <img
-                    key={layer}
-                    src={layer}
-                    alt=""
-                    className={styles.carouselLayer}
-                    style={{
-                      '--depth': semester.layers.length > 1
-                        ? PARALLAX_BACK + (1 - PARALLAX_BACK) * (depth / (semester.layers.length - 1))
-                        : 0,
-                    }}
-                    draggable={false}
-                  />
-                ))}
+                {loaded.has(i) && (() => {
+                  const count = semester.layers.length;
+                  const back = backCount(semester);
+                  const layer = (src, depth) => (
+                    <img
+                      key={src}
+                      src={src}
+                      alt=""
+                      className={styles.carouselLayer}
+                      style={{
+                        '--depth': count > 1
+                          ? PARALLAX_BACK + (1 - PARALLAX_BACK) * (depth / (count - 1))
+                          : 0,
+                      }}
+                      draggable={false}
+                    />
+                  );
+
+                  /* The background layers share one crop - see .carouselBack -
+                     so they open together, and on the card rather than on
+                     wherever each layer has been shifted to. */
+                  return (
+                    <>
+                      <div
+                        className={`${styles.carouselBack} ${count > 1 ? styles.carouselBackCrop : ''}`}
+                      >
+                        {semester.layers.slice(0, back).map((src, depth) => layer(src, depth))}
+                      </div>
+                      {semester.layers.slice(back).map((src, index) => layer(src, back + index))}
+                    </>
+                  );
+                })()}
               </div>
             ))}
           </motion.div>

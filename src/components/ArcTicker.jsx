@@ -301,6 +301,15 @@ export default function ArcTicker({
    */
   overhang = 0,
   /*
+   * A ref holding how far in from each end of the path, in its own units, the
+   * copies drawn on the paper - the row in black and the new logos - fade to
+   * nothing. The row on the band is never faded: the band's own round ends
+   * are what it shows while it is a band, and what is left on the paper once
+   * the band has gone simply has no ends to see. A ref, as it changes with
+   * the arc's size; 0 for none.
+   */
+  edgeFadeRef,
+  /*
    * Lite mode (see liteMode.js): the turning over is a crossfade, each logo
    * fading in or out as the sweep reaches it, instead of breaking up into
    * blocks - no masks to build and rewrite.
@@ -446,7 +455,17 @@ export default function ArcTicker({
         total += width;
       });
 
-      return { widths, heights, before, total, count: list.length, progress: 0, transforms: list.map(() => null) };
+      return {
+        widths,
+        heights,
+        before,
+        total,
+        count: list.length,
+        progress: 0,
+        transforms: list.map(() => null),
+        /* How strongly each logo is drawn on the paper - see edgeFadeRef. */
+        fades: list.map(() => 1),
+      };
     };
     const clientTrain = trainOf(logos.clients);
     const nextTrain = trainOf(logos.next);
@@ -473,19 +492,25 @@ export default function ArcTicker({
     let frame = null;
     let last = null;
 
-    const place = (node, index, transform, seen) => {
+    /*
+     * `fade` is how strongly to draw it, for the copies on the paper - see
+     * edgeFadeRef; the row on the band passes nothing and is drawn whole.
+     * Rounded to hundredths and remembered with the rest, so a logo sitting
+     * in the open middle of the band is never written to for it.
+     */
+    const place = (node, index, transform, seen, fade = 1) => {
       if (!node) {
         return;
       }
 
-      const visible = transform !== null;
+      const opacity = transform !== null ? (Math.round(fade * 100) / 100).toString() : '0';
 
-      if (seen[index] !== visible) {
-        seen[index] = visible;
-        node.setAttribute('opacity', visible ? '1' : '0');
+      if (seen[index] !== opacity) {
+        seen[index] = opacity;
+        node.setAttribute('opacity', opacity);
       }
 
-      if (visible) {
+      if (transform !== null) {
         node.setAttribute('transform', transform);
       }
     };
@@ -543,6 +568,17 @@ export default function ArcTicker({
         if (distance + reach < -overhang || distance - reach > length + overhang) {
           train.transforms[index] = null;
         } else {
+          /* Its fade towards whichever end of the band it is nearer. */
+          const fadeOver = edgeFadeRef ? edgeFadeRef.current : 0;
+
+          if (fadeOver > 0) {
+            const t = Math.min(1, Math.max(0, Math.min(distance, length - distance) / fadeOver));
+
+            train.fades[index] = t * t * (3 - 2 * t);
+          } else {
+            train.fades[index] = 1;
+          }
+
           const point = sample(distance);
           /*
            * Turned to lie along the curve, and then half a turn further. The
@@ -649,13 +685,13 @@ export default function ArcTicker({
         const transform = taken || !clientOn(index, now) ? null : clientTrain.transforms[index];
 
         place(nodes[index], index, transform, shown);
-        place(twins && twins[index], index, transform, twinShown);
+        place(twins && twins[index], index, transform, twinShown, clientTrain.fades[index]);
       }
 
       for (let index = 0; index < nextTrain.count; index += 1) {
         const transform = taken || !nextOn(index, now) ? null : nextTrain.transforms[index];
 
-        place(nexts && nexts[index], index, transform, nextShown);
+        place(nexts && nexts[index], index, transform, nextShown, nextTrain.fades[index]);
       }
     };
 
@@ -906,7 +942,7 @@ export default function ArcTicker({
       window.cancelAnimationFrame(frame);
       takeRunningRef.current = null;
     };
-  }, [pathRef, items, running, rowOffset, direction, height, logos, growRef, overhang, uid]);
+  }, [pathRef, items, running, rowOffset, direction, height, logos, growRef, edgeFadeRef, overhang, uid]);
 
   const picture = (logo, dark) => (
     <image

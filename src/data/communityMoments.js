@@ -74,7 +74,8 @@
  * only the words under the cursor and carries no date of its own.
  *
  * The lanes wander between the left, the middle and the right rather than
- * alternating. These were laid out with a small simulation of the rectangles
+ * alternating, and the near cards are spread through the whole of the strip
+ * rather than bunched at its start, so the last of it does not shrink away. These were laid out with a small simulation of the rectangles
  * on a 1440 by 900 screen, so that no two cards cover much of each other at
  * any point of the travel; a nearer card placed behind a farther one in the
  * same lane will run into it from behind, so check any new slot the same way
@@ -169,21 +170,21 @@ export const communityMoments = [
   // { video: squid_game_4_17_26_2, poster: squid_game_4_17_26_2_poster, date: '4-17-26', caption: 'squid game social', stagger: 265, lane: 5, z: 0.74 },
   { image: rockettes_sf_5_2_26, date: '5-2-26', caption: 'rockettes sf scavenger hunt', stagger: 295, lane: 33, z: 0.9 },
   // { video: rockettes_sf_5_2_26_1, poster: rockettes_sf_5_2_26_1_poster, date: '5-2-26', caption: 'rockettes sf scavenger hunt', stagger: 284, lane: 35, z: 0.76 },
-  { image: midsems_fa26_10_15_26_1, date: '10-15-26', caption: 'midsems fa26', stagger: 286, lane: 75, z: 0.82 },
+  { image: midsems_fa26_10_15_26_1, date: '10-15-26', caption: 'midsems fa26', stagger: 341, lane: 72, z: 1.06 },
   // { image: banquet_5_5_26, date: '5-5-26', caption: 'banquet sp26', stagger: 285, lane: 20, z: 0.7 },
-  { image: banquet_5_5_26_1, date: '5-5-26', caption: 'banquet sp26', stagger: 255, lane: 0, z: 0.65 },
+  { image: banquet_5_5_26_1, date: '5-5-26', caption: 'banquet sp26', stagger: 310, lane: 0, z: 0.87 },
   // { image: banquet_5_5_26_2, date: '5-5-26', caption: 'banquet sp26', stagger: 430, lane: 46, z: 1.16 },
   // { image: banquet_5_5_26_3, date: '5-5-26', caption: 'banquet fa26, chessblitz', stagger: 353, lane: 50, z: 0.86 },
   // { image: banquet_5_5_26_4, date: '5-5-26', caption: 'banquet sp26', stagger: 370, lane: 8, z: 0.9 },
-  { image: banquet_5_5_26_5, date: '5-5-26', caption: 'banquet sp26', stagger: 275, lane: 100, z: 0.69 },
+  { image: banquet_5_5_26_5, date: '5-5-26', caption: 'banquet sp26', stagger: 240, lane: 100, z: 0.55 },
   // { image: banquet_5_5_26_6, date: '5-5-26', caption: 'banquet sp26', stagger: 330, lane: 42, z: 0.74 },
-  { image: retreat_9_26_26, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 248, lane: 51, z: 0.55 },
+  { image: retreat_9_26_26, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 421, lane: 49, z: 1.17 },
   // { image: retreat_9_26_26_1, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 432, lane: 14, z: 1.02 },
   // { image: retreat_9_26_26_2, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 417, lane: 28, z: 0.92 },
   // { image: retreat_9_26_26_3, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 395, lane: 50, z: 0.81 },
-  { image: retreat_9_26_26_4, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 274, lane: 71, z: 0.61 },
+  { image: retreat_9_26_26_4, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 302, lane: 81, z: 0.71 },
   // { image: retreat_9_26_26_5, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 512, lane: 10, z: 1.1 },
-  { image: big_little_10_17_26, date: '10-17-26', caption: 'big/little reveal fa26', stagger: 270, lane: 21, z: 0.58 },
+  { image: big_little_10_17_26, date: '10-17-26', caption: 'big/little reveal fa26', stagger: 413, lane: 0, z: 1.07 },
   // { image: big_little_10_17_26_1, date: '10-17-26', caption: 'big/little reveal fa26', stagger: 475, lane: 33, z: 0.96 },
   // { image: big_little_10_17_26_2, date: '10-17-26', caption: 'big/little reveal fa26', stagger: 440, lane: 52, z: 0.84 },
   // { image: big_little_10_17_26_3, date: '10-17-26', caption: 'big/little reveal fa26', stagger: 385, lane: 16, z: 0.7 },
