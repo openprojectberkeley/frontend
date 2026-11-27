@@ -286,6 +286,9 @@ export default function LogoToss({
     const bodiesOf = () => logos.map((logo) => logo.body);
     const obstacles = (obstacleRefs ?? []).map(() => null);
     const offsets = (obstacleRefs ?? []).map(() => ({ x: 0, y: 0 }));
+    /* The size each obstacle's body was cut at, so a change of size - the
+       heading turning into a longer word - cuts a new one. */
+    const sizes = (obstacleRefs ?? []).map(() => null);
     let frames = 0;
     let watching = 0;
     let last = null;
@@ -470,6 +473,20 @@ export default function LogoToss({
         if (box.width < 1 || box.height < 1) return null;
         /* Faded out is as good as not there. */
         if (Number(window.getComputedStyle(element).opacity) < 0.05) return null;
+        /*
+         * And so is off the screen. The community panel waits just under the
+         * fold before it comes up, and counted there it is a floor a few
+         * pixels below the edge - a logo falling off the screen lands on it
+         * half out of sight instead of leaving.
+         */
+        if (
+          box.top >= frameBox.bottom ||
+          box.bottom <= frameBox.top ||
+          box.left >= frameBox.right ||
+          box.right <= frameBox.left
+        ) {
+          return null;
+        }
 
         return {
           x: box.left - frameBox.left + box.width / 2,
@@ -533,11 +550,45 @@ export default function LogoToss({
           return;
         }
 
+        /*
+         * A body is cut to its element's size and only moved after that, so an
+         * element that has changed size by more than a pixel gets a new one,
+         * there and then. Whatever was near the old one is woken, as its
+         * footing has just changed shape under it.
+         */
+        const was = sizes[index];
+
+        if (
+          obstacles[index] &&
+          was &&
+          (Math.abs(target.width - was.width) > 1 || Math.abs(target.height - was.height) > 1)
+        ) {
+          const { bounds } = obstacles[index];
+          const reach = {
+            min: {
+              x: Math.min(bounds.min.x, target.x - target.width / 2) - WAKE_MARGIN,
+              y: Math.min(bounds.min.y, target.y - target.height / 2) - WAKE_MARGIN,
+            },
+            max: {
+              x: Math.max(bounds.max.x, target.x + target.width / 2) + WAKE_MARGIN,
+              y: Math.max(bounds.max.y, target.y + target.height / 2) + WAKE_MARGIN,
+            },
+          };
+
+          Composite.remove(engine.world, obstacles[index]);
+          obstacles[index] = null;
+          watching = SETTLE_WATCH;
+          Query.region(bodiesOf(), reach).forEach((body) => {
+            if (body.isSleeping) Sleeping.set(body, false);
+          });
+        }
+
         if (!obstacles[index]) {
           const built = buildObstacle(target, outlines[index]);
 
           obstacles[index] = built.body;
           offsets[index] = built.offset;
+          sizes[index] = { width: target.width, height: target.height };
           Body.setPosition(built.body, { x: target.x + built.offset.x, y: target.y + built.offset.y });
           Composite.add(engine.world, built.body);
 
