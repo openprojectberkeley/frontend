@@ -868,28 +868,124 @@
    * Both, not just one. A transition shorthand replaces the one on the shared
    * rule above outright, so this has to name everything it wants to keep.
    */
-  transition: opacity 700ms ease, filter 700ms ease;
+  transition:
+    opacity 700ms ease,
+    filter 700ms ease,
+    translate 560ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/*
+ * Where We Work sits under the band rather than over it. When the heading
+ * changes it drops, on a clock and quickly, from above the band to the same
+ * distance below it: the band's whole thickness (0.2758 of the box, its stroke
+ * over the 453.6 it is drawn in) and the 1.5em of the gap above it, twice.
+ *
+ * `translate`, not transform: the transform carries --title-exit, which is
+ * written every frame from the scroll and must not be eased, while this is
+ * eased and has nothing to do with the scroll. The two add up, so the word
+ * keeps rising with the page all through the drop.
+ */
+.arcTitleDropped {
+  translate: 0 calc(var(--arc-size) * 0.2758 + 3em);
+}
+
+/*
+ * Every logo on the band - the clients and where we work - lifts a little under
+ * the pointer.
+ *
+ * The groups are pointerEvents="none" and each picture opts back in, so only a
+ * logo is ever under the pointer, never the band around it. A logo that is not
+ * drawn (its group at opacity 0: off screen, or turned over) opts back out,
+ * since it still sits on top of the one that is. The black copies are clipped
+ * to the wipes, and a clip is honoured by hit testing too, so the copy taking
+ * the pointer is always the one that can be seen.
+ *
+ * `translate`, as the group around it carries the transform that moves it
+ * along the band; in a share of its own height (fill-box), as the pictures are
+ * drawn in the band's own units.
+ */
+@media (hover: hover) and (pointer: fine) {
+  .tickerFade > g > image {
+    pointer-events: visiblePainted;
+    transform-box: fill-box;
+    transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .tickerFade > g[opacity="0"] > image {
+    pointer-events: none;
+  }
+
+  .tickerFade > g > image:hover {
+    translate: 0 -7%;
+  }
+}
+
+/*
+ * While the logos can be pulled off the band (see ArcTicker's draggable), the
+ * paper's copies say so under the pointer.
+ */
+@media (hover: hover) and (pointer: fine) {
+  .tickerGrab > g > image {
+    cursor: grab;
+  }
+}
+
+/*
+ * The logos pulled off the band - see LogoToss. The layer is the stage, so
+ * the world works in plain screen pixels and its floor is the screen's
+ * bottom. Over the band and the community panel (both 7), under scene six's
+ * words (10). Takes no pointer itself: only the logos in it do, to be picked
+ * up again.
+ */
+.toss,
+.tossDebug {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.tossDebug canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Placed at the origin and moved by the transform the world writes each
+   frame. Sized from the band, on the element. */
+.tossLogo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+
+.tossLogo:global(.isHeld) {
+  cursor: grabbing;
 }
 
 /*
  * The heading's change, letter by letter like a row of slot reels - see
  * SlotTitle.
  *
- * The window is taller than the letters, so the fade at its top and bottom
- * falls on empty line and a letter at rest is never dimmed by it; the
- * negative margin gives that extra height back, so the heading sits where a
- * plain line of text would. The fade itself is a CSS mask on ordinary
- * elements, which does not suffer the SVG mask's repainting troubles.
+ * The window is one line of letters, cut off hard at its top and bottom: a
+ * letter rolls straight out of sight and the next straight in. Only just
+ * taller than the line, so nothing at rest is clipped, and short, because the
+ * window's height is also how far each letter rolls to swap. Any difference
+ * from the line's own height is given back by the margin, so the heading sits
+ * where a plain line of text would.
  */
 .slotLine {
-  --slot-h: 1.6em;
+  --slot-h: 1.2em;
   position: relative;
   display: inline-flex;
   height: var(--slot-h);
   margin-block: calc((1.15em - var(--slot-h)) / 2);
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24%, #000 76%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 24%, #000 76%, transparent 100%);
 }
 
 /*
@@ -2366,6 +2462,46 @@
 
 .joinRise a {
   pointer-events: auto;
+}
+
+/*
+ * The foot of the home page - see HomeJoin. The date and the button under it,
+ * centred on the stage.
+ */
+.homeJoin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* Typed in - see TypedRuns. Positioned, as the live copy is laid over the
+   invisible sizer inside it. */
+.homeJoinDue {
+  position: relative;
+  margin: 0;
+  font-size: clamp(1.15rem, 2vw, 1.6rem);
+  line-height: 1.4;
+  text-align: center;
+  color: #FAF3E0;
+}
+
+/* The line is centred by its invisible full copy; the letters typing in over
+   it start from that copy's left edge, so they run left to right into the
+   place they end up rather than growing out from the middle. */
+.homeJoinDue > .missionLive {
+  text-align: left;
+}
+
+/* As the line finishes typing - JOIN_BODY_DELAY_MS plus most of
+   JOIN_BODY_MS, as .joinCta - and out at once. */
+.homeJoinCta {
+  margin-top: clamp(1.25rem, 3vh, 2rem);
+  transition-delay: 1100ms;
+}
+
+.homeJoinCta.ctaGone {
+  transition-delay: 0ms;
 }
 
 /*

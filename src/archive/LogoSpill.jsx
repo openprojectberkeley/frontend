@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Matter from 'matter-js';
 
-import { measureOutline } from './alphaOutline';
+import { measureOutline } from '../components/alphaOutline';
 import logoSource from '../components/logoSource';
 
 /*

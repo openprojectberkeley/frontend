@@ -11,15 +11,18 @@ bundles it — these files are reference material, not dead code paths.
   `../../images/*`, all of which stay in `src/`, so dropping any of these back
   into `src/components/` and re-adding a route is all it takes to bring the page
   back.
-- `LogoSpill.jsx`, `alphaOutline.js`, `LogoSpill.module.css` — the logo
+- `LogoSpill.jsx`, `LogoSpill.module.css` — the logo
   gravity spill that used to run in the home hero: the "Where We Work" logos
   dropped off the band into a matter-js pile that the Community panel pushed up
   the page. Taken off the home page; kept for somewhere it fits better.
   `matter-js` is still in `package.json` (nothing imports it now, so it isn't
-  bundled). `LogoSpill` imports `../components/logoSource`, which stays in
-  `src/components/` because `ArcTicker` uses it too.
+  bundled). `LogoSpill` imports `../components/logoSource` and
+  `../components/alphaOutline`, which live in `src/components/` because
+  `ArcTicker` and `LogoToss` use them. `LogoToss` (logos dragged off the band
+  in scene three) is this file's engine and settling, cut down to one logo at
+  a time.
 
-  To bring it back, move the three files into `src/components/` (and the CSS
+  To bring it back, move the two files into `src/components/` (and the CSS
   into the host's stylesheet, or import it directly), then wire it up:
 
   ```jsx

@@ -40,6 +40,9 @@ const BITMAP_MAX_HEIGHT = 320;
  * of times.
  */
 const SWAP_MS = 350;
+/* A logo put back on the row after being picked up off it (see draggable)
+   fades back into its place over this long, rather than appearing. */
+const RETURN_MS = 450;
 const SWAP_SWEEP = 650;
 const SWAP_BLOCK = 8;
 const SWAP_STEPS = 8;
@@ -315,6 +318,24 @@ export default function ArcTicker({
    * blocks - no masks to build and rewrite.
    */
   lite = false,
+  /*
+   * Picking a logo up off the row. While `draggable`, pressing a logo on the
+   * paper - a client's black copy or a new logo - hands onGrab
+   * { src, item, filtered, rect, event }: the picture it is drawn from, the
+   * file it came from, whether that picture still wants brightness(0) to be
+   * black, and where it is on the page - and putBack, to call once it is done
+   * with. If onGrab takes it (returns true), its place on the row is left
+   * empty - the gap travels round with the row - until putBack fills it again,
+   * or handleRef's unblankAll fills every gap at once.
+   */
+  draggable = false,
+  onGrab,
+  /* Handed the picture under the pointer while `draggable`, before any press,
+     so whatever is done with it on a press can be ready. */
+  onPrime,
+  /* On the groups the paper's copies are drawn in, while `draggable`: see
+     .tickerGrab. */
+  grabClassName = '',
 }) {
   const groupRef = useRef(null);
   const twinRef = useRef(null);
@@ -331,6 +352,28 @@ export default function ArcTicker({
   swappedRef.current = swapped;
   swapDelayRef.current = swapDelay;
   swapOrderRef.current = swapOrder;
+
+  /* The logos picked up off each set, by index - see draggable. Read by the
+     loop, so a gap opens the frame it is taken. */
+  const blankRef = useRef({
+    client: new Set(),
+    next: new Set(),
+    /* Put back, by index, with when: each fading back in - see RETURN_MS. */
+    returning: { client: new Map(), next: new Map() },
+  });
+  /* Off the row: a gap from now until it is put back, and then the fade in. */
+  const putBackRef = useRef((which, index) => {
+    const blank = blankRef.current;
+
+    if (blank[which].delete(index)) blank.returning[which].set(index, performance.now());
+  });
+  const draggableRef = useRef(draggable);
+  const onGrabRef = useRef(onGrab);
+  const onPrimeRef = useRef(onPrime);
+
+  draggableRef.current = draggable;
+  onGrabRef.current = onGrab;
+  onPrimeRef.current = onPrime;
   /*
    * How wide each logo wants to be at the height they all share, which only the
    * file itself can say, and the bitmaps each row is drawn from. Decoded once:
@@ -386,6 +429,12 @@ export default function ArcTicker({
         }
 
         takenRef.current = false;
+      },
+      /* Every logo picked up goes back on the row. */
+      unblankAll: () => {
+        ['client', 'next'].forEach((which) =>
+          [...blankRef.current[which]].forEach((index) => putBackRef.current(which, index)),
+        );
       },
     };
 
@@ -680,18 +729,34 @@ export default function ArcTicker({
       }
 
       const taken = takenRef.current;
+      const blank = blankRef.current;
+      /* How far a logo put back has faded in, eased; 1 for every other. */
+      const back = (which, index) => {
+        const since = blank.returning[which].get(index);
+
+        if (since === undefined) return 1;
+
+        const share = Math.min(1, Math.max(0, (now - since) / RETURN_MS));
+
+        if (share >= 1) blank.returning[which].delete(index);
+
+        return share * share * (3 - 2 * share);
+      };
 
       for (let index = 0; index < clientTrain.count; index += 1) {
-        const transform = taken || !clientOn(index, now) ? null : clientTrain.transforms[index];
+        const transform =
+          taken || blank.client.has(index) || !clientOn(index, now) ? null : clientTrain.transforms[index];
+        const returned = back('client', index);
 
-        place(nodes[index], index, transform, shown);
-        place(twins && twins[index], index, transform, twinShown, clientTrain.fades[index]);
+        place(nodes[index], index, transform, shown, returned);
+        place(twins && twins[index], index, transform, twinShown, clientTrain.fades[index] * returned);
       }
 
       for (let index = 0; index < nextTrain.count; index += 1) {
-        const transform = taken || !nextOn(index, now) ? null : nextTrain.transforms[index];
+        const transform =
+          taken || blank.next.has(index) || !nextOn(index, now) ? null : nextTrain.transforms[index];
 
-        place(nexts && nexts[index], index, transform, nextShown, nextTrain.fades[index]);
+        place(nexts && nexts[index], index, transform, nextShown, nextTrain.fades[index] * back('next', index));
       }
     };
 
@@ -944,6 +1009,59 @@ export default function ArcTicker({
     };
   }, [pathRef, items, running, rowOffset, direction, height, logos, growRef, edgeFadeRef, overhang, uid]);
 
+  /*
+   * A press on one of the paper's copies, while they can be picked up - see
+   * draggable. One listener per set rather than one per logo; the logo is the
+   * group the picture pressed is in, and its index is its place among them.
+   */
+  const logoAt = (which, picture) => {
+    const node = picture?.parentNode;
+
+    if (!picture || picture.tagName !== 'image' || !node?.parentNode) return null;
+
+    const index = Array.prototype.indexOf.call(node.parentNode.children, node);
+    const logo = (which === 'client' ? clientLogos : nextLogos)[index];
+
+    return logo && !blankRef.current[which].has(index) ? { node, index, logo } : null;
+  };
+  const primeFrom = (which) => (event) => {
+    if (!draggableRef.current || !onPrimeRef.current) return;
+
+    const found = logoAt(which, event.target);
+
+    if (found) onPrimeRef.current(which === 'client' ? found.logo.dark : found.logo.light);
+  };
+  const grabFrom = (which) => (event) => {
+    if (!draggableRef.current || !onGrabRef.current || event.button !== 0) return;
+
+    const picture = event.target;
+    const found = logoAt(which, picture);
+
+    if (!found) return;
+
+    const { node, index, logo } = found;
+
+    /* No native drag of the picture, and no text selected on the way. */
+    event.preventDefault();
+
+    const taken = onGrabRef.current({
+      src: which === 'client' ? logo.dark : logo.light,
+      item: (which === 'client' ? items : nextItems)[index],
+      filtered: which === 'client' && logo.filtered,
+      rect: picture.getBoundingClientRect(),
+      event,
+      putBack: () => putBackRef.current(which, index),
+    });
+
+    if (taken) {
+      blankRef.current[which].add(index);
+      /* Hidden now rather than on the loop's next frame, so the logo is never
+         in two places at once. */
+      node.setAttribute('opacity', '0');
+    }
+  };
+  const copyClass = `${className}${draggable && grabClassName ? ` ${grabClassName}` : ''}`;
+
   const picture = (logo, dark) => (
     <image
       href={dark ? logo.dark : logo.light}
@@ -987,7 +1105,14 @@ export default function ArcTicker({
                 </mask>
               ))}
             </defs>
-            <g ref={twinRef} className={className} aria-hidden="true" pointerEvents="none">
+            <g
+              ref={twinRef}
+              className={copyClass}
+              aria-hidden="true"
+              pointerEvents="none"
+              onPointerDown={grabFrom('client')}
+              onPointerOver={primeFrom('client')}
+            >
               {clientLogos.map((logo, index) => (
                 // eslint-disable-next-line react/no-array-index-key
                 <g key={index} opacity="0">
@@ -995,7 +1120,14 @@ export default function ArcTicker({
                 </g>
               ))}
             </g>
-            <g ref={nextRef} className={className} aria-hidden="true" pointerEvents="none">
+            <g
+              ref={nextRef}
+              className={copyClass}
+              aria-hidden="true"
+              pointerEvents="none"
+              onPointerDown={grabFrom('next')}
+              onPointerOver={primeFrom('next')}
+            >
               {nextLogos.map((logo, index) => (
                 // eslint-disable-next-line react/no-array-index-key
                 <g key={index} opacity="0">

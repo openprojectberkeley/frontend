@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import styles from '../css/ImmersiveHero.module.css';
@@ -13,12 +13,14 @@ import { isLite } from './liteMode';
 import ArcTicker from './ArcTicker';
 import MomentStrip from './MomentStrip';
 import useTitlePixels from './useTitlePixels';
-import JoinScene from './JoinScene';
+import { applicationDeadline } from '../data/recruitmentTimeline';
 import SlotTitle from './SlotTitle';
+import LogoToss, { primeInk } from './LogoToss';
+import { TypedRuns } from './JoinScene';
 import { communityMoments } from '../data/communityMoments';
 import StarField, { ABOUT_STARS_REACH, STAR_LAYERS, scatter } from './StarField';
 import { clients } from '../data/clientsData';
-import { whereWeWork, whereWeWorkRowScale } from '../data/whereWeWork';
+import { whereWeWork, whereWeWorkRound, whereWeWorkRowScale } from '../data/whereWeWork';
 import { CURRENT_SEASON, CURRENT_YEAR } from '../data/site';
 import speechbubble from '../images/speechbubbles.png';
 import star from '../images/star.png';
@@ -289,6 +291,14 @@ const BAND_SCROLL_RAMP = 0.06;
 const TITLE_GONE_AT = BAND_SCROLL_AT + 1.1;
 
 /*
+ * The logos on the band can be pulled off it - see LogoToss - from when the
+ * wipes have finished, and the band is paper with the logos dark on it, until
+ * the heading goes at TITLE_GONE_AT. Scrolling back into the wipes, or on past
+ * that, ends it: whatever was pulled off falls away, and the gaps it left in
+ * the rows fill back in. The `toss` flag, worked out in render.
+ */
+
+/*
  * Scenes four and five: one travel, at the reader's own rate.
  *
  * The community panel comes up from under the fold while the band is still
@@ -419,7 +429,7 @@ const HEADER_DARK_AT = ABOUT_COPY_AT + ABOUT_WIPE_OVER * 0.7;
  * words are coming in as they start up the screen rather than rising blank
  * for a stretch first. The blur-in takes long enough that most of it is
  * still watched once they are well in. Its animations run on their own clock
- * from here; see JoinScene.
+ * from here; see HomeJoin.
  */
 const ABOUT_ARRIVED_AT = JOIN_AT + 0.1;
 const HEADER_DARK_OVER = 0.05;
@@ -432,9 +442,15 @@ const HEADER_DARK_OVER = 0.05;
  * Only the crossing is on the scroll. The heading rolls over letter by letter
  * on a clock from there, like a row of slot reels (see SlotTitle), and the
  * logos start turning over TITLE_CHANGE_MS * TITLE_SWAP_SHARE in, as the first
- * of the new letters are landing.
+ * of the new letters are landing. At the same moment the heading drops, also
+ * on a clock, from above the band to below it - see .arcTitleDropped.
+ *
+ * All of it - the letters, the drop and the logos - waits SPILL_DELAY_MS after
+ * the crossing, either way round, so the change lands a beat after the scroll
+ * that asked for it rather than on it.
  */
 const SPILL_AT = BAND_SCROLL_AT + 0.25;
+const SPILL_DELAY_MS = 160;
 const TITLE_CHANGE_MS = 460;
 const TITLE_SWAP_SHARE = 0.45;
 /* How far past the top of the screen to carry the band before it is certainly
@@ -757,6 +773,49 @@ const COMMUNITY_BODY = (
 );
 
 /*
+ * Scene six, the foot of the home page: when applications close, and the
+ * button to apply under it, centred. No heading and no sentence - the date is
+ * the whole message.
+ *
+ * The line types itself in when the hero raises `shown`, the way the about
+ * page's mission does (see TypedRuns), and the date and the time are each
+ * swept yellow as their last letter lands. Once typed it stays typed. The
+ * button blurs in as the line finishes (see .homeJoinCta) and back out above
+ * it. It is .ctaButton bare, the one under the wordmark: nothing at rest but
+ * its label, and the cream wipe on hover.
+ */
+const DEADLINE_YELLOW = '#F9C12C';
+const HOME_JOIN_RUNS = [
+  { text: 'Applications due ' },
+  { text: applicationDeadline.shortDay, colour: DEADLINE_YELLOW },
+  { text: ' @ ' },
+  { text: applicationDeadline.shortTime, colour: DEADLINE_YELLOW },
+];
+
+function HomeJoin({ shown }) {
+  return (
+    <div className={styles.homeJoin}>
+      <TypedRuns
+        runs={HOME_JOIN_RUNS}
+        arrived={shown}
+        reducedMotion={false}
+        className={styles.homeJoinDue}
+      />
+      <Link
+        to="/apply"
+        className={`${styles.cta} ${styles.homeJoinCta} ${shown ? '' : styles.ctaGone}`}
+        tabIndex={shown ? undefined : -1}
+      >
+        <button type="button" className={`${homeStyles.getInvolvedButton} ${styles.ctaButton}`}>
+          Get Involved
+          <span className={styles.ctaArrow} aria-hidden="true">→</span>
+        </button>
+      </Link>
+    </div>
+  );
+}
+
+/*
  * The copy that rides on the two big circles. It is laid out as ordinary text,
  * aligned to one side and allowed to hang off the circle it sits on - the
  * circle is the backdrop, not a mask, so nothing here is clipped to it.
@@ -1001,6 +1060,26 @@ function StillScenes() {
     /* The second paint of the rows. Kept out of the tree until a wipe starts,
        so the arc can scale without redrawing a second copy of every logo. */
     const wipesRef = useRef(null);
+    /* Pulling logos off the band - see TITLE_GONE_AT's note and LogoToss. */
+    const tossRef = useRef(null);
+    const outerRowRef = useRef(null);
+    const innerRowRef = useRef(null);
+    const communityStarRef = useRef(null);
+    const communityTitleRef = useRef(null);
+    const communityBodyRef = useRef(null);
+    const arcTitleRef = useRef(null);
+    /* What a logo pulled off the band can land on: the heading, and the
+       community panel as it comes up - the star as its own shape rather than
+       its box. There is no floor; see LogoToss. */
+    const tossObstacles = useMemo(
+      () => [arcTitleRef, { ref: communityStarRef, outline: star }, communityTitleRef, communityBodyRef],
+      [],
+    );
+    const grabLogo = useCallback((taken) => tossRef.current?.grab(taken) ?? false, []);
+    const refillRows = useCallback(() => {
+      outerRowRef.current?.unblankAll();
+      innerRowRef.current?.unblankAll();
+    }, []);
 
     /*
      * Where each row draws itself a second time, in black over its own white:
@@ -1065,9 +1144,18 @@ function StillScenes() {
       ctaHidden: false,
       spill: false,
       titleGone: false,
+      toss: false,
     };
     const revealedRef = useRef(initialFlags);
     const [revealed, setRevealed] = useState(initialFlags);
+    /* revealed.spill, SPILL_DELAY_MS late - see SPILL_AT. */
+    const [spillShown, setSpillShown] = useState(initialFlags.spill);
+
+    useEffect(() => {
+      const timer = window.setTimeout(() => setSpillShown(revealed.spill), SPILL_DELAY_MS);
+
+      return () => window.clearTimeout(timer);
+    }, [revealed.spill]);
 
     const [phraseIndex, setPhraseIndex] = useState(0);
     const [charCount, setCharCount] = useState(0);
@@ -1278,6 +1366,9 @@ function StillScenes() {
            work. Everything past this point runs on ArcTicker's own clock,
            which is why it is a flag and not a value. */
         spill: crossed(flags.spill, playhead, SPILL_AT, 0.02),
+        /* Carried as it is: it waits on the wipes' clock, which is only
+           brought up to date further down - see the end of the wipes. */
+        toss: flags.toss,
       };
 
       if (Object.keys(next).some((key) => next[key] !== flags[key])) {
@@ -1436,13 +1527,12 @@ function StillScenes() {
       const drop = flat * (bandLandY - stageHeight / 2);
       const since = Math.max(0, playhead - BAND_SCROLL_AT);
       const riseMax = bandLandY + halfBand + ARC_EXIT_CLEAR;
-      const bandRise = Math.min(
-        riseMax,
+      const scrolled =
         stageHeight *
-          (since <= BAND_SCROLL_RAMP
-            ? (since * since) / (2 * BAND_SCROLL_RAMP)
-            : since - BAND_SCROLL_RAMP / 2),
-      );
+        (since <= BAND_SCROLL_RAMP
+          ? (since * since) / (2 * BAND_SCROLL_RAMP)
+          : since - BAND_SCROLL_RAMP / 2);
+      const bandRise = Math.min(riseMax, scrolled);
       const bandShift = drop - bandRise;
 
       /* In lite mode the band fades as it goes - see .arcHolder there. */
@@ -1452,8 +1542,14 @@ function StillScenes() {
 
       setStageVar('--arc-rise', `${(arcSettle + bandShift).toFixed(2)}px`);
 
-      /* The heading moves with the band, by exactly as much. */
-      setStageVar('--title-exit', `${(-bandShift).toFixed(2)}px`);
+      /*
+       * The heading moves with the band, by exactly as much - but stops a
+       * screen later than the band does. Once it has dropped below the band
+       * (see .arcTitleDropped) it is the last thing up, and stopping it where
+       * the band stops would leave it hanging in the top of the screen.
+       */
+      const titleShift = drop - Math.min(riseMax + stageHeight, scrolled);
+      setStageVar('--title-exit', `${(-titleShift).toFixed(2)}px`);
       /*
        * Scene five: how far the frame has travelled up, in pixels of the stage.
        *
@@ -1663,6 +1759,19 @@ function StillScenes() {
          set off from here starts with a step of nothing. */
       if (clock.at !== clock.goal && !clock.frame && clock.tick) {
         clock.frame = window.requestAnimationFrame(clock.tick);
+      }
+
+      /*
+       * Whether logos can be pulled off the band: once the wipes are all the
+       * way through, and until the heading goes - see TITLE_GONE_AT's note.
+       * Here, after the clock, as a jump back up the page can take the clock
+       * straight to nil without another frame to notice it in.
+       */
+      const toss = clock.at >= WIPE_SEQUENCE_MS && !revealedRef.current.titleGone;
+
+      if (toss !== revealedRef.current.toss) {
+        revealedRef.current = { ...revealedRef.current, toss };
+        setRevealed(revealedRef.current);
       }
 
       const secondProgress = clamp01(clock.at / WIPE_MS);
@@ -2263,9 +2372,14 @@ function StillScenes() {
                   items={CLIENTS_OUTER}
                   nextItems={WHERE_OUTER}
                   nextScales={whereWeWorkRowScale}
-                  swapped={revealed.spill}
+                  swapped={spillShown}
                   swapDelay={TITLE_CHANGE_MS * TITLE_SWAP_SHARE}
                   swapOrder={OUTER_ROW_ORDER}
+                  handleRef={outerRowRef}
+                  draggable={revealed.toss}
+                  onGrab={grabLogo}
+                  onPrime={primeInk}
+                  grabClassName={styles.tickerGrab}
                   running={revealed.clients}
                   rowOffset={-TICKER_ROW_OFFSET}
                   direction={1}
@@ -2282,9 +2396,14 @@ function StillScenes() {
                   items={CLIENTS_INNER}
                   nextItems={WHERE_INNER}
                   nextScales={whereWeWorkRowScale}
-                  swapped={revealed.spill}
+                  swapped={spillShown}
                   swapDelay={TITLE_CHANGE_MS * TITLE_SWAP_SHARE}
                   swapOrder={OUTER_ROW_ORDER === 'ltr' ? 'rtl' : 'ltr'}
+                  handleRef={innerRowRef}
+                  draggable={revealed.toss}
+                  onGrab={grabLogo}
+                  onPrime={primeInk}
+                  grabClassName={styles.tickerGrab}
                   running={revealed.clients}
                   rowOffset={TICKER_ROW_OFFSET}
                   direction={-1}
@@ -2322,12 +2441,12 @@ function StillScenes() {
           */}
           {!prefersReducedMotion && (
             <div className={styles.community} aria-hidden="true">
-              <img className={styles.communityStar} src={star} alt="" />
+              <img ref={communityStarRef} className={styles.communityStar} src={star} alt="" />
               <div className={styles.communityText}>
-                <h2 className={styles.communityTitle}>
+                <h2 ref={communityTitleRef} className={styles.communityTitle}>
                   Community
                 </h2>
-                <p className={styles.communityBody}>
+                <p ref={communityBodyRef} className={styles.communityBody}>
                   {COMMUNITY_BODY}
                 </p>
               </div>
@@ -2360,7 +2479,7 @@ function StillScenes() {
           {!prefersReducedMotion && (
             <div className={styles.joinStage}>
               <div className={`${styles.joinRise} limitWidth`}>
-                <JoinScene arrived={revealed.aboutArrived} reducedMotion={false} />
+                <HomeJoin shown={revealed.aboutArrived} />
               </div>
             </div>
           )}
@@ -2369,13 +2488,30 @@ function StillScenes() {
               would be scaled with it. */}
           {!prefersReducedMotion && (
             <h2
-              aria-label={revealed.spill ? HEADING_TO : HEADING_FROM}
+              ref={arcTitleRef}
+              aria-label={spillShown ? HEADING_TO : HEADING_FROM}
               className={`${styles.overlayTitle} ${styles.arcTitle} ${
                 revealed.clients && !revealed.titleGone ? styles.revealed : ''
-              }`}
+              } ${spillShown ? styles.arcTitleDropped : ''}`}
             >
-              <SlotTitle from={HEADING_FROM} to={HEADING_TO} changed={revealed.spill} />
+              <SlotTitle from={HEADING_FROM} to={HEADING_TO} changed={spillShown} />
             </h2>
+          )}
+
+          {/* The logos pulled off the band, over it and over the panel that
+              comes up after it - see LogoToss. */}
+          {!prefersReducedMotion && (
+            <LogoToss
+              handleRef={tossRef}
+              active={revealed.toss}
+              stageRef={stageRef}
+              obstacleRefs={tossObstacles}
+              onCleared={refillRows}
+              roundSet={whereWeWorkRound}
+              className={styles.toss}
+              logoClassName={styles.tossLogo}
+              debugClassName={styles.tossDebug}
+            />
           )}
 
           {/* The disc's copy is not inside the lockup: it has to take the drift
@@ -2556,7 +2692,7 @@ function StillScenes() {
 
         {prefersReducedMotion && (
           <div className={`${styles.aboutInner} limitWidth`}>
-            <JoinScene arrived reducedMotion />
+            <HomeJoin shown />
           </div>
         )}
       </div>

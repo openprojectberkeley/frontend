@@ -65,21 +65,15 @@ function spansOf(runs) {
   }, []);
 }
 
-export default function JoinScene({
-  arrived,
-  reducedMotion,
-  title = 'Join us!',
-  headClassName = '',
-  titleClassName = '',
-  titleAside = null,
-  runs = JOIN_RUNS,
-  button = JOIN_BUTTON,
-}) {
-  const shown = arrived || reducedMotion;
+/*
+ * The sentence itself, typed in once `arrived` and kept typed from then on,
+ * with its marked runs highlighted as they land - see the top of this file.
+ * The home page's last line uses it on its own.
+ */
+export function TypedRuns({ runs, arrived, reducedMotion, className = styles.aboutMission }) {
   const runRefs = useRef([]);
   /* Whether the sentence has been typed all the way in - see above. */
   const typedRef = useRef(false);
-  const cursorTip = useCursorTip(styles.joinTip);
   const body = useMemo(() => runs.map((run) => run.text).join(''), [runs]);
   const spans = useMemo(() => spansOf(runs), [runs]);
 
@@ -125,6 +119,48 @@ export default function JoinScene({
   }, [arrived, reducedMotion, body, spans]);
 
   return (
+    <p className={className}>
+      <span className={styles.srOnly}>{body}</span>
+      {/* The full sentence, invisible and with its marked runs padded as
+          the live ones are, holds the paragraph's shape so the lines do
+          not reflow as the letters arrive over it. */}
+      <span className={styles.missionSizer} aria-hidden="true">
+        {spans.map((span, index) => (
+          <span key={index} className={span.colour ? styles.highlight : undefined}>
+            {span.text}
+          </span>
+        ))}
+      </span>
+      <span className={styles.missionLive} aria-hidden="true">
+        {spans.map((span, index) => (
+          <span
+            key={index}
+            ref={(node) => {
+              runRefs.current[index] = node;
+            }}
+            className={span.colour ? styles.highlight : undefined}
+            style={span.colour ? { '--hl': span.colour } : undefined}
+          />
+        ))}
+      </span>
+    </p>
+  );
+}
+
+export default function JoinScene({
+  arrived,
+  reducedMotion,
+  title = 'Join us!',
+  headClassName = '',
+  titleClassName = '',
+  titleAside = null,
+  runs = JOIN_RUNS,
+  button = JOIN_BUTTON,
+}) {
+  const shown = arrived || reducedMotion;
+  const cursorTip = useCursorTip(styles.joinTip);
+
+  return (
     <div className={`${styles.aboutHead} ${headClassName}`}>
       {titleAside ? (
         <div className={styles.titleRow}>
@@ -136,31 +172,7 @@ export default function JoinScene({
       )}
 
       <div className={styles.joinBody}>
-        <p className={styles.aboutMission}>
-          <span className={styles.srOnly}>{body}</span>
-          {/* The full sentence, invisible and with its marked runs padded as
-              the live ones are, holds the paragraph's shape so the lines do
-              not reflow as the letters arrive over it. */}
-          <span className={styles.missionSizer} aria-hidden="true">
-            {spans.map((span, index) => (
-              <span key={index} className={span.colour ? styles.highlight : undefined}>
-                {span.text}
-              </span>
-            ))}
-          </span>
-          <span className={styles.missionLive} aria-hidden="true">
-            {spans.map((span, index) => (
-              <span
-                key={index}
-                ref={(node) => {
-                  runRefs.current[index] = node;
-                }}
-                className={span.colour ? styles.highlight : undefined}
-                style={span.colour ? { '--hl': span.colour } : undefined}
-              />
-            ))}
-          </span>
-        </p>
+        <TypedRuns runs={runs} arrived={arrived} reducedMotion={reducedMotion} />
 
         {button && (button.disabled ? (
           // The handlers are on the box, as a disabled button gets no pointer

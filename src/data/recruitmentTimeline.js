@@ -2,17 +2,21 @@ import { CURRENT_SEMESTER, PORTAL_URL } from "./site";
 
 /*
  * When applications close. The recruitment timeline's "Application Due!"
- * entry and the home page's "Join us!" sentence both read this, so the
+ * entry and the foot of the home page both read this, so the
  * deadline is only ever written here.
  *
  *   date  the short date on the timeline card
  *   day   the long date, e.g. "Saturday, Sep 5th"
  *   time  the time of day it closes
+ *   shortDay, shortTime
+ *         the same, short, for the one line at the foot of the home page
  */
 export const applicationDeadline = {
   date: "9/5",
   day: "Saturday, Sep 5th",
   time: "12:00 PM (noon)",
+  shortDay: "Sat, 09/05",
+  shortTime: "12 PM",
 };
 
 /*
