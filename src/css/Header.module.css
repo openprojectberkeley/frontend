@@ -165,6 +165,85 @@
 }
 
 /*
+ * About, and on the home page the white "Learn more!" bubble hung under it,
+ * its tail pointing up at the word. It bobs a little to catch the eye, and
+ * is only a pointer: clicks pass through it to the page.
+ */
+.aboutItem {
+    position: relative;
+    display: inline-block;
+    margin-left: 25px;
+}
+
+.links .aboutItem > a {
+    margin-left: 0;
+}
+
+/* Hover adds 5px of padding under the link for the squiggle; taken back out
+   of its margin so the box, and the bubble hung from it, stay put. */
+@media (hover: hover) and (pointer: fine) {
+    .links .aboutItem > a:hover {
+        margin-bottom: -5px;
+    }
+}
+
+.learnMore {
+    position: absolute;
+    top: calc(100% + 14px);
+    left: 50%;
+    width: max-content;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: white;
+    color: #22114F;
+    font-size: 0.8em;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    animation: learnMoreBob 1.6s ease-in-out infinite;
+}
+
+/* The tail: a small triangle on top, pointing at the link. */
+.learnMore::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 7px solid transparent;
+    border-top: 0;
+    border-bottom-color: white;
+}
+
+@keyframes learnMoreBob {
+    0%, 100% {
+        transform: translate(-50%, 0);
+    }
+    50% {
+        transform: translate(-50%, -5px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .learnMore {
+        animation: none;
+        transform: translateX(-50%);
+    }
+}
+
+/* In the phone menu the links are a full-screen list; no bubble there. */
+@media screen and (max-width: 950px) {
+    .aboutItem {
+        margin-left: 0;
+    }
+
+    .learnMore {
+        display: none;
+    }
+}
+
+/*
  * Board and the menu of the board page's sections under it. The item takes
  * the gap the other links get from their own margin, so the menu can sit
  * flush with the word above it.
@@ -540,4 +619,63 @@
 
 :global(html.op-lite.op-light) .menuBackdrop {
     background: rgba(255, 253, 248, 0.97);
+}
+
+/*
+ * The home page's opening - see homeIntro.js. The logo, then each link in
+ * turn, drop the last few pixels into place out of a blur. Only while the root
+ * carries op-intro, which the hero takes off when the opening is over; the
+ * last frame is the header at rest, so nothing moves when it goes.
+ *
+ * The individual translate, so it adds to any transform an item already has.
+ */
+:global(html.op-intro) .header > a:first-child,
+:global(html.op-intro) .links > *,
+:global(html.op-intro) .hamburger {
+    animation: headerItemIn 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(250ms + var(--intro-i, 0) * 70ms);
+    /* Held at the start until the app starts the opening's clock. */
+    animation-play-state: paused;
+}
+
+:global(html.op-intro-run) .header > a:first-child,
+:global(html.op-intro-run) .links > *,
+:global(html.op-intro-run) .hamburger {
+    animation-play-state: running;
+}
+
+:global(html.op-intro) .links > :nth-child(1),
+:global(html.op-intro) .hamburger { --intro-i: 1; }
+:global(html.op-intro) .links > :nth-child(2) { --intro-i: 2; }
+:global(html.op-intro) .links > :nth-child(3) { --intro-i: 3; }
+:global(html.op-intro) .links > :nth-child(4) { --intro-i: 4; }
+:global(html.op-intro) .links > :nth-child(5) { --intro-i: 5; }
+:global(html.op-intro) .links > :nth-child(6) { --intro-i: 6; }
+
+/* Lite mode has no blur animations - see liteMode.js. */
+:global(html.op-intro.op-lite) .header > a:first-child,
+:global(html.op-intro.op-lite) .links > *,
+:global(html.op-intro.op-lite) .hamburger {
+    animation-name: headerItemInLite;
+}
+
+@keyframes headerItemInLite {
+    from {
+        opacity: 0;
+        translate: 0 -14px;
+    }
+}
+
+@keyframes headerItemIn {
+    from {
+        opacity: 0;
+        translate: 0 -14px;
+        filter: blur(6px);
+    }
+
+    to {
+        opacity: 1;
+        translate: 0 0;
+        filter: blur(0);
+    }
 }

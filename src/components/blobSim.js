@@ -546,6 +546,48 @@ export default function createBlobSim(canvas) {
       drawInto(null);
     },
 
+    /*
+     * Which of the mask's blocks are showing in a stretch of the canvas, as the
+     * last render() left it - in the same frame, before the browser takes the
+     * picture away. In blocks from the canvas's top left; the answer is row by
+     * row from the top, 1 for any colour at all and 0 for none.
+     */
+    shown(firstColumn, firstRow, columns, rows) {
+      const left = Math.max(0, firstColumn * BLOCK);
+      const top = Math.max(0, firstRow * BLOCK);
+      const width = Math.min(canvas.width - left, columns * BLOCK);
+      const height = Math.min(canvas.height - top, rows * BLOCK);
+      const found = new Uint8Array(columns * rows);
+
+      if (width <= 0 || height <= 0) return found;
+
+      const pixels = new Uint8Array(width * height * 4);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      /* GL counts rows from the bottom. */
+      gl.readPixels(left, canvas.height - top - height, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+
+      for (let row = 0; row < rows; row += 1) {
+        /* Each block is one colour, so its middle speaks for it. */
+        const y = row * BLOCK + (BLOCK >> 1);
+
+        if (y >= height) break;
+
+        for (let column = 0; column < columns; column += 1) {
+          const x = column * BLOCK + (BLOCK >> 1);
+
+          if (x >= width) break;
+
+          found[row * columns + column] = pixels[((height - 1 - y) * width + x) * 4 + 3] > 0 ? 1 : 0;
+        }
+      }
+
+      return found;
+    },
+
+    /* The size of one of the mask's blocks, in canvas pixels. */
+    block: BLOCK,
+
     /* Whether there can still be anything to see. */
     active: (now) => lastFed !== null && now - lastFed < LINGER,
 

@@ -40,6 +40,44 @@
 }
 
 /*
+ * The opening's black, over the site's backdrop and under the rest of the
+ * stage - see IntroVeil. Only during the opening, and black from the first
+ * paint, before its script has drawn anything.
+ */
+.introVeil {
+  display: none;
+}
+
+:global(html.op-intro) .introVeil {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: #000;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* Lite mode has no pixel dissolves - see liteMode.js - so the black simply
+   fades, on the opening's clock, with no script. */
+:global(html.op-intro.op-lite) .introVeil {
+  animation: introUnveil 1000ms ease-in-out 100ms both;
+  animation-play-state: paused;
+}
+
+:global(html.op-intro-run.op-lite) .introVeil {
+  animation-play-state: running;
+}
+
+@keyframes introUnveil {
+  to {
+    opacity: 0;
+  }
+}
+
+/*
  * The title and its call to action, stacked. The stage is a one-row grid with
  * everything else absolutely positioned, so this group is what the grid
  * centres - the lockup alone used to be. It carries no transform and nothing
@@ -61,7 +99,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(0.9rem, 3.2vw, 2.75rem);
+  gap: clamp(1.1rem, 3.6vw, 3.25rem);
   margin: 0;
   /* Sits a little above true center so it reads as centered in the space below
      the fixed header rather than in the viewport. */
@@ -69,14 +107,10 @@
   font-family: var(--font-title);
   font-weight: 400;
   letter-spacing: normal;
-  /*
-   * Sized so the longest phrase fits, not just the club's name: the lockup is
-   * laid out around "Open Project" and the longer phrases run off its
-   * right-hand end, and JS then slides the whole lockup left so that the phrase
-   * on screen reads centred. What has to fit the viewport is therefore the
-   * mark, the gap and the widest phrase together.
-   */
-  font-size: clamp(1.6rem, 6.2vw, 4.6rem);
+  /* As large as the mark, the gap and "Open Project" can be on one line and
+     still fit the width with room to spare. Phones stack the name instead -
+     see the end of .wordmarkTyped. */
+  font-size: clamp(2.25rem, 10vw, 8.5rem);
   /* Tall enough to hold the descenders of p and j inside the line box rather
      than letting them hang out of it. */
   line-height: 1.25;
@@ -84,9 +118,7 @@
 
   /* Scale about the disc's centre, then carry that centre where the scene wants
      it. Both values are written from JS in px, because where the disc sits
-     depends on the width the word happens to take - and before the zoom starts,
-     --zoom-dx is the sideways offset that keeps the typed phrase centred, so
-     one transform covers the centring and the scene alike. */
+     depends on the width the word takes. */
   transform: translate(var(--zoom-dx, 0px), var(--zoom-dy, 0px)) scale(var(--zoom, 1));
   transform-origin: var(--zoom-origin-x, 50%) var(--zoom-origin-y, 50%);
   /*
@@ -247,6 +279,91 @@
   margin-left: 0.5em;
 }
 
+/* The label, and a copy of it under the live one that holds the button's
+   width while the opening scrambles it in. */
+.ctaLabel {
+  position: relative;
+  display: inline-block;
+}
+
+.ctaLabelSizer {
+  visibility: hidden;
+  white-space: pre;
+}
+
+.ctaLabelLive {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+}
+
+/*
+ * The home page's opening - see homeIntro.js. Starting states only, under the
+ * op-intro class that a script in index.html puts on the root before the
+ * first paint; scripts here take each part on from there.
+ *
+ * The title is held out of sight until useTitlePixels has it masked, block by
+ * block - except in lite mode, which has no pixel face and fades it in.
+ */
+:global(html.op-intro:not(.op-lite)) .lockup:not([data-intro-live]) .markBox,
+:global(html.op-intro:not(.op-lite)) .lockup:not([data-intro-live]) .wordmarkTyped {
+  visibility: hidden;
+}
+
+:global(html.op-intro.op-lite) .lockup {
+  animation: introFade 900ms ease-out 300ms both;
+}
+
+/* The label is empty until the scramble starts writing it. */
+:global(html.op-intro) .ctaLabelLive:not([data-live]) {
+  visibility: hidden;
+}
+
+/* The arrow, as the last letters land. */
+:global(html.op-intro) .ctaArrow {
+  display: inline-block;
+  animation: introRise 400ms ease-out 2050ms both;
+}
+
+:global(html.op-intro.op-lite) .ctaArrow {
+  animation-name: introFade;
+}
+
+/* Last of all: the scroll cue and the readout. Backwards only, so once in,
+   the cue's own opacity - written off the playhead - is its own again. */
+:global(html.op-intro) .introLate {
+  animation: introFade 500ms ease-out 1900ms backwards;
+}
+
+/* All of the above held at the start until the app starts the opening's
+   clock - see homeIntro.js. */
+:global(html.op-intro) .introLate,
+:global(html.op-intro) .ctaArrow,
+:global(html.op-intro.op-lite) .lockup {
+  animation-play-state: paused;
+}
+
+:global(html.op-intro-run) .introLate,
+:global(html.op-intro-run) .ctaArrow,
+:global(html.op-intro-run.op-lite) .lockup {
+  animation-play-state: running;
+}
+
+/* Opacity alone: the cue carries a drop shadow a blur would fight. */
+@keyframes introFade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes introRise {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
 .ctaArrowBack {
   margin-right: 0.5em;
 }
@@ -351,9 +468,78 @@
     rotate(calc(var(--fly, 0) * 48deg));
 }
 
-/* The typed phrase, and only that, in its own face. Set here rather than on
-   the typed span alone so the hidden copies measured for the centring are in
-   the same face as what is shown. */
+/*
+ * Each shape of the mark drifting on its own, as if weightless, while the page
+ * is at the top. On the individual translate and rotate properties rather than
+ * on transform, so they add to the fly-out above instead of replacing it.
+ * Distances are viewBox units, like the fly-out's.
+ *
+ * Three periods with no small common multiple, and staggered starts, so the
+ * shapes never fall into step. --part-drift scales all of it and is taken to
+ * nil by the component as the zoom begins, which leaves the disc still where
+ * the zoom turns about it - and brings the drift back at the top.
+ */
+.markDisc,
+.markShadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: partDriftDisc 9s ease-in-out infinite alternate;
+}
+
+.markBar {
+  animation: partDriftBar 7s ease-in-out -2.5s infinite alternate;
+}
+
+.markArc {
+  animation: partDriftArc 11s ease-in-out -6s infinite alternate;
+}
+
+@keyframes partDriftDisc {
+  0% {
+    translate: calc(var(--part-drift, 1) * -20px) calc(var(--part-drift, 1) * 25px);
+    rotate: calc(var(--part-drift, 1) * -3deg);
+  }
+  50% {
+    translate: calc(var(--part-drift, 1) * 15px) calc(var(--part-drift, 1) * -15px);
+    rotate: calc(var(--part-drift, 1) * 0.75deg);
+  }
+  100% {
+    translate: calc(var(--part-drift, 1) * 25px) calc(var(--part-drift, 1) * -35px);
+    rotate: calc(var(--part-drift, 1) * 3deg);
+  }
+}
+
+@keyframes partDriftBar {
+  0% {
+    translate: calc(var(--part-drift, 1) * 15px) calc(var(--part-drift, 1) * -45px);
+    rotate: calc(var(--part-drift, 1) * 4.5deg);
+  }
+  50% {
+    translate: calc(var(--part-drift, 1) * -10px) calc(var(--part-drift, 1) * 10px);
+    rotate: calc(var(--part-drift, 1) * -1.5deg);
+  }
+  100% {
+    translate: calc(var(--part-drift, 1) * -20px) calc(var(--part-drift, 1) * 45px);
+    rotate: calc(var(--part-drift, 1) * -6deg);
+  }
+}
+
+@keyframes partDriftArc {
+  0% {
+    translate: calc(var(--part-drift, 1) * -35px) calc(var(--part-drift, 1) * 30px);
+    rotate: calc(var(--part-drift, 1) * -9deg);
+  }
+  50% {
+    translate: calc(var(--part-drift, 1) * 10px) calc(var(--part-drift, 1) * -5px);
+    rotate: calc(var(--part-drift, 1) * 3deg);
+  }
+  100% {
+    translate: calc(var(--part-drift, 1) * 40px) calc(var(--part-drift, 1) * -35px);
+    rotate: calc(var(--part-drift, 1) * 9deg);
+  }
+}
+
+/* The club's name, in its own face. */
 .wordmark {
   position: relative;
   display: inline-block;
@@ -363,51 +549,62 @@
   opacity: var(--word-opacity, 1);
 }
 
-.wordmarkSizer {
-  visibility: hidden;
-  white-space: pre;
-}
-
-/*
- * The phrase as typed so far, shrink-wrapped and out of flow so its width can
- * be read without it costing any layout or being seen. JS compares it with the
- * sizer above and slides the whole lockup by half the difference, which is what
- * keeps the changing phrase centred on the screen.
- */
-.wordmarkLive {
-  position: absolute;
-  top: 0;
-  left: 0;
-  visibility: hidden;
-  white-space: pre;
-  pointer-events: none;
-}
-
-/*
- * Overlaid on the sizer and as wide as the whole phrase rather than the letters
- * typed so far - the untyped rest is in here too, hidden - so the gradient
- * resolves against the finished phrase from the first frame and each letter
- * arrives in the colour it will keep, instead of the whole phrase resweeping on
- * every keystroke. Out of flow, so it costs no layout: the lockup is still
- * centred on the club's name, and a longer phrase still runs past its end.
- */
+/* The name, and the box its gradient is laid across and useTitlePixels lays
+   the pixel letters over. Positioned, so the letters measure from it. */
 .wordmarkTyped {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
+  position: relative;
+  display: inline-block;
   white-space: pre;
+}
+
+/* A word is never broken, so the only place the name can wrap is the space. */
+.titleWord {
+  white-space: nowrap;
+}
+
+/*
+ * One letter, in its own box so it can lean away from the pointer - see
+ * useTitleRepel, which writes --push-x and --push-y. Each carries the name's
+ * gradient sized to the whole name and shifted back by where the letter sits
+ * (paintLetters), so the colour still runs across the word.
+ *
+ * The gradient is clipped to the letter's box, and a glyph's ink runs past its
+ * advance - the j's hook, every descender at a phone's tight leading - so the
+ * box is padded out all round and the padding taken back with margins, which
+ * leaves the layout exactly as plain text would have it.
+ */
+.titleLetter {
+  display: inline-block;
+  padding: 0.2em;
+  margin: -0.2em;
   /* navbarlogo.png's wordmark gradient, top left to bottom right. */
   background-image: linear-gradient(to bottom right, #ABB1FF 0%, #FFFFFF 32%, #FFFFFF 68%, #FFDDB4 100%);
+  background-repeat: no-repeat;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  translate: var(--push-x, 0px) var(--push-y, 0px);
 }
 
-/* Hidden glyphs are not painted, so background-clip: text shows nothing
-   through them: they hold the width and nothing more. */
-.wordmarkRest {
-  visibility: hidden;
+/*
+ * Narrow screens: "Open" over "Project", left-aligned and set close, beside a
+ * mark grown to the height of the pair. min-content breaks the name at the
+ * space between its words, and the pair can be set larger than one line could.
+ */
+@media (max-width: 600px) {
+  .lockup {
+    font-size: clamp(2.5rem, 15vw, 5.5rem);
+  }
+
+  .markBox {
+    --mark-height: 2em;
+  }
+
+  .wordmarkTyped {
+    width: min-content;
+    white-space: normal;
+    line-height: 0.95;
+  }
 }
 
 /*
@@ -416,10 +613,10 @@
  * out of the tree, so the mark's float is running in step with the real
  * mark's the moment it is seen.
  *
- * The real mark and phrase take the opposite mask while it shows, a
+ * The real mark and name take the opposite mask while it shows, a
  * luminance one - white everywhere but the blocks - and are let paint past
  * their own boxes under it, since the float carries the mark a little out of
- * its box and a phrase runs past the box it is centred on.
+ * its box.
  */
 .lockupPixel {
   position: absolute;
@@ -482,13 +679,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-}
-
-.pixelCaret {
-  position: absolute;
-  top: 0;
-  left: 0;
-  margin-left: 0;
+  translate: var(--push-x, 0px) var(--push-y, 0px);
 }
 
 /* The static the trail leaves on the backdrop in scene one. Screened over
@@ -502,39 +693,6 @@
   pointer-events: none;
   mix-blend-mode: screen;
   image-rendering: pixelated;
-}
-
-.caret {
-  display: inline-block;
-  width: 0.07em;
-  height: 0.92em;
-  margin-left: 0.07em;
-  vertical-align: -0.12em;
-  border-radius: 999px;
-  /* The colour the wordmark's gradient settles on. */
-  background-color: #FFDDB4;
-}
-
-/* Solid while the letters are still landing, blinking once the line is done —
-   the way a cursor behaves under a typist's hands and after they stop. */
-.caretResting {
-  animation: caretBlink 1.05s steps(1, end) infinite;
-}
-
-@keyframes caretBlink {
-  0%, 50% {
-    opacity: 1;
-  }
-
-  50.01%, 100% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .caretResting {
-    animation: none;
-  }
 }
 
 /*
@@ -1409,7 +1567,11 @@
   .drift3,
   .drift4,
   .drift5,
-  .markFloating {
+  .markFloating,
+  .markDisc,
+  .markShadow,
+  .markBar,
+  .markArc {
     animation: none;
   }
 

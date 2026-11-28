@@ -43,6 +43,34 @@
     <meta name="twitter:card" content="summary" />
     <meta property="og:description" content="A UC Berkeley tech club" />
     <meta property="og:image" content="%PUBLIC_URL%/cover.jpg" />
+    <!--
+      The home page's opening - see src/components/homeIntro.js. Decided here,
+      before the first paint, rather than in React: the pages are pre-rendered
+      and hydrated, and the markup has to be the same whether it plays or not.
+      Not for the pre-renderer itself (its snapshot must be the page at rest),
+      not for reduced motion, and only when the site opens at the home page.
+      Everything waits at its starting state until the app starts the clock;
+      taken off again by the hero when it is over, or by the timer below if
+      the app never gets that far.
+    -->
+    <script>
+      (function () {
+        try {
+          if (location.pathname.replace(/\/+$/, '') !== '') return;
+          if (navigator.userAgent === 'ReactSnap') return;
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+          var root = document.documentElement;
+
+          root.classList.add('op-intro');
+          setTimeout(function () {
+            root.classList.remove('op-intro', 'op-intro-run');
+          }, 6000);
+        } catch (error) {
+          /* No opening, and the page as it always was. */
+        }
+      })();
+    </script>
   </head>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-7M92HVCHP6"></script>

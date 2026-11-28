@@ -4,24 +4,20 @@ import {
   TRAIL_BLOCK,
   TRAIL_MIN_RADIUS,
   TRAIL_RADIUS,
-  blockLife,
   clamp01,
   createPixelTrail,
   smoothstep,
-  stepped,
 } from './pixelTrail';
 import createBlobSim from './blobSim';
+import { INTRO, homeIntroPlaying, introElapsed } from './homeIntro';
 
 /* Past this much of the playhead the title is on its way into the zoom, and
    the trail leaves it be: what is left of it goes out, and no more is laid. */
-const TITLE_PIXELS_UNTIL = 0.03;
+export const TITLE_PIXELS_UNTIL = 0.03;
 
 /* How far past the title the title's grid reaches, in blocks, so the mark's
    float and the trail's edge are not cut off square at the lockup's box. */
 const TITLE_PIXELS_MARGIN = 2;
-
-/* Keeps the title's blocks apart from the strip's cards in blockNoise. */
-const TITLE_PIXELS_SALT = 997;
 
 /*
  * What the pointer feeds into the blob behind the title - see blobSim. Both come
@@ -85,7 +81,7 @@ const faceMetrics = (font) => {
  * and over it the pixel one - and each frame the trail is alive the blocks
  * over the title are written out twice, as two tiny SVG masks: the blocks on
  * the pixel layer, and everything but the blocks on the real mark and
- * phrase. Each block is the same stepped opacity in both, so where one face
+ * phrase. Each block is the same opacity in both, so where one face
  * fades out the other fades in. The pixel phrase is set a letter at a time
  * over the Montserrat one - the same cap height, each letter centred on its
  * twin - so the swap reads as the same word changing face, not a second word
@@ -93,12 +89,17 @@ const faceMetrics = (font) => {
  *
  * The sky. A canvas over the stars, screened, so it only brightens, with a fluid
  * simulation on it that the pointer feeds along its whole path - see blobSim. The
- * title goes on following the trail, which is blocks; the sky follows the blob.
+ * title follows the blob too: a block of it is pixel wherever the blob shows
+ * over it in any colour - see coverFrom.
  *
  * Nothing runs while the pointer is still: the loop stops with the last of
  * the trail and the blob, and with it the masks come off, the pixel layer
  * is hidden and the static cleared. Off for touch, and for anyone who has asked for less
  * motion.
+ *
+ * The opening. While the home page's opening plays - see homeIntro.js - the
+ * same masks bring the title in: each block shows nothing, then the pixel
+ * face, then the real one, at times of its own. That part runs on touch too.
  */
 export default function useTitlePixels({
   playheadRef,
@@ -113,8 +114,15 @@ export default function useTitlePixels({
   useEffect(() => {
     // Lite mode renders none of the pixel layers - see liteMode.js.
     if (isLite) return undefined;
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const pointing = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    /* Each title block's times in the opening, made up as they are first
+       asked for: when its pixel face appears, and when the real one takes
+       over from it. */
+    let intro = homeIntroPlaying() ? new Map() : null;
+
+    if (!pointing && !intro) return undefined;
 
     const trail = createPixelTrail();
     let faces = null;
@@ -135,12 +143,19 @@ export default function useTitlePixels({
       return lockup && markBox && typed && overlay ? { lockup, markBox, typed, overlay } : null;
     };
 
+    /* The stylesheet keeps the real title out of sight during the opening
+       until this hook has it masked - or has let it go. */
+    const goLive = (lockup) => {
+      if (!('introLive' in lockup.dataset)) lockup.dataset.introLive = '';
+    };
+
     const hideTitle = () => {
       const found = parts();
 
       showing = false;
       if (!found) return;
 
+      goLive(found.lockup);
       clearMask(found.markBox);
       clearMask(found.typed);
       clearMask(found.overlay);
@@ -154,28 +169,11 @@ export default function useTitlePixels({
 
     /* Puts each pixel letter over the middle of its Montserrat twin, on the
        same baseline, at the size that gives it the same cap height. */
-    const setLetters = (typed, typedRect, scale) => {
+    const setLetters = (typed) => {
       const text = pixelTextRef.current;
-      const node = typed.firstChild;
+      const letters = typed.querySelectorAll('[data-letter]');
 
-      if (!text) return;
-
-      /* The caret first: with nothing typed yet there are no letters, but
-         there is still a caret. */
-      const caret = typed.children[0];
-      const pixelCaret = text.lastElementChild;
-
-      if (caret && pixelCaret) {
-        const rect = caret.getBoundingClientRect();
-
-        pixelCaret.style.transform = `translate(${(rect.left - typedRect.left) / scale}px, ${
-          (rect.top - typedRect.top) / scale
-        }px)`;
-        pixelCaret.style.width = `${caret.offsetWidth}px`;
-        pixelCaret.style.height = `${caret.offsetHeight}px`;
-      }
-
-      if (!node || node.nodeType !== Node.TEXT_NODE) return;
+      if (!text || letters.length === 0) return;
 
       if (!faces) {
         const montserrat = faceMetrics({ weight: 700, family: 'Montserrat' });
@@ -195,23 +193,29 @@ export default function useTitlePixels({
       const fontSize = Number.parseFloat(window.getComputedStyle(typed).fontSize);
       const size = fontSize * measured.ratio;
       const { montserrat, argent } = measured;
-      /* The letters, then the caret, in both. */
-      const glyphs = [...text.children].slice(0, -1);
-      const range = document.createRange();
+      const glyphs = [...text.children];
       const gradient = `${typed.offsetWidth}px ${typed.offsetHeight}px`;
+      /* Every letter is padded alike, and its box is one line tall. */
+      const letterStyle = window.getComputedStyle(letters[0]);
+      const padY = Number.parseFloat(letterStyle.paddingTop) || 0;
+      const leading = Number.parseFloat(letterStyle.lineHeight) || fontSize * 1.25;
+      /* Montserrat's baseline inside a letter's box: half the leading, then
+         the ascent. */
+      const ascentPx = (montserrat.ascent * fontSize) / 100;
+      const descentPx = (montserrat.descent * fontSize) / 100;
+      const drop = padY + (leading - ascentPx - descentPx) / 2 + ascentPx;
 
       argent.context.font = `400 ${size}px argent-pixel-cf`;
 
       glyphs.forEach((glyph, index) => {
-        if (index >= node.length) return;
+        const letter = letters[index];
 
-        range.setStart(node, index);
-        range.setEnd(node, index + 1);
+        if (!letter) return;
 
-        const letter = range.getBoundingClientRect();
-        /* Montserrat's baseline: the top of its em box plus its ascent. */
-        const baseline = (letter.top - typedRect.top) / scale + (montserrat.ascent * fontSize) / 100;
-        const middle = (letter.left + letter.width / 2 - typedRect.left) / scale;
+        /* From layout, in the title's own px, so neither the zoom's scale nor
+           a letter's lean - which the glyph takes on separately - moves it. */
+        const baseline = letter.offsetTop + drop;
+        const middle = letter.offsetLeft + letter.offsetWidth / 2;
         const width = argent.context.measureText(glyph.textContent).width;
         /* line-height 1: the em box's top sits half the leading above the
            ascent. */
@@ -228,7 +232,88 @@ export default function useTitlePixels({
       });
     };
 
-    const drawTitle = (found, grid, lives) => {
+    /*
+     * Which of the title's blocks are pixel: those the sky's blob is showing
+     * over at all, in any of its colours from the coolest blue up, so the title
+     * changes face exactly where the blob is. Read off the canvas the blob was
+     * just drawn on - its blocks are a whole fraction of the title's and laid
+     * from the same corner. Where there is no blob (no WebGL2), the trail
+     * stands in: any block whose middle it covers.
+     */
+    const coverFrom = (grid, lives, skyReady) => (first, top, columns, rows) => {
+      const found = new Uint8Array(columns * rows);
+
+      if (skyReady) {
+        const per = Math.max(1, Math.round(TRAIL_BLOCK / (blob.block * SKY_PIXEL)));
+        const sky = blob.shown(first * per, top * per, columns * per, rows * per);
+        const skyColumns = columns * per;
+
+        for (let index = 0; index < sky.length; index += 1) {
+          if (sky[index]) {
+            const column = Math.floor((index % skyColumns) / per);
+            const row = Math.floor(Math.floor(index / skyColumns) / per);
+
+            found[row * columns + column] = 1;
+          }
+        }
+
+        return found;
+      }
+
+      if (!lives) return found;
+
+      for (let row = 0; row < rows; row += 1) {
+        for (let column = 0; column < columns; column += 1) {
+          found[row * columns + column] = lives[(row + top) * grid.columns + column + first] > 0 ? 1 : 0;
+        }
+      }
+
+      return found;
+    };
+
+    const introTimes = (column, row) => {
+      const key = row * 4096 + column;
+      let times = intro.get(key);
+
+      if (!times) {
+        times = {
+          appear: INTRO.pixelFrom + Math.random() * (INTRO.pixelTo - INTRO.pixelFrom),
+          resolve: INTRO.resolveFrom + Math.random() * (INTRO.resolveTo - INTRO.resolveFrom),
+        };
+        intro.set(key, times);
+      }
+
+      return times;
+    };
+
+    /* One row of an SVG path per run of set blocks. */
+    const runsOf = (set, columns, rows) => {
+      let d = '';
+
+      for (let row = 0; row < rows; row += 1) {
+        let run = -1;
+
+        for (let column = 0; column <= columns; column += 1) {
+          const on = column < columns && set[row * columns + column];
+
+          if (on && run < 0) run = column;
+
+          if (!on && run >= 0) {
+            d += `M${run} ${row}h${column - run}v1h${run - column}z`;
+            run = -1;
+          }
+        }
+      }
+
+      return d;
+    };
+
+    /*
+     * `cover` is where the pointer has the title pixel. `opening` is how far
+     * into the opening we are, or null outside it: there, a block is pixel
+     * between its two times and the real face is held back until the second.
+     */
+    const drawTitle = (found, grid, cover, opening) => {
       const { lockup, markBox, typed, overlay } = found;
       const lockupRect = lockup.getBoundingClientRect();
       const markRect = markBox.getBoundingClientRect();
@@ -251,41 +336,34 @@ export default function useTitlePixels({
 
       if (columns <= 0 || rows <= 0) return false;
 
-      /* The blocks, as runs along each row, one path per level. */
-      const paths = new Map();
+      const covered = cover(first, top, columns, rows);
+      let shown = covered;
+      let hidden = covered;
 
-      for (let row = 0; row < rows; row += 1) {
-        let run = -1;
-        let runLevel = 0;
+      if (opening !== null) {
+        shown = new Uint8Array(covered);
+        hidden = new Uint8Array(covered);
 
-        for (let column = 0; column <= columns; column += 1) {
-          const life =
-            column < columns
-              ? blockLife(lives[(row + top) * grid.columns + column + first], TITLE_PIXELS_SALT, column + first, row + top)
-              : 0;
-          const level = life > 0 ? stepped(life) : 0;
+        for (let row = 0; row < rows; row += 1) {
+          for (let column = 0; column < columns; column += 1) {
+            const { appear, resolve } = introTimes(column + first, row + top);
+            const index = row * columns + column;
 
-          if (run >= 0 && level !== runLevel) {
-            paths.set(runLevel, `${paths.get(runLevel) || ''}M${run} ${row}h${column - run}v1h${run - column}z`);
-            run = -1;
-          }
-
-          if (level > 0 && run < 0) {
-            run = column;
-            runLevel = level;
+            if (opening < resolve) {
+              hidden[index] = 1;
+              if (opening >= appear) shown[index] = 1;
+            }
           }
         }
       }
 
-      if (paths.size === 0) return false;
+      const blocksPath = runsOf(shown, columns, rows);
+      const holesPath = runsOf(hidden, columns, rows);
 
-      let blocks = '';
-      let holes = '';
+      if (!blocksPath && !holesPath) return false;
 
-      paths.forEach((d, level) => {
-        blocks += `<path fill='white' fill-opacity='${level}' d='${d}'/>`;
-        holes += `<path fill='black' fill-opacity='${level}' d='${d}'/>`;
-      });
+      const blocks = blocksPath ? `<path fill='white' d='${blocksPath}'/>` : '';
+      const holes = holesPath ? `<path fill='black' d='${holesPath}'/>` : '';
 
       const area = {
         left: grid.rect.left + first * TRAIL_BLOCK,
@@ -325,9 +403,10 @@ export default function useTitlePixels({
 
       place(pixelMarkRef.current, markRect, markBox);
       place(pixelTextRef.current, typedRect, typed);
-      setLetters(typed, typedRect, scale);
+      setLetters(typed);
 
       overlay.dataset.showing = '';
+      goLive(lockup);
 
       return true;
     };
@@ -338,8 +417,19 @@ export default function useTitlePixels({
       const found = parts();
       const canvas = staticRef.current;
       const alive = trail.prune(now);
+      let opening = null;
 
-      if (!found || !canvas || (!alive && !path && !(blob && blob.active(now)))) {
+      if (intro) {
+        opening = introElapsed(now);
+
+        /* Over: every block has turned real, and is left to the pointer. */
+        if (opening >= INTRO.resolveTo) {
+          intro = null;
+          opening = null;
+        }
+      }
+
+      if (!found || !canvas || (opening === null && !alive && !path && !(blob && blob.active(now)))) {
         if (showing) hideTitle();
         clearSky();
         return;
@@ -349,14 +439,15 @@ export default function useTitlePixels({
 
       /* Not until the pointer first moves, so that a page nobody touches sets
          nothing up on the GPU. */
-      if (!blobTried) {
+      if (!blobTried && path) {
         blobTried = true;
         blob = createBlobSim(canvas);
       }
 
       const rect = canvas.getBoundingClientRect();
+      const skyReady = Boolean(blob && blob.resize(rect.width, rect.height, SKY_PIXEL));
 
-      if (blob && blob.resize(rect.width, rect.height, SKY_PIXEL)) {
+      if (skyReady) {
         if (path) {
           blob.feed(
             {
@@ -382,9 +473,17 @@ export default function useTitlePixels({
         rows: Math.ceil(rect.height / TRAIL_BLOCK),
       };
       const lives = alive ? trail.coverage(grid.rect, grid.columns, grid.rows, now) : null;
+      /* Once the zoom is under way the title is left to it, whatever the blob
+         is still doing in the sky. */
+      const titleOpen = playheadRef.current <= TITLE_PIXELS_UNTIL;
 
-      if (lives && drawTitle(found, grid, lives)) showing = true;
-      else if (showing) hideTitle();
+      if (
+        titleOpen &&
+        (skyReady || lives || opening !== null) &&
+        drawTitle(found, grid, coverFrom(grid, lives, skyReady), opening)
+      ) {
+        showing = true;
+      } else if (showing) hideTitle();
     };
 
     /* The pointer has gone, or the title has: the next stroke starts afresh,
@@ -433,8 +532,12 @@ export default function useTitlePixels({
 
     const onLeave = () => lift();
 
-    window.addEventListener('mousemove', onMove, { passive: true });
-    document.addEventListener('mouseleave', onLeave);
+    if (pointing) {
+      window.addEventListener('mousemove', onMove, { passive: true });
+      document.addEventListener('mouseleave', onLeave);
+    }
+
+    if (intro) frame = requestAnimationFrame(tick);
 
     return () => {
       window.removeEventListener('mousemove', onMove);

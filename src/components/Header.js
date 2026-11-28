@@ -159,7 +159,18 @@ export default function Header() {
           <img src={logoInk} alt="" aria-hidden="true" className={styles.logoInk} />
         </NavLink>
         <div className={active ? `${styles.linksActive}` : `${styles.links}`} onClick={deActivate}>
-          <NavLink to="/about/" className={activeLink('/about')}>about</NavLink>
+          {/*
+            Held in its own box so the home page's "Learn more!" bubble can hang
+            below the link: the link clips its own overflow for the squiggle.
+          */}
+          <span className={styles.aboutItem}>
+            <NavLink to="/about/" className={activeLink('/about')}>about</NavLink>
+            {currentPath === '/' && (
+              <span className={styles.learnMore} aria-hidden="true">
+                Learn more!
+              </span>
+            )}
+          </span>
           <NavLink to="/apply/" className={activeLink('/apply')}>apply</NavLink>
           <div
             className={styles.menuItem}

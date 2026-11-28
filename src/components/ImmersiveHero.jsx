@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import styles from '../css/ImmersiveHero.module.css';
 import homeStyles from '../css/HomePage.module.css';
 import LogoMark, { DISC_CENTRE_X, DISC_CENTRE_Y, DISC_WIDTH } from './LogoMark';
+import PixelMark from './PixelMark';
+import IntroVeil from './IntroVeil';
+import { INTRO, endHomeIntro, homeIntroPlaying, introElapsed, startHomeIntro } from './homeIntro';
+import scramble from './scramble';
+import useTitleRepel, { paintLetters } from './useTitleRepel';
 import useScrollPlayhead from './useScrollPlayhead';
 import useScrollCue from './useScrollCue';
 import LogoArc, { arcMiddle, arcOutline, arcPath, STROKE_WIDTH } from './LogoArc';
@@ -21,26 +26,16 @@ import { communityMoments } from '../data/communityMoments';
 import StarField, { ABOUT_STARS_REACH, STAR_LAYERS, scatter } from './StarField';
 import { clients } from '../data/clientsData';
 import { whereWeWork, whereWeWorkRound, whereWeWorkRowScale } from '../data/whereWeWork';
-import { CURRENT_SEASON, CURRENT_YEAR } from '../data/site';
 import speechbubble from '../images/speechbubbles.png';
 import star from '../images/star.png';
 import triangle from '../images/triangle.png';
-import pixelMark from '../images/logo-pixel.svg';
 
-/* The phrases the wordmark types, holds, deletes and moves on from, forever. */
-const PHRASES = ['Open Project', `${CURRENT_SEASON} Semester ${CURRENT_YEAR}`, 'Experience For All.'];
-const TYPE_MS = 95;
-const DELETE_MS = 45;
-const HOLD_MS = 1900;
-const BETWEEN_MS = 350;
+/* The wordmark beside the logo, a word at a time: each letter is its own
+   element so it can lean away from the pointer - see useTitleRepel. */
+const TITLE_WORDS = ['Open', 'Project'];
+const TITLE_LETTERS = [...TITLE_WORDS.join('')];
 
-/*
- * How quickly the lockup slides to keep the phrase centred, as the time
- * constant of an exponential approach: it closes about two thirds of the
- * remaining distance every CENTRE_TAU ms. A little longer than a keystroke, so
- * the mark glides alongside the letters instead of stepping once per letter.
- */
-const CENTRE_TAU = 110;
+const CTA_LABEL = 'Get Involved';
 
 /*
  * How long the scroll cue takes to carry the page the one screen to playhead
@@ -626,6 +621,7 @@ const VAR_TARGETS = {
   '--disc-shadow-opacity': ['lockup'],
   '--fly': ['lockup'],
   '--part-opacity': ['lockup'],
+  '--part-drift': ['lockup'],
   '--word-opacity': ['lockup'],
   '--bubble-gate': ['bubble'],
   '--rise': ['bubble', 'discCopy', 'starField', 'swirl'],
@@ -1028,8 +1024,8 @@ function StillScenes() {
     const aboutWipeRef = useRef(null);
     const lockupRef = useRef(null);
     const markBoxRef = useRef(null);
-    /* The title's pixel face, and the real one's typed phrase it is laid
-       over - see useTitlePixels. */
+    /* The title's pixel face, and the real one's name it is laid over - see
+       useTitlePixels. */
     const typedRef = useRef(null);
     const pixelLayerRef = useRef(null);
     const pixelMarkRef = useRef(null);
@@ -1097,20 +1093,7 @@ function StillScenes() {
     const projectsCopyRef = useRef(null);
     const readoutValueRef = useRef(null);
     const readoutSceneRef = useRef(null);
-    /* Two hidden copies of the word: the club's name, which is the box the lockup
-       is laid out around, and the phrase as typed so far. The difference between
-       their widths is what the lockup has to move by to stay centred. */
-    const sizerRef = useRef(null);
-    const liveSizerRef = useRef(null);
-
-    /*
-     * The scroll position the last frame reported, and the sideways offset that
-     * keeps the typed phrase centred on the stage.
-     *
-     * Both are read by render(), which the scroll and the centring loop call
-     * alike: either can change while the other is still, and whichever ran last
-     * leaves the lockup agreeing with both.
-     */
+    /* The scroll position the last frame reported, which render() reads. */
     const playheadRef = useRef(0);
     /*
      * Where the wipe sequence is, in ms, and where it is heading - see
@@ -1120,7 +1103,6 @@ function StillScenes() {
     const wipeClockRef = useRef({ at: 0, goal: 0, frame: 0, last: null, tick: null, seen: null });
     /* What render last wrote to the stage's variables - see setStageVar. */
     const stageVarsRef = useRef({ stage: null, values: {}, targets: {} });
-    const centreRef = useRef({ value: 0, target: 0, frame: null, last: 0, first: true });
 
     /*
      * Each overlay crosses into view at the point in the timeline where it
@@ -1157,67 +1139,7 @@ function StillScenes() {
       return () => window.clearTimeout(timer);
     }, [revealed.spill]);
 
-    const [phraseIndex, setPhraseIndex] = useState(0);
-    const [charCount, setCharCount] = useState(0);
-    const [deleting, setDeleting] = useState(false);
-    /*
-     * Set the moment the page is scrolled at all, cleared when it is back at the
-     * top. While it is set the lockup stops following the phrase's width: the
-     * mark holds still and the letters run off to the right from it, which is
-     * what leaves the zoom turning about a disc that is not moving.
-     *
-     * Kept as state as well as a ref because the ref is what the scroll frame
-     * tests and the state is what re-aims the offset when it flips.
-     */
-    const [anchored, setAnchored] = useState(false);
-    const anchoredRef = useRef(false);
-
-    const phrase = PHRASES[phraseIndex];
-
-    /*
-     * The type / hold / delete / move-on cycle, one step per timeout, each step
-     * scheduled by the render that showed the last one. Chained timeouts rather
-     * than an interval because every step has its own duration, and because the
-     * cleanup is then a single clearTimeout with nothing left running.
-     */
-    useEffect(() => {
-      if (prefersReducedMotion) {
-        // One phrase, typed out and left alone.
-        setCharCount(PHRASES[0].length);
-        return undefined;
-      }
-
-      const typing = !deleting && charCount < phrase.length;
-      const finished = !deleting && charCount === phrase.length;
-      const erasing = deleting && charCount > 0;
-
-      let delay = BETWEEN_MS;
-      if (typing) delay = TYPE_MS;
-      else if (finished) delay = HOLD_MS;
-      else if (erasing) delay = DELETE_MS;
-
-      const timer = window.setTimeout(() => {
-        if (typing) {
-          setCharCount((count) => count + 1);
-        } else if (finished) {
-          setDeleting(true);
-        } else if (erasing) {
-          setCharCount((count) => count - 1);
-        } else {
-          setDeleting(false);
-          setPhraseIndex((index) => (index + 1) % PHRASES.length);
-        }
-      }, delay);
-
-      return () => window.clearTimeout(timer);
-    }, [prefersReducedMotion, phrase, charCount, deleting]);
-
-    /*
-     * Writes the whole stage from the two inputs it keeps in refs: the playhead
-     * and the centring offset. Called from the scroll, and from the centring loop
-     * while the page is still - the phrase can grow a letter without the page
-     * having moved, and the lockup's transform carries both.
-     */
+    /* Writes the whole stage from the playhead. Called from the scroll. */
     const render = useCallback(() => {
       const playhead = playheadRef.current;
       const stage = stageRef.current;
@@ -1330,18 +1252,6 @@ function StillScenes() {
        */
       setStageVar('--disc-shadow-opacity', smoothstep(clamp01(t / 0.85)).toFixed(3));
 
-      /*
-       * The first touch of scroll anchors the lockup. Hysteresis, so a scroll
-       * resting on the threshold - or the rubber band at the top of the page -
-       * cannot flip it back and forth and set the mark swinging every frame.
-       */
-      const shouldAnchor = playhead > (anchoredRef.current ? 0.002 : 0.012);
-
-      if (shouldAnchor !== anchoredRef.current) {
-        anchoredRef.current = shouldAnchor;
-        setAnchored(shouldAnchor);
-      }
-
       const flags = revealedRef.current;
       const next = {
         disc: crossed(flags.disc, playhead, DISC_REVEAL_AT),
@@ -1377,22 +1287,11 @@ function StillScenes() {
       }
       setStageVar('--zoom-origin-x', `${pivotX.toFixed(2)}px`);
       setStageVar('--zoom-origin-y', `${pivotY.toFixed(2)}px`);
-      /*
-       * Horizontally the lockup is between two places: where it is now, pushed
-       * sideways so the phrase on screen reads centred, and where scene one wants
-       * the disc, a quarter of the way across. They are blended with the same
-       * eased value the zoom uses, so the lockup leaves from the position it is
-       * actually in rather than cutting to the one the layout alone would give it.
-       *
-       * Two things take the offset to nil over the opening of the scene - this
-       * blend, and the name being typed back - and either would do it on its own,
-       * which is what makes the handover impossible to catch out.
-       */
+      /* Horizontally, from the middle of the stage to where scene one wants the
+         disc, a quarter of the way across, on the same eased value the zoom
+         uses. */
       const settleX = stageWidth * DISC_REST_X - discX;
-      setStageVar(
-        '--zoom-dx',
-        `${(centreRef.current.value * (1 - eased) + settleX * eased).toFixed(2)}px`,
-      );
+      setStageVar('--zoom-dx', `${(settleX * eased).toFixed(2)}px`);
 
       // The bar and the arc are gone by four fifths of the way in, so the scene
       // settles on one shape rather than three.
@@ -1401,6 +1300,10 @@ function StillScenes() {
       // They travel under their own steam and only fade at the very end, as
       // insurance against a shape still being on screen when the scene ends.
       setStageVar('--part-opacity', (1 - clamp01((fly - 0.85) / 0.15)).toFixed(4));
+      /* The three shapes' own drift - see .markDisc - dies away over the
+         first sliver of scroll, so the disc the zoom turns about is still by
+         the time the zoom is visible, and comes back at the top. */
+      setStageVar('--part-drift', (1 - smoothstep(clamp01(t / 0.12))).toFixed(3));
 
       // The word and the scroll cue step aside early, while the zoom is still
       // gentle enough that nothing is visibly stretched on the way out.
@@ -1973,145 +1876,66 @@ function StillScenes() {
       [render],
     );
 
-    /*
-     * Eases the centring offset towards whatever the latest measurement asked
-     * for, a frame at a time, and stops the loop the moment it arrives. Time
-     * based rather than a fixed share per frame, so the slide takes the same
-     * length of time on a 120Hz screen as on a 60Hz one.
-     */
-    const settleCentre = useCallback(() => {
-      const centre = centreRef.current;
-      const now = performance.now();
-      // A tab coming back from the background hands over an enormous gap; capped,
-      // so that frame is a step rather than a jump to the target.
-      const elapsed = Math.min(64, now - centre.last);
-
-      centre.last = now;
-      centre.value += (centre.target - centre.value) * (1 - Math.exp(-elapsed / CENTRE_TAU));
-
-      // Under a third of a pixel is not a move anyone can see; snapping is what
-      // lets the loop end instead of chasing the last fraction forever.
-      if (Math.abs(centre.target - centre.value) < 0.3) {
-        centre.value = centre.target;
-      }
-
-      render();
-      centre.frame = centre.value === centre.target ? null : window.requestAnimationFrame(settleCentre);
+    /* The stage is measured from layout, and the title face is likely to land
+       after first paint without a scroll to rewrite it. Resizes are already
+       covered by useScrollPlayhead. */
+    useEffect(() => {
+      document.fonts?.ready.then(render);
     }, [render]);
 
+    /* Each letter carries its own share of the name's gradient, which has to be
+       laid out again whenever the letters are - see paintLetters. */
+    useLayoutEffect(() => {
+      const paint = () => paintLetters(typedRef.current);
+
+      paint();
+      document.fonts?.ready.then(paint);
+      window.addEventListener('resize', paint);
+
+      return () => window.removeEventListener('resize', paint);
+    }, []);
+
+    useTitleRepel({ playheadRef, lockupRef, markBoxRef, typedRef, pixelTextRef });
+
     /*
-     * Where the lockup should sit. Two answers, and which one applies is the
-     * whole of the handover into scene one.
-     *
-     * At the top of the page: half the difference between the phrase on screen
-     * and the club's name, the other way, which puts the group - mark, gap and
-     * letters - on the middle of the stage however long the phrase is. Clamped,
-     * so a long phrase stops pushing once the mark reaches the stage's left
-     * edge: past that the phrase is wider than the screen anyway, and a centred
-     * group would only mean a mark half off it.
-     *
-     * Once the page has been scrolled: whatever offset the lockup already has,
-     * held. The typing carries on through the zoom and the mark ignores it - the
-     * letters run off to the right from a mark that is not moving, which is the
-     * word going left aligned, and the disc the zoom turns about holds still.
-     *
-     * Held rather than taken back to nil, because the scene is already taking it
-     * to nil: --zoom-dx fades the offset out against the zoom's own easing, so by
-     * the time the disc is in its resting place nothing of it is left. Nothing
-     * moves at the moment of the switch, which is what makes it impossible to
-     * see - there is only the zoom, which has started anyway.
-     *
-     * `snap` takes the offset there outright instead of sliding to it. Sliding is
-     * for the letters arriving, and only for them: the first measurement, a
-     * resize and the title face landing are all moments where there is no
-     * movement to follow, and a lockup gliding into place on load would read as a
-     * stray animation. The listeners below pass their event object, which is
-     * truthy, and so snap by the same rule.
+     * The opening's share in here: the call to action scrambling in on the
+     * opening's clock, and the opening's class coming off once everything is
+     * in - see homeIntro.js. The veil and the title see to themselves.
      */
-    const measureCentre = useCallback((snap) => {
-      const centre = centreRef.current;
+    const ctaLiveRef = useRef(null);
 
-      if (anchoredRef.current) {
-        // Stops the glide wherever it has got to, and nothing measures the words
-        // again until the page is back at the top. Before the measuring, so a
-        // keystroke during the zoom costs no layout either.
-        centre.target = centre.value;
+    useEffect(() => {
+      if (!homeIntroPlaying()) return undefined;
 
-        return;
-      }
+      startHomeIntro();
 
-      const sizer = sizerRef.current;
-      const liveSizer = liveSizerRef.current;
-      const stage = stageRef.current;
-      const lockup = lockupRef.current;
+      const live = ctaLiveRef.current;
+      let frame = 0;
 
-      if (!sizer || !liveSizer || !stage || !lockup) {
-        return;
-      }
+      const step = (now) => {
+        const progress = clamp01((introElapsed(now) - INTRO.ctaFrom) / INTRO.ctaFor);
 
-      const shift = -(liveSizer.offsetWidth - sizer.offsetWidth) / 2;
-      const target = Math.max(shift, -offsetWithin(lockup, stage).x);
-
-      if (snap || centre.first) {
-        centre.first = false;
-        centre.target = target;
-        centre.value = target;
-
-        if (centre.frame !== null) {
-          window.cancelAnimationFrame(centre.frame);
-          centre.frame = null;
+        if (live) {
+          live.textContent = scramble('', CTA_LABEL, progress);
+          live.dataset.live = '';
         }
 
-        render();
+        frame = progress < 1 ? requestAnimationFrame(step) : 0;
+      };
 
-        return;
-      }
+      frame = requestAnimationFrame(step);
 
-      if (Math.abs(target - centre.target) < 0.01) {
-        return;
-      }
-
-      centre.target = target;
-
-      if (centre.frame === null) {
-        centre.last = performance.now();
-        centre.frame = window.requestAnimationFrame(settleCentre);
-      }
-    }, [render, settleCentre]);
-
-    // After the render that showed the new letter, so the hidden copy being
-    // measured is the one on screen.
-    useLayoutEffect(measureCentre, [measureCentre, phrase, charCount]);
-
-    /*
-     * Scrolling started, or the page came back to the top. Either way the answer
-     * above has changed without a letter having been typed: the first freezes the
-     * offset where it stands, the second sets it gliding back to centred on
-     * whatever the phrase has become in the meantime.
-     */
-    useEffect(() => {
-      measureCentre();
-    }, [anchored, measureCentre]);
-
-    useEffect(() => {
-      // The one object the ref ever holds, so the cleanup cancelling a frame
-      // through it is cancelling this loop's frame whenever it runs.
-      const centre = centreRef.current;
-
-      // The title face is likely to land after first paint, and every width here
-      // changes with it.
-      document.fonts?.ready.then(measureCentre);
-      window.addEventListener('resize', measureCentre);
+      const done = window.setTimeout(endHomeIntro, Math.max(0, INTRO.end - introElapsed()));
 
       return () => {
-        window.removeEventListener('resize', measureCentre);
-
-        if (centre.frame !== null) {
-          window.cancelAnimationFrame(centre.frame);
-          centre.frame = null;
-        }
+        if (frame) cancelAnimationFrame(frame);
+        window.clearTimeout(done);
+        if (live) live.textContent = CTA_LABEL;
+        // Leaving the page mid-opening ends it: the header must not be left
+        // waiting on a hero that has gone.
+        endHomeIntro();
       };
-    }, [measureCentre]);
+    }, []);
 
     /* Before the first paint, so the second copy of the rows is not drawn while
        the arc is still scaling in. The scroll loop shows it once a wipe starts. */
@@ -2123,7 +1947,6 @@ function StillScenes() {
 
     useScrollPlayhead(sectionRef, applyPlayhead, !prefersReducedMotion);
 
-    // Solid under a typist's hands, blinking whenever they have stopped.
     /*
      * The header is a sibling of this whole section, so the only way to tell it
      * the page has turned light is a class on the root. Taken off again on the
@@ -2139,8 +1962,6 @@ function StillScenes() {
     /* And the washes, or the next page's header starts wherever this one's
        scroll left it. */
     useEffect(() => clearHeaderTone, []);
-
-    const caretResting = charCount === 0 || charCount === phrase.length;
 
     /*
      * The cue takes you to playhead 1.00 - the end of the zoom, with the disc at
@@ -2240,6 +2061,10 @@ function StillScenes() {
         style={{ height: prefersReducedMotion ? '100vh' : `${(TIMELINE_END + 1) * 100}vh` }}
       >
         <div ref={stageRef} className={styles.stage}>
+          {/* Black over the backdrop for the opening, sparkling away - see
+              IntroVeil. First, so everything else on the stage is over it. */}
+          <IntroVeil />
+
           {/*
             The furthest thing back: the swirl the rest of the site uses, drifting
             up behind the bubbles over the whole of their scene. First in the
@@ -2553,44 +2378,22 @@ function StillScenes() {
                 </span>
               </span>
 
-              {/* The club's name, read once. The phrases cycling beside it are
-                  decoration and are hidden from the accessibility tree. */}
-              <span className={styles.srOnly}>Open Project</span>
-
-              <span className={styles.wordmark} aria-hidden="true">
-                {/*
-                  The box is the club's name and nothing else, so the layout never
-                  moves as the words change and the pivot the zoom turns about stays
-                  put. Centring the phrase is left to a transform on the lockup,
-                  measured off the hidden copy below - the one thing that must not
-                  depend on the phrase is the geometry scene one is measured from.
-
-                  Both boxes come from rendered text rather than a character count,
-                  which a proportional face would make a lie.
-                */}
-                <span ref={sizerRef} className={styles.wordmarkSizer}>
-                  {PHRASES[0]}
-                  <span className={styles.caret} />
-                </span>
-
-                {/*
-                  The same letters again, out of flow and hidden, purely to be
-                  measured: the lockup is moved sideways by half of however much
-                  wider this is than the box above, which is what keeps the phrase
-                  centred on the stage while the box - and so the zoom's pivot -
-                  stays where the club's name put it.
-                */}
-                <span ref={liveSizerRef} className={styles.wordmarkLive} aria-hidden="true">
-                  {phrase.slice(0, charCount)}
-                  <span className={styles.caret} />
-                </span>
-
+              <span className={styles.wordmark}>
                 <span ref={typedRef} className={styles.wordmarkTyped}>
-                  {phrase.slice(0, charCount)}
-                  <span className={`${styles.caret} ${caretResting ? styles.caretResting : ''}`} />
-                  {/* The rest of the phrase, there but unpainted, so the box -
-                      and the gradient across it - is the finished phrase's. */}
-                  <span className={styles.wordmarkRest}>{phrase.slice(charCount)}</span>
+                  {/* Words kept whole, so the only place the name can break on
+                      a phone is the space between them. */}
+                  {TITLE_WORDS.map((word, wordIndex) => (
+                    <Fragment key={word}>
+                      {wordIndex > 0 && ' '}
+                      <span className={styles.titleWord}>
+                        {[...word].map((letter, index) => (
+                          <span key={index} className={styles.titleLetter} data-letter="">
+                            {letter}
+                          </span>
+                        ))}
+                      </span>
+                    </Fragment>
+                  ))}
                 </span>
               </span>
 
@@ -2601,23 +2404,23 @@ function StillScenes() {
               {!isLite && (
               <span ref={pixelLayerRef} className={styles.lockupPixel} aria-hidden="true">
                 <span ref={pixelMarkRef} className={styles.markPixelBox}>
-                  <img
-                    src={pixelMark}
-                    alt=""
+                  {/* Shape by shape, with the real mark's classes, so the copy
+                      drifts and leans exactly as the real one does. */}
+                  <PixelMark
                     className={`${styles.mark} ${styles.markPixel} ${revealed.markFloat ? styles.markFloating : ''}`}
+                    discClassName={styles.markDisc}
+                    barClassName={styles.markBar}
+                    arcClassName={styles.markArc}
                   />
                 </span>
                 {/* A letter to a span, each set over its Montserrat twin by
                     useTitlePixels, since the two faces' widths differ. */}
                 <span ref={pixelTextRef} className={styles.wordmarkPixel}>
-                  {[...phrase.slice(0, charCount)].map((letter, index) => (
+                  {TITLE_LETTERS.map((letter, index) => (
                     <span key={index} className={styles.pixelGlyph}>
                       {letter}
                     </span>
                   ))}
-                  <span
-                    className={`${styles.caret} ${styles.pixelCaret} ${caretResting ? styles.caretResting : ''}`}
-                  />
                 </span>
               </span>
               )}
@@ -2631,8 +2434,16 @@ function StillScenes() {
               to="/apply"
               className={`${styles.cta} ${revealed.ctaHidden ? styles.ctaGone : ''}`}
             >
-              <button className={`${homeStyles.getInvolvedButton} ${styles.ctaButton}`}>
-                Get Involved
+              <button className={`${homeStyles.getInvolvedButton} ${styles.ctaButton}`} aria-label={CTA_LABEL}>
+                {/* A copy under the live label holds the button's width while
+                    the opening scrambles the label in - see the effect that
+                    does it. The same markup either way, for the pre-render. */}
+                <span className={styles.ctaLabel} aria-hidden="true">
+                  <span className={styles.ctaLabelSizer}>{CTA_LABEL}</span>
+                  <span ref={ctaLiveRef} className={styles.ctaLabelLive}>
+                    {CTA_LABEL}
+                  </span>
+                </span>
                 <span className={styles.ctaArrow} aria-hidden="true">→</span>
               </button>
             </Link>
@@ -2641,7 +2452,7 @@ function StillScenes() {
           <button
             ref={cueRef}
             type="button"
-            className={homeStyles.scrollCue}
+            className={`${homeStyles.scrollCue} ${styles.introLate}`}
             aria-label="Scroll down"
             // The shared rule fades the cue over 0.3s, which would lag a value
             // the playhead rewrites every frame.
@@ -2662,7 +2473,7 @@ function StillScenes() {
             the timeline is being built. Delete this block and its styles when the
             sequence is finished.
           */}
-          <div className={styles.readout} aria-hidden="true">
+          <div className={`${styles.readout} ${styles.introLate}`} aria-hidden="true">
             <span ref={readoutValueRef} className={styles.readoutValue}>0.000</span>
             <span ref={readoutSceneRef} className={styles.readoutScene}>
               {`scene 1/${SCENES.length} · ${SCENES[0].name}`}

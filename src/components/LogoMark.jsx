@@ -67,32 +67,43 @@ export default function LogoMark({ className, discClassName, shadowClassName, ba
         </linearGradient>
       </defs>
 
-      {/* Drawn before the disc, so it sits under it and shows only where it
-          peeks out below. */}
-      <circle
-        className={shadowClassName}
-        cx="324.473"
-        cy="356"
-        r="324.386"
-        fill={`url(#${discShadow})`}
-      />
-      <path
-        className={discClassName}
-        d="M324.473 648.772C503.674 648.772 648.946 503.54 648.946 324.386C648.946 145.233 503.674 0 324.473 0C145.271 0 0 145.233 0 324.386C0 503.54 145.271 648.772 324.473 648.772Z"
-        fill={`url(#${discFill})`}
-      />
-      <path
-        className={barClassName}
-        d="M373.328 502.556H275.583C249.673 502.556 228.668 523.56 228.668 549.471V976.063C228.668 1001.97 249.673 1022.98 275.583 1022.98H373.328C399.238 1022.98 420.243 1001.97 420.243 976.063V549.471C420.243 523.56 399.238 502.556 373.328 502.556Z"
-        fill={`url(#${barFill})`}
-      />
-      <path
-        className={arcClassName}
-        d="M474.945 358.328C595.536 309.357 727.768 361.297 776.818 481.847C825.867 602.397 773.16 745.908 652.568 794.881"
-        stroke={`url(#${arcFill})`}
-        strokeWidth="125.107"
-        strokeLinecap="round"
-      />
+      {/*
+        Each shape in a bare data-part group, so a caller can nudge a shape as a
+        whole - see useTitleRepel - without touching the transforms and
+        animations its own class puts on it. The shadow is in the disc's.
+      */}
+      <g data-part="disc">
+        {/* Drawn before the disc, so it sits under it and shows only where it
+            peeks out below. */}
+        <circle
+          className={shadowClassName}
+          cx="324.473"
+          cy="356"
+          r="324.386"
+          fill={`url(#${discShadow})`}
+        />
+        <path
+          className={discClassName}
+          d="M324.473 648.772C503.674 648.772 648.946 503.54 648.946 324.386C648.946 145.233 503.674 0 324.473 0C145.271 0 0 145.233 0 324.386C0 503.54 145.271 648.772 324.473 648.772Z"
+          fill={`url(#${discFill})`}
+        />
+      </g>
+      <g data-part="bar">
+        <path
+          className={barClassName}
+          d="M373.328 502.556H275.583C249.673 502.556 228.668 523.56 228.668 549.471V976.063C228.668 1001.97 249.673 1022.98 275.583 1022.98H373.328C399.238 1022.98 420.243 1001.97 420.243 976.063V549.471C420.243 523.56 399.238 502.556 373.328 502.556Z"
+          fill={`url(#${barFill})`}
+        />
+      </g>
+      <g data-part="arc">
+        <path
+          className={arcClassName}
+          d="M474.945 358.328C595.536 309.357 727.768 361.297 776.818 481.847C825.867 602.397 773.16 745.908 652.568 794.881"
+          stroke={`url(#${arcFill})`}
+          strokeWidth="125.107"
+          strokeLinecap="round"
+        />
+      </g>
     </svg>
   );
 }
