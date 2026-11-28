@@ -29,3 +29,7 @@ yarn-error.log*
 # the masters stay local rather than in the history.
 src/images/community/videos/*.MOV
 src/images/community/videos/*.mov
+
+# The home reel's camera originals - see src/data/heroReel.js. Same as above:
+# the .mp4s and posters beside masters/ are what ship.
+src/images/hero-reel/masters/

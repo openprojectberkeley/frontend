@@ -17,6 +17,7 @@ import screenHeight from './screenHeight';
 import { isLite } from './liteMode';
 import ArcTicker from './ArcTicker';
 import MomentStrip from './MomentStrip';
+import IdleReel from './IdleReel';
 import useSkyBlob from './useSkyBlob';
 import { applicationDeadline } from '../data/recruitmentTimeline';
 import SlotTitle from './SlotTitle';
@@ -2096,6 +2097,14 @@ function StillScenes() {
                 </span>
               ))}
             </div>
+          )}
+
+          {/* The community reel that takes over the backdrop when the top of
+              the page has sat untouched for a while - see IdleReel. Over the
+              swirl and stars, under the blob and the title, by document order
+              at z-index 0. */}
+          {!prefersReducedMotion && !isLite && (
+            <IdleReel playheadRef={playheadRef} topUntil={CTA_HIDE_AT} />
           )}
 
           {/* The pointer's blob over the backdrop in scene one - see
