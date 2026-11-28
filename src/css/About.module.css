@@ -28,10 +28,13 @@
     position: relative;
     z-index: 1;
     width: 100%;
-    aspect-ratio: 2.4 / 1;
+    /* Wider than the photo: its top - the ceiling - is cut off (see
+       .aboutBannerLayer). */
+    aspect-ratio: 3 / 1;
     min-height: 220px;
     max-height: 70vh;
     overflow: hidden;
+    container-type: size;
     background: #0B0E1A;
     clip-path: polygon(
         0 0,
@@ -65,13 +68,61 @@
 }
 
 /* The group, which is in the lower middle of the photo. */
-.aboutBannerImage {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 72%;
+/*
+ * One of the cover's layers, or the flat photo. Every layer is the size that
+ * covers the banner - the photo is 2000 by 833 - and scaled up a little so
+ * the background never pulls its edge into view. The banner is shorter than
+ * the photo, so it is set as object-position would 70% of the way down it:
+ * mostly the ceiling is lost, the seats in front kept.
+ *
+ * --parallax-x / --parallax-y come from the banner (see parallaxLayers), -1
+ * to 1 across it; --depth runs from the background's share up to 1 for the
+ * front layer, which travels --parallax-reach from centre. As the page
+ * scrolls, each layer sinks by --parallax-scroll (0 at the top of the page,
+ * see useParallax) times (1 - --depth) times --parallax-reach-scroll: the
+ * hall most, the seats in front not at all. Cut to the banner's shape, curve and all, by its
+ * clip-path.
+ */
+.aboutBannerLayer {
+    --parallax-reach-x: 28px;
+    --parallax-reach-y: 14px;
+    --parallax-reach-scroll: 40cqh;
+    --focus-y: 70%;
+    position: absolute;
+    top: var(--focus-y);
+    left: 50%;
+    width: max(100cqw, calc(100cqh * 2000 / 833));
+    height: auto;
+    max-width: none;
+    transform-origin: 50% var(--focus-y);
+    transform:
+        translate(-50%, calc(-1 * var(--focus-y)))
+        translate3d(
+            calc(var(--parallax-x, 0) * var(--depth, 0) * -1 * var(--parallax-reach-x)),
+            calc(
+                var(--parallax-y, 0) * var(--depth, 0) * -1 * var(--parallax-reach-y)
+                + var(--parallax-scroll, 0) * (1 - var(--depth, 0)) * var(--parallax-reach-scroll)
+            ),
+            0
+        )
+        scale(1.06)
+        translateY(calc(100% - var(--focus-y)))
+        scale(var(--scroll-room, 1))
+        translateY(calc(var(--focus-y) - 100%));
+    will-change: transform;
     user-select: none;
+    pointer-events: none;
+}
+
+/*
+ * The hall, the only layer that reaches the photo's top edge, drawn taller,
+ * grown up from its bottom edge, by enough for it to sink as far as it does
+ * on the way out of the window and keep that edge above the banner. Only
+ * while the scroll is followed (--parallax-live): the flat photo holds still
+ * and keeps its framing.
+ */
+.aboutBannerLayer:first-child {
+    --scroll-room: calc(1 + var(--parallax-live, 0) * 0.14);
 }
 
 .aboutScene {

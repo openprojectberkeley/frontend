@@ -3,7 +3,53 @@ import { useReducedMotion } from 'framer-motion';
 import styles from "../css/About.module.css";
 import AboutScene from './AboutScene';
 import StarField, { useStarParallax } from './StarField';
-import bannerImage from '../images/about/banner_midsems_fa26.jpg';
+import { layerDepth, useFlatPhoto, useParallax } from './parallaxLayers';
+import bannerFlat from '../images/about/fall2026/banner.jpg';
+import bannerRoom from '../images/about/fall2026/banner_fa26/layer1.webp';
+import bannerPeople from '../images/about/fall2026/banner_fa26/layer2.webp';
+import bannerSeats from '../images/about/fall2026/banner_fa26/layer3.webp';
+
+/*
+ * The cover's photo as parallax layers, back to front - the empty lecture
+ * hall, the club, the rows of seats in front of them - and banner.jpg beside
+ * them, the flat photo they were cut from, framed the same, for lite mode and
+ * reduced motion (see parallaxLayers).
+ */
+const BANNER_LAYERS = [bannerRoom, bannerPeople, bannerSeats];
+const BANNER_ALT = 'Open Project members together in a lecture hall at Fall 2026 midsems';
+
+/*
+ * The cover: the club at Fall 2026 midsems, its bottom edge curving up, its
+ * layers drifting apart under the mouse as the Board page's carousel does.
+ */
+function AboutBanner() {
+  const bannerRef = useRef(null);
+  const flat = useFlatPhoto();
+  const parallax = useParallax(bannerRef, flat);
+  const sources = flat ? [bannerFlat] : BANNER_LAYERS;
+
+  return (
+    <div
+      ref={bannerRef}
+      className={styles.aboutBanner}
+      role="img"
+      aria-label={BANNER_ALT}
+      onPointerMove={parallax.onPointerMove}
+      onPointerLeave={parallax.onPointerLeave}
+    >
+      {sources.map((src, depth) => (
+        <img
+          key={src}
+          src={src}
+          alt=""
+          className={styles.aboutBannerLayer}
+          style={{ '--depth': layerDepth(depth, sources.length) }}
+          draggable={false}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function About() {
   const nextSectionRef = useRef(null);
@@ -38,15 +84,7 @@ export default function About() {
 
   return (
     <>
-      {/* The cover: the club at Fall 2026 midsems, with a curved bottom edge. */}
-      <div className={styles.aboutBanner}>
-        <img
-          src={bannerImage}
-          alt="Open Project members together in a lecture hall at Fall 2026 midsems"
-          className={styles.aboutBannerImage}
-          draggable={false}
-        />
-      </div>
+      <AboutBanner />
 
       {/* The opening the home page's hero used to end on: the heading, the
           mission and the four values, under the same stars. */}

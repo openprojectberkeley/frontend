@@ -3,15 +3,19 @@ import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion
 import styles from "../css/TeamCarousel.module.css";
 import { useScrambleSwap } from './ScrambleText';
 import { carouselSemesters } from '../data/teamCarousel';
+import { layerDepth, useFlatPhoto, useParallax } from './parallaxLayers';
 
 /*
  * Each semester's photo comes as a stack of parallax layers - layer1 the
  * background, each higher layer a cut-out that sits in front of the one
  * before - in images/about/<semester>/carousel_<code>/. The pages load the
- * WebP copies; the PNGs beside them are the sources. The semesters, and how
- * each one's photo sits, are in data/teamCarousel.js.
+ * WebP copies; the PNGs beside them are the sources. Beside the folder is
+ * carousel.jpg, the flat photo they were cut from, at the same size - what
+ * lite mode and reduced motion get (see parallaxLayers). The semesters, and
+ * how each one's photo sits, are in data/teamCarousel.js.
  */
 const layerFiles = require.context('../images/about', true, /carousel_\w+\/layer\d+\.webp$/);
+const flatFiles = require.context('../images/about', true, /^\.\/\w+\/carousel\.jpg$/);
 const layersFor = (semester) => layerFiles
   .keys()
   .filter((key) => key.startsWith(`./${semester}/`))
@@ -19,10 +23,16 @@ const layersFor = (semester) => layerFiles
   .map((key) => layerFiles(key));
 
 // "Spring 2026" -> images/about/spring2026/.
-const semesters = carouselSemesters.map((semester) => ({
-  ...semester,
-  layers: layersFor(semester.label.toLowerCase().replace(/\s+/g, '')),
-}));
+const semesters = carouselSemesters.map((semester) => {
+  const folder = semester.label.toLowerCase().replace(/\s+/g, '');
+  const flat = flatFiles.keys().find((key) => key === `./${folder}/carousel.jpg`);
+
+  return {
+    ...semester,
+    layers: layersFor(folder),
+    flat: flat ? flatFiles(flat) : null,
+  };
+});
 
 // How far a drag has to travel, as a share of the frame's width, to turn the
 // page - or how fast it has to be flicked, in px/ms, if it is shorter.
@@ -47,12 +57,6 @@ const SNAP_SPRING = { type: 'spring', bounce: 0, visualDuration: 0.45 };
 // and would otherwise run through every semester.
 const WHEEL_DISTANCE = 0.12;
 const WHEEL_IDLE_MS = 180;
-
-// How far the back layer moves, as a share of the front one's travel (set in
-// .carouselLayer); the layers between spread evenly. PARALLAX_EASE is how much
-// of the way to the cursor the layers close each frame.
-const PARALLAX_BACK = 0.15;
-const PARALLAX_EASE = 0.08;
 
 // How many of a photo's layers, from the back, are its background - set per
 // semester as `back` in data/teamCarousel.js - kept to at least one and to no
@@ -88,63 +92,6 @@ function ScrambleCaption({ text, reducedMotion, quiet = false }) {
       <span ref={liveRef} aria-hidden="true" />
     </span>
   );
-}
-
-/*
- * Follows the mouse over the frame and eases the layers toward it, writing
- * the offset to the frame as --parallax-x / --parallax-y (-1 to 1) so the
- * slides move without re-rendering. Leaving the frame eases them home. Touch
- * and reduced motion get the still photo.
- */
-function useParallax(frameRef, disabled) {
-  const target = useRef({ x: 0, y: 0 });
-  const current = useRef({ x: 0, y: 0 });
-  const frame = useRef(null);
-
-  useEffect(() => () => {
-    if (frame.current !== null) window.cancelAnimationFrame(frame.current);
-  }, []);
-
-  const tick = () => {
-    const el = frameRef.current;
-    const c = current.current;
-    const t = target.current;
-
-    c.x += (t.x - c.x) * PARALLAX_EASE;
-    c.y += (t.y - c.y) * PARALLAX_EASE;
-
-    const settled = Math.abs(t.x - c.x) < 0.001 && Math.abs(t.y - c.y) < 0.001;
-    if (settled) {
-      c.x = t.x;
-      c.y = t.y;
-    }
-
-    if (el) {
-      el.style.setProperty('--parallax-x', c.x.toFixed(4));
-      el.style.setProperty('--parallax-y', c.y.toFixed(4));
-    }
-
-    frame.current = settled ? null : window.requestAnimationFrame(tick);
-  };
-
-  const aim = (x, y) => {
-    target.current = { x, y };
-    if (frame.current === null) frame.current = window.requestAnimationFrame(tick);
-  };
-
-  const onPointerMove = (event) => {
-    if (disabled || event.pointerType !== 'mouse') return;
-    const rect = frameRef.current.getBoundingClientRect();
-    const clamp = (value) => Math.max(-1, Math.min(1, value));
-    aim(
-      clamp(((event.clientX - rect.left) / rect.width) * 2 - 1),
-      clamp(((event.clientY - rect.top) / rect.height) * 2 - 1),
-    );
-  };
-
-  const onPointerLeave = () => aim(0, 0);
-
-  return { onPointerMove, onPointerLeave };
 }
 
 /*
@@ -240,7 +187,9 @@ export default function TeamCarousel() {
   const dragRef = useRef(null);
   const frameRef = useRef(null);
   const reducedMotion = useReducedMotion();
-  const parallax = useParallax(frameRef, reducedMotion);
+  /* The flat photos, not the layers - see parallaxLayers. */
+  const flatPhotos = useFlatPhoto();
+  const parallax = useParallax(frameRef, flatPhotos);
   const count = semesters.length;
 
   /*
@@ -481,28 +430,29 @@ export default function TeamCarousel() {
    * its cut-outs. Both carry the semester's own framing, so the two halves of
    * a photo line up; only the background half speaks for it to a screen
    * reader. Layers load once the semester is the current one or next to it.
+   *
+   * The flat photo, where it stands in for the layers, is all background: it
+   * goes in the first track, held still, and the second is left empty.
    */
   const renderPanel = (semester, i, part) => {
-    const count = semester.layers.length;
-    const back = backCount(semester);
+    const flat = flatPhotos && semester.flat;
+    const count = flat ? 1 : semester.layers.length;
+    const back = flat ? 1 : backCount(semester);
+    const sources = flat ? [semester.flat] : semester.layers;
     const layer = (src, depth) => (
       <img
         key={src}
         src={src}
         alt=""
         className={styles.carouselLayer}
-        style={{
-          '--depth': count > 1
-            ? PARALLAX_BACK + (1 - PARALLAX_BACK) * (depth / (count - 1))
-            : 0,
-        }}
+        style={{ '--depth': layerDepth(depth, count) }}
         draggable={false}
         onLoad={depth === 0 ? noteAspect(semester.label) : undefined}
       />
     );
     const layers = part === 'back'
-      ? semester.layers.slice(0, back).map((src, depth) => layer(src, depth))
-      : semester.layers.slice(back).map((src, offset) => layer(src, back + offset));
+      ? sources.slice(0, back).map((src, depth) => layer(src, depth))
+      : sources.slice(back).map((src, offset) => layer(src, back + offset));
 
     return (
       <div
