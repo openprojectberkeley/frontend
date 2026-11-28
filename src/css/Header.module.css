@@ -569,9 +569,27 @@
     opacity: 1;
 }
 
+/*
+ * The home page before it has been scrolled: the hero's own mark stands in for
+ * the logo, so this one is faded off and out of reach until the page moves,
+ * and fades back off once it is at the top again.
+ */
+.logoLink {
+    transition: opacity 400ms ease, visibility 0s linear 0s;
+}
+
+.logoLink.logoAway {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 400ms ease, visibility 0s linear 400ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .logo,
-    .logoInk {
+    .logoInk,
+    .logoLink,
+    .logoLink.logoAway {
         transition: none;
     }
 }
@@ -629,7 +647,7 @@
  *
  * The individual translate, so it adds to any transform an item already has.
  */
-:global(html.op-intro) .header > a:first-child,
+:global(html.op-intro) .header > a:first-child:not(.logoAway),
 :global(html.op-intro) .links > *,
 :global(html.op-intro) .hamburger {
     animation: headerItemIn 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -638,7 +656,7 @@
     animation-play-state: paused;
 }
 
-:global(html.op-intro-run) .header > a:first-child,
+:global(html.op-intro-run) .header > a:first-child:not(.logoAway),
 :global(html.op-intro-run) .links > *,
 :global(html.op-intro-run) .hamburger {
     animation-play-state: running;
@@ -653,7 +671,7 @@
 :global(html.op-intro) .links > :nth-child(6) { --intro-i: 6; }
 
 /* Lite mode has no blur animations - see liteMode.js. */
-:global(html.op-intro.op-lite) .header > a:first-child,
+:global(html.op-intro.op-lite) .header > a:first-child:not(.logoAway),
 :global(html.op-intro.op-lite) .links > *,
 :global(html.op-intro.op-lite) .hamburger {
     animation-name: headerItemInLite;

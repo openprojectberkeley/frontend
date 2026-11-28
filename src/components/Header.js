@@ -7,6 +7,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { HashLink } from 'react-router-hash-link';
 import { useEffect, useRef, useState } from 'react';
 import { scrollBehavior } from './motion';
+import useScrollCue from './useScrollCue';
 
 /*
  * The board page's sections, for the menu under "board". Each id is set on
@@ -45,6 +46,10 @@ export default function Header() {
   const currentPath = normalizePath(location.pathname);
   const activeLink = (to) =>
     normalizePath(to) === currentPath ? `${styles.activeLink}` : '';
+  /* On the home page the hero's own mark is the logo until the page moves, so
+     the header's waits off until then, and goes again back at the top. */
+  const atTop = useScrollCue();
+  const logoAway = currentPath === '/' && atTop;
   const [active, setActive] = useState(false);
   const [renderBackdrop, setRenderBackdrop] = useState(false);
   const [backdropOpen, setBackdropOpen] = useState(false);
@@ -154,7 +159,12 @@ export default function Header() {
         className={`${styles.header} ${active ? styles.headerMenuOpen : ''}`}
         id="header"
       >
-        <NavLink to="/">
+        <NavLink
+          to="/"
+          className={`${styles.logoLink} ${logoAway ? styles.logoAway : ''}`}
+          aria-hidden={logoAway || undefined}
+          tabIndex={logoAway ? -1 : undefined}
+        >
           <img src={logo} alt="logo" className={styles.logo} />
           <img src={logoInk} alt="" aria-hidden="true" className={styles.logoInk} />
         </NavLink>

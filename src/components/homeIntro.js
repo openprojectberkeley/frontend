@@ -16,16 +16,10 @@
  * which lets them all go together.
  */
 export const INTRO = {
-  /* The backdrop sparkling in from black, cell by cell. */
-  veilFrom: 100,
-  veilTo: 1100,
-  /* How long a cell glints as it opens. */
-  veilGlint: 150,
-  /* The title's blocks appearing as pixel art, then turning crisp. */
-  pixelFrom: 300,
-  pixelTo: 900,
-  resolveFrom: 1000,
-  resolveTo: 1700,
+  /* The title arriving in large blocks. The backdrop's swell and the
+     header's drop are in the stylesheets, on the same clock. */
+  revealFrom: 350,
+  revealTo: 1350,
   /* The call to action scrambling in. */
   ctaFrom: 1500,
   ctaFor: 700,

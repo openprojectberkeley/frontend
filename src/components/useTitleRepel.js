@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { TITLE_PIXELS_UNTIL } from './useTitlePixels';
+import { TITLE_TOP_UNTIL } from './useSkyBlob';
 
 /*
  * How the title makes way for the pointer, in the title's own ems so it scales
@@ -42,16 +42,14 @@ export const paintLetters = (typed) => {
  * Each letter of the name and each shape of the mark lean a little away from
  * the pointer when it comes near, and drift back when it goes.
  *
- * The pixel copy - see useTitlePixels - is moved with the real one, letter for
- * letter and shape for shape, so the two faces stay in register under the
- * trail. Letters move by --push-x and --push-y, which the stylesheet turns into
+ * Letters move by --push-x and --push-y, which the stylesheet turns into
  * a translate that adds to whatever else places them; the shapes by a
  * transform on their bare data-part groups, in the mark's own units, under the
  * drift and the zoom's fly-out on the shapes themselves.
  *
  * Only at the top of the page, and only with a mouse and motion allowed.
  */
-export default function useTitleRepel({ playheadRef, lockupRef, markBoxRef, typedRef, pixelTextRef }) {
+export default function useTitleRepel({ playheadRef, lockupRef, markBoxRef, typedRef }) {
   useEffect(() => {
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -68,15 +66,12 @@ export default function useTitleRepel({ playheadRef, lockupRef, markBoxRef, type
 
       if (!lockup || !typed) return [];
 
-      const glyphs = pixelTextRef.current ? [...pixelTextRef.current.children] : [];
       const letters = [...typed.querySelectorAll('[data-letter]')].map((letter, index) => ({
         key: `letter${index}`,
         part: false,
         measure: letter,
-        moves: glyphs[index] ? [letter, glyphs[index]] : [letter],
+        moves: [letter],
       }));
-      /* The real mark comes before the pixel one, so the first of each is the
-         one to measure. */
       const parts = PARTS.map((name) => ({ name, found: [...lockup.querySelectorAll(`[data-part="${name}"]`)] }))
         .filter(({ found }) => found.length > 0)
         .map(({ name, found }) => ({ key: name, part: true, measure: found[0], moves: found }));
@@ -103,7 +98,7 @@ export default function useTitleRepel({ playheadRef, lockupRef, markBoxRef, type
       const em = Number.parseFloat(window.getComputedStyle(lockup).fontSize) * scale;
       const reach = REACH_EM * em;
       const unitsPerPx = 1024 / (markBox.getBoundingClientRect().height || 1);
-      const open = pointer !== null && playheadRef.current <= TITLE_PIXELS_UNTIL;
+      const open = pointer !== null && playheadRef.current <= TITLE_TOP_UNTIL;
       const all = items();
       const rects = all.map((item) => item.measure.getBoundingClientRect());
       let moving = false;
@@ -212,5 +207,5 @@ export default function useTitleRepel({ playheadRef, lockupRef, markBoxRef, type
         });
       });
     };
-  }, [playheadRef, lockupRef, markBoxRef, typedRef, pixelTextRef]);
+  }, [playheadRef, lockupRef, markBoxRef, typedRef]);
 }

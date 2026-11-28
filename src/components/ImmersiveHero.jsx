@@ -4,11 +4,11 @@ import { Link } from 'react-router-dom';
 import styles from '../css/ImmersiveHero.module.css';
 import homeStyles from '../css/HomePage.module.css';
 import LogoMark, { DISC_CENTRE_X, DISC_CENTRE_Y, DISC_WIDTH } from './LogoMark';
-import PixelMark from './PixelMark';
 import IntroVeil from './IntroVeil';
 import { INTRO, endHomeIntro, homeIntroPlaying, introElapsed, startHomeIntro } from './homeIntro';
 import scramble from './scramble';
 import useTitleRepel, { paintLetters } from './useTitleRepel';
+import useTitleReveal from './useTitleReveal';
 import useScrollPlayhead from './useScrollPlayhead';
 import useScrollCue from './useScrollCue';
 import LogoArc, { arcMiddle, arcOutline, arcPath, STROKE_WIDTH } from './LogoArc';
@@ -17,7 +17,7 @@ import screenHeight from './screenHeight';
 import { isLite } from './liteMode';
 import ArcTicker from './ArcTicker';
 import MomentStrip from './MomentStrip';
-import useTitlePixels from './useTitlePixels';
+import useSkyBlob from './useSkyBlob';
 import { applicationDeadline } from '../data/recruitmentTimeline';
 import SlotTitle from './SlotTitle';
 import LogoToss, { primeInk } from './LogoToss';
@@ -33,7 +33,6 @@ import triangle from '../images/triangle.png';
 /* The wordmark beside the logo, a word at a time: each letter is its own
    element so it can lean away from the pointer - see useTitleRepel. */
 const TITLE_WORDS = ['Open', 'Project'];
-const TITLE_LETTERS = [...TITLE_WORDS.join('')];
 
 const CTA_LABEL = 'Get Involved';
 
@@ -1024,12 +1023,9 @@ function StillScenes() {
     const aboutWipeRef = useRef(null);
     const lockupRef = useRef(null);
     const markBoxRef = useRef(null);
-    /* The title's pixel face, and the real one's name it is laid over - see
-       useTitlePixels. */
+    /* The name, and the canvas the pointer's blob is drawn on - see
+       useSkyBlob. */
     const typedRef = useRef(null);
-    const pixelLayerRef = useRef(null);
-    const pixelMarkRef = useRef(null);
-    const pixelTextRef = useRef(null);
     const pixelStaticRef = useRef(null);
     const cueRef = useRef(null);
     /* The frame id of the cue's scroll tween, so a second click replaces the
@@ -1857,16 +1853,8 @@ function StillScenes() {
       };
     }, [render]);
 
-    useTitlePixels({
-      playheadRef,
-      lockupRef,
-      markBoxRef,
-      typedRef,
-      overlayRef: pixelLayerRef,
-      pixelMarkRef,
-      pixelTextRef,
-      staticRef: pixelStaticRef,
-    });
+    useSkyBlob({ playheadRef, staticRef: pixelStaticRef });
+    useTitleReveal({ playheadRef, lockupRef, markBoxRef, typedRef });
 
     const applyPlayhead = useCallback(
       (playhead) => {
@@ -1895,7 +1883,7 @@ function StillScenes() {
       return () => window.removeEventListener('resize', paint);
     }, []);
 
-    useTitleRepel({ playheadRef, lockupRef, markBoxRef, typedRef, pixelTextRef });
+    useTitleRepel({ playheadRef, lockupRef, markBoxRef, typedRef });
 
     /*
      * The opening's share in here: the call to action scrambling in on the
@@ -2110,9 +2098,9 @@ function StillScenes() {
             </div>
           )}
 
-          {/* The cursor's trail over the backdrop in scene one: static, in the
-              trail's blocks - see useTitlePixels. Over the stars and under
-              everything else, by document order at z-index 0. */}
+          {/* The pointer's blob over the backdrop in scene one - see
+              useSkyBlob. Over the stars and under everything else, by
+              document order at z-index 0. */}
           {!prefersReducedMotion && !isLite && (
             <canvas ref={pixelStaticRef} className={styles.titleStatic} aria-hidden="true" />
           )}
@@ -2396,34 +2384,6 @@ function StillScenes() {
                   ))}
                 </span>
               </span>
-
-              {/* The same lockup in pixels, shown only through the pointer's
-                  trail; useTitlePixels places it and masks it. Always here
-                  rather than added on a hover, so the mark's float keeps time
-                  with the real one's. */}
-              {!isLite && (
-              <span ref={pixelLayerRef} className={styles.lockupPixel} aria-hidden="true">
-                <span ref={pixelMarkRef} className={styles.markPixelBox}>
-                  {/* Shape by shape, with the real mark's classes, so the copy
-                      drifts and leans exactly as the real one does. */}
-                  <PixelMark
-                    className={`${styles.mark} ${styles.markPixel} ${revealed.markFloat ? styles.markFloating : ''}`}
-                    discClassName={styles.markDisc}
-                    barClassName={styles.markBar}
-                    arcClassName={styles.markArc}
-                  />
-                </span>
-                {/* A letter to a span, each set over its Montserrat twin by
-                    useTitlePixels, since the two faces' widths differ. */}
-                <span ref={pixelTextRef} className={styles.wordmarkPixel}>
-                  {TITLE_LETTERS.map((letter, index) => (
-                    <span key={index} className={styles.pixelGlyph}>
-                      {letter}
-                    </span>
-                  ))}
-                </span>
-              </span>
-              )}
             </h1>
 
             {/* The foot of the page's button, reskinned for a black stage: the
