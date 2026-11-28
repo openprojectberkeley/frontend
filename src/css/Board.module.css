@@ -183,7 +183,8 @@
 .contentSection {
     position: relative;
     z-index: 200;
-    margin-top: 150px;
+    /* Under the team carousel, which the page opens on. */
+    margin-top: 80px;
     text-align: left;
 }
 

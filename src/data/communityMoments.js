@@ -170,7 +170,7 @@ export const communityMoments = [
   // { video: squid_game_4_17_26_2, poster: squid_game_4_17_26_2_poster, date: '4-17-26', caption: 'squid game social', stagger: 265, lane: 5, z: 0.74 },
   { image: rockettes_sf_5_2_26, date: '5-2-26', caption: 'rockettes sf scavenger hunt', stagger: 295, lane: 33, z: 0.9 },
   // { video: rockettes_sf_5_2_26_1, poster: rockettes_sf_5_2_26_1_poster, date: '5-2-26', caption: 'rockettes sf scavenger hunt', stagger: 284, lane: 35, z: 0.76 },
-  { image: midsems_fa26_10_15_26_1, date: '10-15-26', caption: 'midsems fa26', stagger: 341, lane: 72, z: 1.06 },
+  { image: midsems_fa26_10_15_26, date: '10-15-26', caption: 'midsems fa26, cloudtcp', stagger: 341, lane: 72, z: 1.06 },
   // { image: banquet_5_5_26, date: '5-5-26', caption: 'banquet sp26', stagger: 285, lane: 20, z: 0.7 },
   { image: banquet_5_5_26_1, date: '5-5-26', caption: 'banquet sp26', stagger: 310, lane: 0, z: 0.87 },
   // { image: banquet_5_5_26_2, date: '5-5-26', caption: 'banquet sp26', stagger: 430, lane: 46, z: 1.16 },

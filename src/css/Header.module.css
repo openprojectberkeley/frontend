@@ -48,14 +48,12 @@
     background-repeat: no-repeat;
     background-position: center top;
     background-size: 100% 100%;
-    opacity: 0;
+    /* Always there, from the top of every page - the header's links sit over
+       whatever the page opens on. */
+    opacity: 1;
     pointer-events: none;
     transition: opacity 0.3s ease;
     z-index: 0;
-}
-
-.header.headerScrolled::after {
-    opacity: 1;
 }
 
 /*
@@ -65,20 +63,6 @@
  */
 .header.headerMenuOpen::after {
     opacity: 0;
-}
-
-/*
- * Goes out of view once the page is 100px down, which is what turns the
- * header's wash on. Absolute, so it scrolls with the document.
- */
-.scrollMarker {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 1px;
-    height: 100px;
-    pointer-events: none;
-    visibility: hidden;
 }
 
 .header > * {
@@ -98,6 +82,11 @@
 }
 
 .links a {
+    /* Holds the squiggle below, which is wider than the link and slides -
+       a box, as an inline one would not clip it. */
+    display: inline-block;
+    position: relative;
+    overflow: clip;
     text-decoration: none;
     color: white;
     transition: color 420ms ease;
@@ -107,26 +96,71 @@
 
 /*
  * The current page's link wears the squiggle, always moving, and a hovered
- * one wears it too - see --squiggle-* in index.css, which holds it still for a
- * reader who has asked for reduced motion. Hover only where there is a pointer
- * to hover with, or a tap on a phone would leave it under the link.
+ * one wears it too. Hover only where there is a pointer to hover with, or a
+ * tap on a phone would leave it under the link.
+ *
+ * Drawn once, still, one wave wider than the link, and slid along by a wave
+ * on a transform, which the compositor plays by itself. The squiggle used to
+ * move inside its own picture as a background, which the browser can only
+ * show by repainting - and the current page's link is always there, so that
+ * was the header, and the page behind it, repainted every frame on every page.
  */
 .activeLink {
-    background-image: var(--squiggle-moving);
-    background-position: 0 100%;
-    background-size: auto 6px;
+    /* Its own, so the squiggle sits under it in the open menu too. */
+    display: inline-block;
+    position: relative;
+    overflow: clip;
     padding-bottom: 5px;
-    background-repeat: repeat-x;
     text-decoration: none;
+}
+
+.activeLink::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    /* A wave is 30px at this height: the picture is 20 by 4, one wave long. */
+    width: calc(100% + 30px);
+    height: 6px;
+    background: var(--squiggle-still) 0 0 / auto 6px repeat-x;
+    animation: squiggleShift 0.5s linear infinite;
+    pointer-events: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .links a:hover {
-        background-image: var(--squiggle-moving);
-        background-position: 0 100%;
-        background-size: auto 6px;
         padding-bottom: 5px;
-        background-repeat: repeat-x;
+    }
+
+    .links a:hover::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: calc(100% + 30px);
+        height: 6px;
+        background: var(--squiggle-still) 0 0 / auto 6px repeat-x;
+        animation: squiggleShift 0.5s linear infinite;
+        pointer-events: none;
+    }
+
+    /* The portal button fills on hover instead. */
+    .links a.openportalLink:hover::after {
+        content: none;
+    }
+}
+
+@keyframes squiggleShift {
+    to {
+        transform: translateX(-30px);
+    }
+}
+
+/* Held still for a reader who has asked for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+    .activeLink::after,
+    .links a:hover::after {
+        animation: none;
     }
 }
 

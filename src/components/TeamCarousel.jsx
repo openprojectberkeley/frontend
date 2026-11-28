@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
-import styles from "../css/About.module.css";
+import styles from "../css/TeamCarousel.module.css";
 import { useScrambleSwap } from './ScrambleText';
 import { carouselSemesters } from '../data/teamCarousel';
 
@@ -71,7 +71,7 @@ const Chevron = ({ direction }) => (
  * The semester's name under the photo. When it changes, the old name
  * scrambles into the new one; the real name is what screen readers get.
  */
-function ScrambleCaption({ text, reducedMotion }) {
+function ScrambleCaption({ text, reducedMotion, quiet = false }) {
   const liveRef = useRef(null);
 
   useScrambleSwap(
@@ -84,7 +84,7 @@ function ScrambleCaption({ text, reducedMotion }) {
 
   return (
     <span className={styles.carouselLabel}>
-      <span className={styles.visuallyHidden} aria-live="polite">{text}</span>
+      {!quiet && <span className={styles.visuallyHidden} aria-live="polite">{text}</span>}
       <span ref={liveRef} aria-hidden="true" />
     </span>
   );
@@ -147,9 +147,96 @@ function useParallax(frameRef, disabled) {
   return { onPointerMove, onPointerLeave };
 }
 
+/*
+ * What is laid over the photo - the arrows, the semester and the dots - drawn
+ * twice, the second copy over the first.
+ *
+ * The first is the real one, blended as a difference as one group: white
+ * turned into the photo's own colours inverted, so it reads on every photo
+ * with no plate behind it. The second is the same shapes in plain white at
+ * --light-bias, pulling that inversion toward light - over mid-grey stone,
+ * where an inversion is grey too, it comes out light. It is only a picture:
+ * hidden from screen readers, out of the tab order, and the pointer goes
+ * through it to the real controls underneath.
+ */
+function CarouselOverlay({
+  lift = false,
+  semesters,
+  index,
+  reducedMotion,
+  go,
+  setIndex,
+  hoverDot,
+  setHoverDot,
+}) {
+  /* Called, not rendered as a component: one made here would be a new type
+     every render and remount, dropping focus from the button just pressed. */
+  const arrow = (direction) => {
+    const className = `${styles.carouselArrow} ${direction === 'prev' ? styles.carouselPrev : styles.carouselNext}`;
+
+    return lift ? (
+      <span className={className}>
+        <Chevron direction={direction} />
+      </span>
+    ) : (
+      <button
+        type="button"
+        className={className}
+        aria-label={direction === 'prev' ? 'Previous semester' : 'Next semester'}
+        onClick={() => go(direction === 'prev' ? -1 : 1)}
+      >
+        <Chevron direction={direction} />
+      </button>
+    );
+  };
+
+  return (
+    <div
+      className={lift ? styles.overlayLift : styles.overlayInk}
+      aria-hidden={lift || undefined}
+      inert={lift ? '' : undefined}
+    >
+      {/* One row: the semester, the arrows in the middle, the dots. */}
+      <div className={styles.carouselFooter}>
+        <ScrambleCaption text={semesters[index].label} reducedMotion={reducedMotion} quiet={lift} />
+        <div className={styles.carouselArrows}>
+          {arrow('prev')}
+          {arrow('next')}
+        </div>
+        <div className={styles.carouselDots}>
+          {semesters.map((semester, i) => {
+            /* The hovered dot is kept in state rather than left to :hover, so
+               the light copy over it grows along with it. */
+            const className = `${styles.carouselDot} ${i === index ? styles.carouselDotActive : ''} ${
+              i === hoverDot ? styles.carouselDotHover : ''
+            }`;
+
+            return lift ? (
+              <span key={semester.label} className={className} />
+            ) : (
+              <button
+                key={semester.label}
+                type="button"
+                className={className}
+                aria-label={`Show ${semester.label}`}
+                aria-current={i === index}
+                onClick={() => setIndex(i)}
+                onPointerEnter={(event) => event.pointerType === 'mouse' && setHoverDot(i)}
+                onPointerLeave={() => setHoverDot(null)}
+              />
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function TeamCarousel() {
   const [index, setIndex] = useState(0);
   const [dragging, setDragging] = useState(false);
+  /* The dot under the pointer - see CarouselOverlay. */
+  const [hoverDot, setHoverDot] = useState(null);
   const dragRef = useRef(null);
   const frameRef = useRef(null);
   const reducedMotion = useReducedMotion();
@@ -242,6 +329,22 @@ export default function TeamCarousel() {
       return new Set([...previous, ...near]);
     });
   }, [index, count]);
+
+  /*
+   * Each photo's own proportions, from its first layer once it has loaded: the
+   * layers are drawn at the size that covers the frame (see .carouselLayer),
+   * which only the picture can say.
+   */
+  const [aspects, setAspects] = useState({});
+  const noteAspect = (label) => (event) => {
+    const { naturalWidth, naturalHeight } = event.currentTarget;
+
+    if (!naturalWidth || !naturalHeight) return;
+
+    setAspects((previous) =>
+      previous[label] ? previous : { ...previous, [label]: naturalWidth / naturalHeight },
+    );
+  };
 
   const go = (step) => setIndex((current) => (current + step + count) % count);
 
@@ -373,6 +476,55 @@ export default function TeamCarousel() {
     };
   }, [count, trackX]);
 
+  /*
+   * One semester's share of one of the two tracks: its background layers, or
+   * its cut-outs. Both carry the semester's own framing, so the two halves of
+   * a photo line up; only the background half speaks for it to a screen
+   * reader. Layers load once the semester is the current one or next to it.
+   */
+  const renderPanel = (semester, i, part) => {
+    const count = semester.layers.length;
+    const back = backCount(semester);
+    const layer = (src, depth) => (
+      <img
+        key={src}
+        src={src}
+        alt=""
+        className={styles.carouselLayer}
+        style={{
+          '--depth': count > 1
+            ? PARALLAX_BACK + (1 - PARALLAX_BACK) * (depth / (count - 1))
+            : 0,
+        }}
+        draggable={false}
+        onLoad={depth === 0 ? noteAspect(semester.label) : undefined}
+      />
+    );
+    const layers = part === 'back'
+      ? semester.layers.slice(0, back).map((src, depth) => layer(src, depth))
+      : semester.layers.slice(back).map((src, offset) => layer(src, back + offset));
+
+    return (
+      <div
+        key={semester.label}
+        className={styles.carouselPanel}
+        data-current={i === index}
+        {...(part === 'back'
+          ? { role: 'img', 'aria-label': `Open Project team, ${semester.label}`, 'aria-hidden': i !== index }
+          : {})}
+        style={{
+          '--parallax-strength': semester.parallax ?? 1,
+          '--shift-x': semester.shiftX ?? 0,
+          '--shift-y': semester.shiftY ?? 0,
+          '--zoom': semester.zoom ?? 1,
+          ...(aspects[semester.label] ? { '--photo-aspect': aspects[semester.label] } : {}),
+        }}
+      >
+        {loaded.has(i) && layers}
+      </div>
+    );
+  };
+
   return (
     <section
       className={styles.teamCarousel}
@@ -384,15 +536,6 @@ export default function TeamCarousel() {
       onKeyDown={onKeyDown}
     >
       <div className={styles.carouselStage}>
-        <button
-          type="button"
-          className={`${styles.carouselArrow} ${styles.carouselPrev}`}
-          aria-label="Previous semester"
-          onClick={() => go(-1)}
-        >
-          <Chevron direction="prev" />
-        </button>
-
         <div
           ref={frameRef}
           className={`${styles.carouselFrame} ${dragging ? styles.carouselDragging : ''}`}
@@ -402,81 +545,43 @@ export default function TeamCarousel() {
           onPointerCancel={endDrag}
           onPointerLeave={parallax.onPointerLeave}
         >
-          <motion.div className={styles.carouselTrack} style={{ x: trackX }}>
-            {semesters.map((semester, i) => (
-              <div
-                key={semester.label}
-                className={styles.carouselSlide}
-                role="img"
-                aria-label={`Open Project team, ${semester.label}`}
-                aria-hidden={i !== index}
-                style={{
-                  '--parallax-strength': semester.parallax ?? 1,
-                  '--shift-x': semester.shiftX ?? 0,
-                  '--zoom': semester.zoom ?? 1,
-                }}
-              >
-                {loaded.has(i) && (() => {
-                  const count = semester.layers.length;
-                  const back = backCount(semester);
-                  const layer = (src, depth) => (
-                    <img
-                      key={src}
-                      src={src}
-                      alt=""
-                      className={styles.carouselLayer}
-                      style={{
-                        '--depth': count > 1
-                          ? PARALLAX_BACK + (1 - PARALLAX_BACK) * (depth / (count - 1))
-                          : 0,
-                      }}
-                      draggable={false}
-                    />
-                  );
-
-                  /* The background layers share one crop - see .carouselBack -
-                     so they open together, and on the card rather than on
-                     wherever each layer has been shifted to. */
-                  return (
-                    <>
-                      <div
-                        className={`${styles.carouselBack} ${count > 1 ? styles.carouselBackCrop : ''}`}
-                      >
-                        {semester.layers.slice(0, back).map((src, depth) => layer(src, depth))}
-                      </div>
-                      {semester.layers.slice(back).map((src, index) => layer(src, back + index))}
-                    </>
-                  );
-                })()}
-              </div>
-            ))}
-          </motion.div>
+          {/*
+            The card's shape - its crop, its rounded corners, its curved
+            bottom - is on these two groups, which never move. Each holds a
+            track that slides inside it, both on the one trackX: the
+            backgrounds in the first, the cut-outs in the second. So when the
+            semester changes the photos pass through the card, and the card
+            itself holds still.
+          */}
+          <div className={`${styles.carouselBack} ${styles.carouselEdge} ${styles.carouselBackCrop}`}>
+            <motion.div className={styles.carouselTrack} style={{ x: trackX }}>
+              {semesters.map((semester, i) => renderPanel(semester, i, 'back'))}
+            </motion.div>
+          </div>
+          <div
+            className={`${styles.carouselFront} ${styles.carouselEdge} ${styles.carouselBackCrop}`}
+            aria-hidden="true"
+          >
+            <motion.div className={styles.carouselTrack} style={{ x: trackX }}>
+              {semesters.map((semester, i) => renderPanel(semester, i, 'front'))}
+            </motion.div>
+          </div>
         </div>
 
-        <button
-          type="button"
-          className={`${styles.carouselArrow} ${styles.carouselNext}`}
-          aria-label="Next semester"
-          onClick={() => go(1)}
-        >
-          <Chevron direction="next" />
-        </button>
-      </div>
-
-      <div className={styles.carouselFooter}>
-        <ScrambleCaption text={semesters[index].label} reducedMotion={reducedMotion} />
-        <div className={styles.carouselDots}>
-          {semesters.map((semester, i) => (
-            <button
-              key={semester.label}
-              type="button"
-              className={`${styles.carouselDot} ${i === index ? styles.carouselDotActive : ''}`}
-              aria-label={`Show ${semester.label}`}
-              aria-current={i === index}
-              onClick={() => setIndex(i)}
-            />
-          ))}
-        </div>
+        {/* Over the photo, inverting it - see CarouselOverlay. */}
+        {[false, true].map((lift) => (
+          <CarouselOverlay
+            key={lift ? 'lift' : 'ink'}
+            lift={lift}
+            semesters={semesters}
+            index={index}
+            reducedMotion={reducedMotion}
+            go={go}
+            setIndex={setIndex}
+            hoverDot={hoverDot}
+            setHoverDot={setHoverDot}
+          />
+        ))}
       </div>
     </section>
   );

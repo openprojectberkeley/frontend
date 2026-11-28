@@ -1,0 +1,581 @@
+/*
+ * The team photo at the top: one per semester, newest first, stepped through
+ * by hand - the arrows over it, the dots, the arrow keys, or dragging the
+ * photo itself. The slides sit side by side on a track that slides along; the
+ * frame keeps one shape so the page doesn't jump between photos of different
+ * proportions.
+ *
+ * The whole width of the screen, where there is a pointer to hover with, from
+ * the top of the page: at rest the background is cropped in from the edges and
+ * clear of the header (see .carouselBackCrop), and hovered it opens out to all
+ * four. On touch it is a band under the header. #root clips sideways overflow, so the full width never
+ * scrolls.
+ */
+.teamCarousel {
+    /* Over the board page's fixed paper sheet and stars. */
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    margin: 100px 0 0;
+    box-sizing: border-box;
+    outline: none;
+}
+
+/* The frame, with the arrows laid over it - see .carouselArrow. */
+.carouselStage {
+    position: relative;
+}
+
+/*
+ * On touch, a band wider than the photos' own 2:1 average, so more of each
+ * one's sides is in frame; with a pointer, the screen. Square-cornered, as it
+ * meets the screen's edges.
+ *
+ * Clipped sideways only, which keeps the slides either side out of it: the
+ * open card runs below it at its corners (see .carouselEdge).
+ *
+ * A size container, so --bite-end can be measured against it: how far below
+ * the frame the open card's bottom corners reach. A token here, resolved
+ * against this frame where it is used.
+ */
+.carouselFrame {
+    --bite-end: 9cqh;
+    position: relative;
+    aspect-ratio: 2.25 / 1;
+    width: 100%;
+    border-radius: 0;
+    overflow-x: clip;
+    overflow-y: visible;
+    container-type: size;
+    /* No fill of its own: the background crop leaves the card bare round its
+       edge, and that has to be the page itself, not a lighter panel. */
+    background: none;
+    cursor: grab;
+    touch-action: pan-y;
+    /* A sideways scroll that reaches the frame's end stays here, rather than
+       carrying on into the browser's swipe back. */
+    overscroll-behavior-x: contain;
+    user-select: none;
+}
+
+.carouselDragging {
+    cursor: grabbing;
+}
+
+/*
+ * One of the two tracks sliding inside the card - the backgrounds' or the
+ * cut-outs' - both moved by TeamCarousel on the one value, on a spring (see
+ * SNAP_SPRING there), so neither has a transition of its own to fight that.
+ */
+.carouselTrack {
+    display: flex;
+    height: 100%;
+    will-change: transform;
+}
+
+/*
+ * One semester's share of a track, the card's size. Clipped sideways, so its
+ * cut-outs stay in its own column while it slides past the next semester's;
+ * free up and down, where the card's own edge does the holding.
+ */
+.carouselPanel {
+    position: relative;
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    overflow-x: clip;
+    overflow-y: visible;
+    pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+    .teamCarousel {
+        margin-top: 0;
+    }
+
+    /* Wider than on touch - more of each photo's width, less of its height -
+       and never taller than most of the screen. */
+    .carouselFrame {
+        aspect-ratio: 2.4 / 1;
+        max-height: 80vh;
+    }
+}
+
+/*
+ * One parallax layer. All of a slide's layers share the photo's size, so they
+ * line up when still - the size that covers the frame, worked out from the
+ * photo's own --photo-aspect (see TeamCarousel), and centred on it - the
+ * frame here being the box the layer is in, .carouselBack or .carouselFront,
+ * which reach below the frame to the open card's corners. Drawn whole at that
+ * size rather than cropped by object-fit, and cut to the card's shape by
+ * .carouselEdge. --parallax-x / --parallax-y come from the frame (see
+ * TeamCarousel), -1 to 1 across it; --depth runs from the background's share
+ * up to 1 for the front layer, which travels --parallax-reach from centre,
+ * times the slide's --parallax-strength. --shift-x moves the whole photo
+ * sideways, as a share of its width, --shift-y up or down as a share of its
+ * height, and --zoom enlarges it. Every layer is
+ * scaled up a little - and a little more for a shifted photo - so the
+ * background never pulls its edge into view.
+ */
+.carouselLayer {
+    --parallax-reach-x: 28px;
+    --parallax-reach-y: 14px;
+    /* How much bigger than the frame every layer is drawn - see above. */
+    --layer-scale: calc((1.06 + 2 * max(var(--shift-x, 0), -1 * var(--shift-x, 0))) * var(--zoom, 1));
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100cqw, calc(100cqh * var(--photo-aspect, 2)));
+    height: auto;
+    max-width: none;
+    transform:
+        translate(-50%, -50%)
+        translate3d(
+            calc(var(--shift-x, 0) * 100% + var(--parallax-x, 0) * var(--depth) * var(--parallax-strength, 1) * -1 * var(--parallax-reach-x)),
+            calc(var(--shift-y, 0) * 100% + var(--parallax-y, 0) * var(--depth) * var(--parallax-strength, 1) * -1 * var(--parallax-reach-y)),
+            0
+        )
+        scale(var(--layer-scale));
+    will-change: transform;
+}
+
+/* Only the photo on show is kept as layers of its own on the GPU. The ones
+   either side stay loaded, but holding every one of theirs too is what runs
+   the GPU short and has tiles dropped - a flash - when the page is busy. */
+.carouselPanel:not([data-current="true"]) .carouselLayer {
+    will-change: auto;
+}
+
+/*
+ * How far the background is cropped in from the card's edge, and how round
+ * its corners are - registered so they can be eased, which a clip-path built
+ * from them cannot be on its own.
+ */
+@property --back-crop {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+/* The same, at the top only, which has the header to clear. */
+@property --back-crop-top {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --back-radius {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+/* How far the bottom edge curves up in the middle - see .carouselBack. */
+@property --bite {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+/*
+ * The photos' layers, in two boxes of exactly the same size and place: the
+ * backgrounds in .carouselBack, the cut-outs in front in .carouselFront.
+ * They are the card: they never move or scale, and their clips are its shape
+ * - so one clip crops every background together, at one speed, in the card's
+ * own pixels, whatever a photo has been shifted or zoomed by and while the
+ * parallax and the slide move the layers underneath. The photos pass through
+ * them, on the track inside each.
+ *
+ * Each reaches --bite-end below the frame, to where the open card's bottom
+ * corners go, and is a size container, so the layers inside size themselves
+ * against it the same in both and line up.
+ *
+ * Both share one bottom edge, whatever the hover is doing (see .carouselEdge
+ * below), so a cut-out never stands past the bottom of the picture behind it.
+ * Only the background is cropped at its top and sides, which the cut-outs are
+ * free to stand out past.
+ */
+.carouselBack,
+.carouselFront {
+    position: absolute;
+    inset: 0 0 calc(-1 * var(--bite-end)) 0;
+    container-type: size;
+}
+
+.carouselBack {
+    clip-path: polygon(
+        calc(var(--back-crop) + var(--back-radius) + var(--back-radius) * -1) calc(var(--back-crop-top) + var(--back-radius) + var(--back-radius) * 0),
+        calc(var(--back-crop) + var(--back-radius) + var(--back-radius) * -0.866) calc(var(--back-crop-top) + var(--back-radius) + var(--back-radius) * -0.5),
+        calc(var(--back-crop) + var(--back-radius) + var(--back-radius) * -0.5) calc(var(--back-crop-top) + var(--back-radius) + var(--back-radius) * -0.866),
+        calc(var(--back-crop) + var(--back-radius) + var(--back-radius) * -0) calc(var(--back-crop-top) + var(--back-radius) + var(--back-radius) * -1),
+        calc(100% - var(--back-crop) - var(--back-radius) + var(--back-radius) * -0) calc(var(--back-crop-top) + var(--back-radius) + var(--back-radius) * -1),
+        calc(100% - var(--back-crop) - var(--back-radius) + var(--back-radius) * 0.5) calc(var(--back-crop-top) + var(--back-radius) + var(--back-radius) * -0.866),
+        calc(100% - var(--back-crop) - var(--back-radius) + var(--back-radius) * 0.866) calc(var(--back-crop-top) + var(--back-radius) + var(--back-radius) * -0.5),
+        calc(100% - var(--back-crop) - var(--back-radius) + var(--back-radius) * 1) calc(var(--back-crop-top) + var(--back-radius) + var(--back-radius) * -0),
+        calc(100% - var(--back-crop) - var(--back-radius) + var(--back-radius) * 1) calc(100% - var(--edge-bottom) - var(--back-radius) + var(--back-radius) * 0),
+        calc(100% - var(--back-crop) - var(--back-radius) + var(--back-radius) * 0.866) calc(100% - var(--edge-bottom) - var(--back-radius) + var(--back-radius) * 0.5),
+        calc(100% - var(--back-crop) - var(--back-radius) + var(--back-radius) * 0.5) calc(100% - var(--edge-bottom) - var(--back-radius) + var(--back-radius) * 0.866),
+        calc(100% - var(--back-crop) - var(--back-radius) + var(--back-radius) * 0) calc(100% - var(--edge-bottom) - var(--back-radius) + var(--back-radius) * 1),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 100%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom)),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 95.8333%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.1698),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 91.6667%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.3212),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 87.5%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.4553),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 83.3333%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.5731),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 79.1667%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.6755),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 75%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.763),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 70.8333%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.8362),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 66.6667%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.8956),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 62.5%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.9415),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 58.3333%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.974),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 54.1667%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.9935),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 50%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 1),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 45.8333%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.9935),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 41.6667%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.974),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 37.5%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.9415),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 33.3333%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.8956),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 29.1667%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.8362),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 25%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.763),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 20.8333%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.6755),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 16.6667%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.5731),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 12.5%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.4553),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 8.3333%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.3212),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 4.1667%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom) - var(--bite) * 0.1698),
+        clamp(calc(var(--back-crop) + var(--back-radius)), 0%, calc(100% - var(--back-crop) - var(--back-radius))) calc(100% - var(--edge-bottom)),
+        calc(var(--back-crop) + var(--back-radius) + var(--back-radius) * 0) calc(100% - var(--edge-bottom) - var(--back-radius) + var(--back-radius) * 1),
+        calc(var(--back-crop) + var(--back-radius) + var(--back-radius) * -0.5) calc(100% - var(--edge-bottom) - var(--back-radius) + var(--back-radius) * 0.866),
+        calc(var(--back-crop) + var(--back-radius) + var(--back-radius) * -0.866) calc(100% - var(--edge-bottom) - var(--back-radius) + var(--back-radius) * 0.5),
+        calc(var(--back-crop) + var(--back-radius) + var(--back-radius) * -1) calc(100% - var(--edge-bottom) - var(--back-radius) + var(--back-radius) * 0)
+    );
+}
+
+/* Unbounded above - the frame keeps the sides - and held to the shared edge
+   below. */
+.carouselFront {
+    clip-path: polygon(
+        0 -100vh,
+        100% -100vh,
+        100% calc(100% - var(--edge-bottom)),
+        95.8333% calc(100% - var(--edge-bottom) - var(--bite) * 0.1698),
+        91.6667% calc(100% - var(--edge-bottom) - var(--bite) * 0.3212),
+        87.5% calc(100% - var(--edge-bottom) - var(--bite) * 0.4553),
+        83.3333% calc(100% - var(--edge-bottom) - var(--bite) * 0.5731),
+        79.1667% calc(100% - var(--edge-bottom) - var(--bite) * 0.6755),
+        75% calc(100% - var(--edge-bottom) - var(--bite) * 0.763),
+        70.8333% calc(100% - var(--edge-bottom) - var(--bite) * 0.8362),
+        66.6667% calc(100% - var(--edge-bottom) - var(--bite) * 0.8956),
+        62.5% calc(100% - var(--edge-bottom) - var(--bite) * 0.9415),
+        58.3333% calc(100% - var(--edge-bottom) - var(--bite) * 0.974),
+        54.1667% calc(100% - var(--edge-bottom) - var(--bite) * 0.9935),
+        50% calc(100% - var(--edge-bottom) - var(--bite) * 1),
+        45.8333% calc(100% - var(--edge-bottom) - var(--bite) * 0.9935),
+        41.6667% calc(100% - var(--edge-bottom) - var(--bite) * 0.974),
+        37.5% calc(100% - var(--edge-bottom) - var(--bite) * 0.9415),
+        33.3333% calc(100% - var(--edge-bottom) - var(--bite) * 0.8956),
+        29.1667% calc(100% - var(--edge-bottom) - var(--bite) * 0.8362),
+        25% calc(100% - var(--edge-bottom) - var(--bite) * 0.763),
+        20.8333% calc(100% - var(--edge-bottom) - var(--bite) * 0.6755),
+        16.6667% calc(100% - var(--edge-bottom) - var(--bite) * 0.5731),
+        12.5% calc(100% - var(--edge-bottom) - var(--bite) * 0.4553),
+        8.3333% calc(100% - var(--edge-bottom) - var(--bite) * 0.3212),
+        4.1667% calc(100% - var(--edge-bottom) - var(--bite) * 0.1698),
+        0% calc(100% - var(--edge-bottom))
+    );
+}
+
+/*
+ * The shared bottom edge.
+ *
+ * Open, it is a curve that only ever goes down: the middle stays on the
+ * frame's bottom and the corners are pushed --bite below it. The curve is the
+ * top of an ellipse as wide as the box either side of its centre, hung from
+ * the corners' line so that its arc meets both corners and rises --bite
+ * between them; each point's rise, as a share of --bite, is worked out ahead
+ * and written into the polygons above, 25 of them across.
+ *
+ * A polygon clip and not a mask. A mask over a group whose layers move with
+ * the cursor has the whole group repainted every frame, and in Chrome that
+ * flickers; a clip stays on the compositor.
+ *
+ * Closed - at rest on a photo with a hover to wait for - it is straight, the
+ * resting crop's height off the frame's bottom, with rounded corners.
+ * --edge-bottom is where the corners are, as an inset from the bottom of the
+ * box: the crop plus whatever of the corners' reach the curve is not using
+ * yet. So the middle is always the frame's bottom less the crop - it only
+ * ever goes down, and the corners go down further.
+ *
+ * At rest without the crop (touch, or a one-layer photo), it is open.
+ */
+.carouselEdge {
+    --bite: var(--bite-end);
+    --edge-bottom: calc(var(--back-crop) + var(--bite-end) - var(--bite));
+}
+
+/*
+ * And on a parallax photo, cropped in from the card's edge until the photo is
+ * hovered, when it opens out to the whole card - the whole screen, square at
+ * its top corners, its bottom edge curving up as it goes - so the layers read as standing apart until
+ * you reach for them. Cropped, not shrunk: the picture keeps its size and only
+ * less of it shows. Hover is the stage's, not the frame's, so moving onto an
+ * arrow laid over the photo keeps it open. Only where there is a hover to wait
+ * for: on touch the photo is whole.
+ */
+@media (hover: hover) and (pointer: fine) {
+    /* On both the background and the cut-outs, so their bottom edge is one
+       edge. Doubled, to win over .carouselEdge's own --bite. */
+    .carouselBackCrop.carouselBackCrop {
+        --back-crop: var(--rest-crop, 44px);
+        --back-crop-top: var(--rest-crop-top, 44px);
+        --back-radius: 12px;
+        --bite: 0px;
+        transition:
+            --back-crop 900ms cubic-bezier(0.22, 1, 0.36, 1),
+            --back-crop-top 900ms cubic-bezier(0.22, 1, 0.36, 1),
+            --back-radius 900ms cubic-bezier(0.22, 1, 0.36, 1),
+            --bite 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .carouselStage:hover .carouselBackCrop.carouselBackCrop {
+        --back-crop: 0px;
+        --back-crop-top: 0px;
+        --back-radius: 0px;
+        --bite: var(--bite-end);
+    }
+}
+
+/*
+ * On the full-width banner, one resting inset that the card, its caption and
+ * its controls all keep to: the card cropped --rest-crop in from the sides
+ * and the bottom, and --rest-crop-top from the top, clear of the header. The
+ * row of controls - the semester, the arrows, the dots - sits in the gap under
+ * the resting card, just outside it, over the page and white; the card opens
+ * down over it when hovered, where it reads inverted on the photo.
+ */
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+    .carouselStage {
+        --rest-crop: 72px;
+        --rest-crop-top: 112px;
+    }
+
+    /* Through the stage, as its own rule comes later in the file. The row
+       is 40px tall, the arrows' height: centred in the gap under the card. */
+    .carouselStage .carouselFooter {
+        left: calc(var(--rest-crop) - 8px);
+        right: calc(var(--rest-crop) - 8px);
+        bottom: calc((var(--rest-crop) - 40px) / 2);
+    }
+
+    .carouselStage:hover .carouselBackCrop.carouselBackCrop {
+        --back-crop-top: 0px;
+    }
+}
+
+/*
+ * Everything laid over the photo - see CarouselOverlay - as one group blended
+ * as a difference: white over the photo is the photo's own colours turned
+ * over, so the heading, a chevron or a dot is dark on light stone and light
+ * on a dark jacket. One group, so the page blends one surface over the moving
+ * photo rather than one per control. The group takes no pointer; the controls
+ * in it do.
+ */
+.overlayInk,
+.overlayLift {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    color: #fff;
+    pointer-events: none;
+}
+
+.overlayInk {
+    mix-blend-mode: difference;
+}
+
+.overlayInk button {
+    pointer-events: auto;
+}
+
+/*
+ * The same shapes again, plain, over the inversion: the light bias. Mixed in
+ * at this strength, the inversion leans well toward white - near white over
+ * dark suits, clearly light over mid-grey stone, where an inversion alone is
+ * grey too, and a light grey that still reads against bright stone.
+ */
+.overlayLift {
+    --light-bias: 0.65;
+    z-index: 3;
+    opacity: var(--light-bias);
+}
+
+/* Its chevrons answer the real ones' hover, which they sit over. */
+@media (hover: hover) and (pointer: fine) {
+    .carouselStage:has(.overlayInk .carouselPrev:hover) .overlayLift .carouselPrev .carouselChevron {
+        opacity: 1;
+        transform: translateX(-5px);
+    }
+
+    .carouselStage:has(.overlayInk .carouselNext:hover) .overlayLift .carouselNext .carouselChevron {
+        opacity: 1;
+        transform: translateX(5px);
+    }
+}
+
+/* The two arrows, side by side in the middle of the row. */
+.carouselArrows {
+    display: flex;
+    justify-self: center;
+}
+
+/* No fill; the square is the hit area. */
+.carouselArrow {
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: none;
+    padding: 0;
+    color: inherit;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+.carouselChevron {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.9;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.carouselArrow:hover .carouselChevron,
+.carouselArrow:focus-visible .carouselChevron {
+    opacity: 1;
+}
+
+/* A nudge the way it goes, on hover only: on a phone a tap would leave the
+   chevron pushed out until the next tap somewhere else. */
+@media (hover: hover) and (pointer: fine) {
+    .carouselPrev:hover .carouselChevron {
+        transform: translateX(-5px);
+    }
+
+    .carouselNext:hover .carouselChevron {
+        transform: translateX(5px);
+    }
+}
+
+.carouselArrow:focus-visible {
+    /* No box: the chevron coming up to full strength (above) is the mark. */
+    outline: none;
+    border-radius: 12px;
+}
+
+/*
+ * The semester and the dots, over the bottom of the photo and in from its
+ * edges the way the arrows are, inverting what is under them the same way.
+ * On the full-screen card, above its resting crop, so they sit on the photo
+ * either way.
+ */
+.carouselFooter {
+    position: absolute;
+    left: clamp(16px, 3vw, 48px);
+    right: clamp(16px, 3vw, 48px);
+    bottom: 4px;
+    z-index: 2;
+    /* Three columns, the outer two equal, so the arrows sit dead centre
+       however long the semester's name is. */
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: 0 12px;
+}
+
+.carouselFooter > .carouselDots {
+    justify-self: end;
+}
+
+.carouselLabel {
+    font-family: 'Paper Mono', monospace;
+    color: #fff;
+    font-size: clamp(1rem, 1.6vw, 1.25rem);
+    white-space: pre;
+}
+
+.visuallyHidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.carouselDots {
+    display: flex;
+    gap: 4px;
+}
+
+.carouselDot {
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+.carouselDot::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.45);
+    transition: background 0.2s ease, transform 0.2s ease, scale 0.2s ease;
+}
+
+.carouselDot:hover::after {
+    background: rgba(255, 255, 255, 0.75);
+}
+
+.carouselDotActive::after {
+    background: #fff;
+    transform: scale(1.25);
+}
+
+/* A little bigger under the pointer, to say it can be picked - on top of the
+   current one's own size, if it is that one. */
+.carouselDotHover::after {
+    scale: 1.3;
+}
+
+/* A phone's row is narrow: the dots and arrows close up to fit beside the
+   semester's name. */
+@media screen and (max-width: 600px) {
+    .carouselFooter {
+        gap: 8px;
+    }
+
+    .carouselDots {
+        gap: 0;
+    }
+
+    .carouselDot {
+        width: 18px;
+    }
+
+    .carouselArrow {
+        width: 32px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .carouselChevron {
+        transition: none;
+    }
+}

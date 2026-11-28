@@ -46,7 +46,6 @@ export default function Header() {
   const activeLink = (to) =>
     normalizePath(to) === currentPath ? `${styles.activeLink}` : '';
   const [active, setActive] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [renderBackdrop, setRenderBackdrop] = useState(false);
   const [backdropOpen, setBackdropOpen] = useState(false);
   const backdropOpenRef = useRef(false);
@@ -55,27 +54,6 @@ export default function Header() {
   const [menuPlay, setMenuPlay] = useState(0);
   const menuOpenRef = useRef(false);
   const menuClosedAtRef = useRef(-Infinity);
-
-  /*
-   * Whether the page is more than SCROLLED_AFTER down, from a marker at the top
-   * of the document going out of view rather than from reading scrollY on
-   * every scroll event: that read is a layout query, and on the home page,
-   * whose hero rewrites its stage every frame, it was making the browser
-   * restyle the stage a second time per frame just to answer it.
-   */
-  const scrollMarkerRef = useRef(null);
-
-  useEffect(() => {
-    const marker = scrollMarkerRef.current;
-
-    if (!marker) return undefined;
-
-    const observer = new IntersectionObserver(([entry]) => setScrolled(!entry.isIntersecting));
-
-    observer.observe(marker);
-
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!active) {
@@ -172,11 +150,8 @@ export default function Header() {
           aria-hidden="true"
         />
       )}
-      <div ref={scrollMarkerRef} className={styles.scrollMarker} aria-hidden="true" />
       <header
-        className={`${styles.header} ${scrolled ? styles.headerScrolled : ''} ${
-          active ? styles.headerMenuOpen : ''
-        }`}
+        className={`${styles.header} ${active ? styles.headerMenuOpen : ''}`}
         id="header"
       >
         <NavLink to="/">

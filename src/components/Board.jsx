@@ -15,6 +15,7 @@ import arriveAt from './arriveAt';
 import { clearHeaderTone, setHeaderTone } from './headerTone';
 import { isLite } from './liteMode';
 import OpensElsewhere from './OpensElsewhere';
+import TeamCarousel from './TeamCarousel';
 import LinkedInIcon from "./LinkedInIcon";
 import websiteicon from "../images/about/web.png";
 import coffeechaticon from "../images/about/coffeechat.png";
@@ -608,6 +609,8 @@ export default function Board() {
     <div ref={sheetRef} className={styles.sheet} aria-hidden="true">
       <span className={heroStyles.grid} />
     </div>
+    {/* The board each semester, before this one's. */}
+    <TeamCarousel />
     <section className={`${styles.contentSection} limitWidth`}>
       <button
         type="button"

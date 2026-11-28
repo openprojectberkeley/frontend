@@ -1,16 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import styles from "../css/About.module.css";
-import homeStyles from "../css/HomePage.module.css";
-import useScrollCue from './useScrollCue';
 import AboutScene from './AboutScene';
 import StarField, { useStarParallax } from './StarField';
-import TeamCarousel from './TeamCarousel';
-import { scrollBehavior } from './motion';
+import bannerImage from '../images/about/banner_midsems_fa26.jpg';
 
 export default function About() {
   const nextSectionRef = useRef(null);
-  const showScrollCue = useScrollCue();
   const reducedMotion = useReducedMotion();
   /*
    * Whether the opening has been reached, which plays its heading and mission
@@ -42,20 +38,14 @@ export default function About() {
 
   return (
     <>
-      <TeamCarousel />
-
-      <div className={`${styles.aboutTopHalf} limitWidth`}>
-        <button
-          type="button"
-          className={homeStyles.scrollCue}
-          aria-label="Scroll down"
-          onClick={() => nextSectionRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })}
-          style={{ opacity: showScrollCue ? 1 : 0, pointerEvents: showScrollCue ? 'auto' : 'none' }}
-        >
-          <span className={homeStyles.scrollCueMain}>⌄</span>
-          <span className={`${homeStyles.scrollCueEcho} ${homeStyles.scrollCueEcho1}`} aria-hidden="true">⌄</span>
-          <span className={`${homeStyles.scrollCueEcho} ${homeStyles.scrollCueEcho2}`} aria-hidden="true">⌄</span>
-        </button>
+      {/* The cover: the club at Fall 2026 midsems, with a curved bottom edge. */}
+      <div className={styles.aboutBanner}>
+        <img
+          src={bannerImage}
+          alt="Open Project members together in a lecture hall at Fall 2026 midsems"
+          className={styles.aboutBannerImage}
+          draggable={false}
+        />
       </div>
 
       {/* The opening the home page's hero used to end on: the heading, the
