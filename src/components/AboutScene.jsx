@@ -2,14 +2,15 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import styles from '../css/ImmersiveHero.module.css';
 import scramble from './scramble';
 import ScrambleText from './ScrambleText';
-import { aboutValues, MISSION, MISSION_PREFIX } from '../data/aboutValues';
+import { aboutValues, MISSION } from '../data/aboutValues';
 
 /*
  * The about page's opening, first built as the end of the home page's hero
  * and set the same way here: the hero's styles, and its stars - see
  * StarField.
  *
- * The heading and the mission sit side by side. The heading blurs in the way
+ * The heading - Our Mission; the page's own name is on its cover, see About -
+ * and the mission sit side by side. The heading blurs in the way
  * the hero's scene two overlays do; the mission then scrambles in from its
  * first letter to its last. Both are set off by `arrived`, which the about
  * page raises once the copy has scrolled into view and leaves raised - and
@@ -22,7 +23,6 @@ import { aboutValues, MISSION, MISSION_PREFIX } from '../data/aboutValues';
  * was tapped or pressed.
  */
 
-const MISSION_FULL = `${MISSION_PREFIX} ${MISSION}`;
 /* A beat after the heading has started to clear, then the sentence. */
 const MISSION_DELAY_MS = 250;
 const MISSION_MS = 1800;
@@ -32,13 +32,6 @@ const MISSION_MS = 1800;
  * noise at the leading edge, where this keeps it to a dozen or so.
  */
 const MISSION_HOLD = 0.08;
-/*
- * Where in the run the last letter of "Mission statement:" lands, and so
- * where its highlight sets off: the scramble starts letter i at i steps in and
- * holds it for MISSION_HOLD.
- */
-const MISSION_PREFIX_DONE =
-  ((MISSION_PREFIX.length - 1) * (1 - MISSION_HOLD)) / (MISSION_FULL.length - 1) + MISSION_HOLD;
 
 /*
  * The values' card. It wipes in from the left and its words are typed in
@@ -103,8 +96,7 @@ function FlashTitle({ text }) {
 }
 
 export default function AboutScene({ arrived, reducedMotion }) {
-  const prefixRef = useRef(null);
-  const restRef = useRef(null);
+  const missionRef = useRef(null);
   /* Whether the mission has been typed all the way in: it has no way out, so
      from then on it stays, and only the heading blurs out and in again. */
   const typedRef = useRef(false);
@@ -112,22 +104,17 @@ export default function AboutScene({ arrived, reducedMotion }) {
   // --- the mission ---------------------------------------------------------
   useEffect(() => {
     const write = (text) => {
-      if (prefixRef.current) prefixRef.current.textContent = text.slice(0, MISSION_PREFIX.length);
-      if (restRef.current) restRef.current.textContent = text.slice(MISSION_PREFIX.length);
+      if (missionRef.current) missionRef.current.textContent = text;
     };
 
-    const highlight = (on) => prefixRef.current?.classList.toggle(styles.highlightOn, on);
-
     if (reducedMotion || typedRef.current) {
-      write(MISSION_FULL);
-      highlight(true);
+      write(MISSION);
       return undefined;
     }
 
     // Empty until it is first reached.
     if (!arrived) {
       write('');
-      highlight(false);
       return undefined;
     }
 
@@ -137,9 +124,7 @@ export default function AboutScene({ arrived, reducedMotion }) {
     const step = (now) => {
       const progress = Math.min(1, Math.max(0, (now - start) / MISSION_MS));
 
-      write(scramble('', MISSION_FULL, progress, MISSION_HOLD));
-      // Once the label is all there, the highlight sweeps in under it.
-      if (progress >= MISSION_PREFIX_DONE) highlight(true);
+      write(scramble('', MISSION, progress, MISSION_HOLD));
       if (progress >= 1) typedRef.current = true;
       frame = progress < 1 ? window.requestAnimationFrame(step) : null;
     };
@@ -272,24 +257,17 @@ export default function AboutScene({ arrived, reducedMotion }) {
     <>
       <div className={styles.aboutHead}>
         <h2 className={`${styles.aboutTitle} ${arrived || reducedMotion ? styles.revealed : ''}`}>
-          About Us
+          Our Mission
         </h2>
 
         <p className={styles.aboutMission}>
-          <span className={styles.srOnly}>{MISSION_FULL}</span>
+          <span className={styles.srOnly}>{MISSION}</span>
           {/* The full sentence, invisible, holds the paragraph's shape so the
               lines do not reflow as the letters arrive over it. */}
           <span className={styles.missionSizer} aria-hidden="true">
-            {MISSION_FULL}
+            {MISSION}
           </span>
-          <span className={styles.missionLive} aria-hidden="true">
-            <span
-              ref={prefixRef}
-              className={`${styles.missionPrefix} ${styles.highlight}`}
-              style={{ '--hl': '#F9C12C' }}
-            />
-            <span ref={restRef} />
-          </span>
+          <span ref={missionRef} className={styles.missionLive} aria-hidden="true" />
         </p>
       </div>
 

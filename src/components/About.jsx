@@ -20,7 +20,8 @@ const BANNER_ALT = 'Open Project members together in a lecture hall at Fall 2026
 
 /*
  * The cover: the club at Fall 2026 midsems, its bottom edge curving up, its
- * layers drifting apart under the mouse as the Board page's carousel does.
+ * layers drifting apart under the mouse as the Board page's carousel does,
+ * and the page's name in white across the middle of it.
  */
 function AboutBanner() {
   const bannerRef = useRef(null);
@@ -32,21 +33,22 @@ function AboutBanner() {
     <div
       ref={bannerRef}
       className={styles.aboutBanner}
-      role="img"
-      aria-label={BANNER_ALT}
       onPointerMove={parallax.onPointerMove}
       onPointerLeave={parallax.onPointerLeave}
     >
-      {sources.map((src, depth) => (
-        <img
-          key={src}
-          src={src}
-          alt=""
-          className={styles.aboutBannerLayer}
-          style={{ '--depth': layerDepth(depth, sources.length) }}
-          draggable={false}
-        />
-      ))}
+      <div className={styles.aboutBannerPhoto} role="img" aria-label={BANNER_ALT}>
+        {sources.map((src, depth) => (
+          <img
+            key={src}
+            src={src}
+            alt=""
+            className={styles.aboutBannerLayer}
+            style={{ '--depth': layerDepth(depth, sources.length) }}
+            draggable={false}
+          />
+        ))}
+      </div>
+      <h1 className={styles.aboutBannerTitle}>About Us</h1>
     </div>
   );
 }

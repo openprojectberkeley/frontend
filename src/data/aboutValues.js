@@ -45,6 +45,5 @@ export const aboutValues = [
   },
 ];
 
-export const MISSION_PREFIX = 'Mission statement:';
 export const MISSION =
   'We strive to build an open community for creators passionate about working on tech projects most meaningful to them.';

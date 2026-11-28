@@ -28,9 +28,10 @@
     position: relative;
     z-index: 1;
     width: 100%;
-    /* Wider than the photo: its top - the ceiling - is cut off (see
+    /* Much wider than the photo: about a third of it, off its top - the
+       ceiling and the projector screen - is cut off (see
        .aboutBannerLayer). */
-    aspect-ratio: 3 / 1;
+    aspect-ratio: 3.7 / 1;
     min-height: 220px;
     max-height: 70vh;
     overflow: hidden;
@@ -72,8 +73,11 @@
  * One of the cover's layers, or the flat photo. Every layer is the size that
  * covers the banner - the photo is 2000 by 833 - and scaled up a little so
  * the background never pulls its edge into view. The banner is shorter than
- * the photo, so it is set as object-position would 70% of the way down it:
- * mostly the ceiling is lost, the seats in front kept.
+ * the photo, so it is set as object-position would 89% of the way down it:
+ * about a third of the photo is lost off its top - the ceiling and the
+ * screen, down to a little over the back row's heads - and only a sliver off its
+ * bottom, enough for the seats in front to rise with the mouse without
+ * lifting their edge into view.
  *
  * --parallax-x / --parallax-y come from the banner (see parallaxLayers), -1
  * to 1 across it; --depth runs from the background's share up to 1 for the
@@ -85,9 +89,10 @@
  */
 .aboutBannerLayer {
     --parallax-reach-x: 28px;
-    --parallax-reach-y: 14px;
+    /* No more than the room a short banner leaves under the photo. */
+    --parallax-reach-y: min(14px, 2.8cqh);
     --parallax-reach-scroll: 40cqh;
-    --focus-y: 70%;
+    --focus-y: 89%;
     position: absolute;
     top: var(--focus-y);
     left: 50%;
@@ -112,6 +117,53 @@
     will-change: transform;
     user-select: none;
     pointer-events: none;
+}
+
+/* The photo, filling the banner; the layers are sized against the banner. */
+.aboutBannerPhoto {
+    position: absolute;
+    inset: 0;
+}
+
+/* A shade over the whole photo, every layer at once, so the white title on
+   it reads. */
+.aboutBannerPhoto::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 7, 16, 0.42);
+    pointer-events: none;
+}
+
+/*
+ * The page's name, in white over the middle of the photo, which is shaded
+ * to let it read (see .aboutBannerPhoto). The pointer goes through it to the
+ * photo.
+ */
+.aboutBannerTitle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    margin: 0;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-title);
+    font-weight: 400;
+    font-size: clamp(2.75rem, 7vw, 6rem);
+    line-height: 1;
+    white-space: nowrap;
+    color: #fff;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* Narrower than about 3.2 times its least height, the banner is held at that
+   height and the photo has hardly any more height than it to crop: kept
+   centred, so the little there is is left above and below alike. */
+@media (max-width: 704px) {
+    .aboutBannerLayer {
+        --focus-y: 50%;
+    }
 }
 
 /*
