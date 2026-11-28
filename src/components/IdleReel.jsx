@@ -12,8 +12,13 @@ const FADE_MS = 900;
 /* How often to look for the opening having finished, while it plays. */
 const INTRO_POLL_MS = 200;
 
-/* Anything that counts as somebody being there. */
-const ACTIVITY = ['scroll', 'wheel', 'pointermove', 'pointerdown', 'keydown', 'touchstart'];
+/* Somebody going somewhere: these put the reel away. */
+const DISMISS = ['scroll', 'wheel', 'pointerdown', 'touchstart'];
+/* Pressing a key holds the reel off, but does not put it away once it is up;
+   a key that scrolls the page dismisses it by the scroll. Moving the pointer
+   does neither: the reel comes up under a moving cursor, and the sky blob
+   the pointer paints goes on over it, tinted into the clip - see
+   .idleReel[data-awake] ~ .titleStatic. */
 
 const shuffled = (length) => {
   const order = Array.from({ length }, (_, index) => index);
@@ -27,10 +32,10 @@ const shuffled = (length) => {
 };
 
 /*
- * The top of the home page's attract mode: when nobody has scrolled, moved the
- * pointer or pressed a key for a few seconds, the backdrop fades over to a
+ * The top of the home page's attract mode: when nobody has clicked, scrolled
+ * or pressed a key for a few seconds, the backdrop fades over to a
  * blurred, darkened reel of community clips, each played through once from
- * start to finish, going round all of them. Anything at all brings the
+ * start to finish, going round all of them. A click or a scroll brings the
  * backdrop straight back.
  *
  * Two videos, front and back: the back one loads while the front plays, and
@@ -215,6 +220,14 @@ export default function IdleReel({ playheadRef, topUntil }) {
       arm();
     };
 
+    /* A key while it is down: somebody is there, and the wait starts over. */
+    const onKey = () => {
+      if (awake) return;
+
+      lastActivity = performance.now();
+      arm();
+    };
+
     const onVisibility = () => {
       if (document.hidden) {
         sleep();
@@ -227,12 +240,14 @@ export default function IdleReel({ playheadRef, topUntil }) {
       video.addEventListener('timeupdate', onProgress);
       video.addEventListener('ended', onProgress);
     });
-    ACTIVITY.forEach((type) => window.addEventListener(type, onActivity, { passive: true }));
+    DISMISS.forEach((type) => window.addEventListener(type, onActivity, { passive: true }));
+    window.addEventListener('keydown', onKey, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
     arm();
 
     return () => {
-      ACTIVITY.forEach((type) => window.removeEventListener(type, onActivity));
+      DISMISS.forEach((type) => window.removeEventListener(type, onActivity));
+      window.removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onVisibility);
       window.clearTimeout(idleTimer);
       window.clearTimeout(refillTimer);

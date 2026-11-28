@@ -30,6 +30,7 @@ import { whereWeWork, whereWeWorkRound, whereWeWorkRowScale } from '../data/wher
 import speechbubble from '../images/speechbubbles.png';
 import star from '../images/star.png';
 import triangle from '../images/triangle.png';
+import astronaut from '../images/circle.png';
 
 /* The wordmark beside the logo, a word at a time: each letter is its own
    element so it can lean away from the pointer - see useTitleRepel. */
@@ -779,6 +780,9 @@ const COMMUNITY_BODY = (
  * button blurs in as the line finishes (see .homeJoinCta) and back out above
  * it. It is .ctaButton bare, the one under the wordmark: nothing at rest but
  * its label, and the cream wipe on hover.
+ *
+ * Behind it all, off to the right, the apply page's astronaut, floating the
+ * same way and coming up as the line starts - see .homeJoinAstronaut.
  */
 const DEADLINE_YELLOW = '#F9C12C';
 const HOME_JOIN_RUNS = [
@@ -791,6 +795,12 @@ const HOME_JOIN_RUNS = [
 function HomeJoin({ shown }) {
   return (
     <div className={styles.homeJoin}>
+      <span
+        className={`${styles.homeJoinAstronaut} ${shown ? styles.homeJoinAstronautShown : ''}`}
+        aria-hidden="true"
+      >
+        <img src={astronaut} alt="" />
+      </span>
       <TypedRuns
         runs={HOME_JOIN_RUNS}
         arrived={shown}

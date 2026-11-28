@@ -659,11 +659,11 @@
 }
 
 /*
- * The mark and the name take a luminance mask while the opening brings them
- * in - see useTitleReveal - and are let paint past their own boxes under it,
- * since the float carries the mark a little out of its box.
+ * The name takes a luminance mask while the opening brings it in - see
+ * useTitleReveal - and is let paint past its own box under it, for the
+ * letters the pointer pushes a little out of it. The mark is masked inside its
+ * own SVG instead.
  */
-.markBox,
 .wordmarkTyped {
   mask-repeat: no-repeat;
   -webkit-mask-repeat: no-repeat;
@@ -775,6 +775,17 @@
 .idleReel[data-front='0'] .idleClip:nth-child(1),
 .idleReel[data-front='1'] .idleClip:nth-child(2) {
   opacity: 1;
+}
+
+/*
+ * With the reel up, the pointer's sky blob (see useSkyBlob) stops being paint
+ * over the backdrop and becomes a tint in the clip: the blend keeps the
+ * clip's own light and dark and takes only the heat's hue, so what is under
+ * the trail shows through it, coloured. The blob canvas comes after the reel
+ * in the stage, hence the sibling selector.
+ */
+.idleReel[data-awake] ~ .titleStatic {
+  mix-blend-mode: color;
 }
 
 /*
@@ -2674,10 +2685,75 @@
  * centred on the stage.
  */
 .homeJoin {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+}
+
+/*
+ * The apply page's astronaut (see Apply.module.css .circle), at about its size
+ * there: large, taking no room, behind the words and pushed off to the right
+ * of them, so it can run off the stage's right edge on a narrow screen.
+ * Dimmed the same, so the helmet's white does not take the white words over
+ * it. Fades up as the line starts typing and out when it goes.
+ */
+.homeJoinAstronaut {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: clamp(260px, 40vw, 600px);
+  translate: calc(-50% + clamp(7rem, 24vw, 24rem)) -50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 900ms ease;
+}
+
+.homeJoinAstronautShown {
+  opacity: 0.6;
+}
+
+.homeJoinAstronaut img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+  transform-origin: center center;
+  animation: astronautOrbit 20s ease-in-out infinite;
+}
+
+/* The apply page's floatOrbit. */
+@keyframes astronautOrbit {
+  0% {
+    transform: translate(-2%, -1%) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translate(6%, -4%) rotate(2deg) scale(1.01);
+  }
+  50% {
+    transform: translate(-3%, 5%) rotate(-1.5deg) scale(0.995);
+  }
+  75% {
+    transform: translate(4%, 3%) rotate(1deg) scale(1.005);
+  }
+  100% {
+    transform: translate(-2%, -1%) rotate(0deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homeJoinAstronaut {
+    transition: none;
+  }
+
+  .homeJoinAstronaut img {
+    animation: none;
+  }
 }
 
 /* Typed in - see TypedRuns. Positioned, as the live copy is laid over the

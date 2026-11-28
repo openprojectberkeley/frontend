@@ -94,7 +94,8 @@ import retreat_9_27_25_2 from '../images/community/thumb/retreat_9-27-25_2.jpg';
 import retreat_9_27_25_3 from '../images/community/thumb/retreat_9-27-25_3.jpg';
 import retreat_9_27_25_4 from '../images/community/thumb/retreat_9-27-25_4.jpg';
 import chessblitz_taco_bell_11_9_25 from '../images/community/thumb/chessblitz_taco_bell_11-9-25.jpg';
-import banquet_12_8_25 from '../images/community/thumb/banquet_12-8-25.jpg';
+import banquet_12_8_25_1 from '../images/community/thumb/banquet_12-8-25_1.jpg';
+import banquet_12_8_25_2 from '../images/community/thumb/banquet_12-8-25_2.jpg';
 import chessblitz_arcade_12_11_25 from '../images/community/thumb/chessblitz_arcade_12-11-25.jpg';
 import retreat_2_21_26 from '../images/community/thumb/retreat_2-21-26.jpg';
 import retreat_2_21_26_1 from '../images/community/thumb/retreat_2-21-26_1.jpg';
@@ -141,17 +142,18 @@ import exec_social_5_4_26_1 from '../images/community/videos/exec_social_5-4-26_
 import exec_social_5_4_26_1_poster from '../images/community/videos/exec_social_5-4-26_1-poster.jpg';
 
 export const communityMoments = [
-  { image: retreat_9_28_24, date: '9-28-24', caption: 'retreat fa24', stagger: 156, lane: 0, z: 0.92 },
-  { image: retreat_9_28_24_1, date: '9-28-24', caption: 'retreat fa24', stagger: 166, lane: 94, z: 0.88 },
-  { image: retreat_2_27_25, date: '2-27-25', caption: 'retreat sp25', stagger: 192, lane: 4, z: 0.92 },
-  { image: chessblitz_sf_5_4_25, date: '5-4-25', caption: 'chessblitz sf sp25', stagger: 238, lane: 48, z: 1.25 },
+  { image: retreat_9_28_24, date: '9-28-24', caption: 'retreat fa24', stagger: 162, lane: 44, z: 1.03 },
+  { image: retreat_9_28_24_1, date: '9-28-24', caption: 'retreat fa24', stagger: 156, lane: 0, z: 0.92 },
+  { image: retreat_2_27_25, date: '2-27-25', caption: 'retreat sp25', stagger: 166, lane: 94, z: 0.88 },
+  { image: chessblitz_sf_5_4_25, date: '5-4-25', caption: 'chessblitz sf sp25', stagger: 192, lane: 4, z: 0.92 },
   // { image: retreat_9_27_25, date: '9-27-25', caption: 'retreat fa25', stagger: 120, lane: 16, z: 0.86 },
-  { image: retreat_9_27_25_1, date: '9-27-25', caption: 'retreat fa25, bodega bay', stagger: 183, lane: 0, z: 0.61 },
+  { image: retreat_9_27_25_1, date: '9-27-25', caption: 'retreat fa25, bodega bay', stagger: 238, lane: 48, z: 1.25 },
   // { image: retreat_9_27_25_2, date: '9-27-25', caption: 'retreat fa25, bodega bay', stagger: 135, lane: 65, z: 0.86 },
   // { image: retreat_9_27_25_3, date: '9-27-25', caption: 'retreat fa25, bodega bay', stagger: 128, lane: 15, z: 0.68 },
   // { image: retreat_9_27_25_4, date: '9-27-25', caption: 'retreat fa25, bodega bay', stagger: 155, lane: 30, z: 1.04 },
   // { image: chessblitz_taco_bell_11_9_25, date: '11-9-25', caption: 'chessblitz taco bell pacifica', stagger: 145, lane: 42, z: 0.76 },
-  { image: banquet_12_8_25, date: '12-8-25', caption: 'yacht banquet fa25, chessblitz', stagger: 282, lane: 81, z: 1.24 },
+  { image: banquet_12_8_25_2, date: '12-8-25', caption: 'yacht banquet fa25', stagger: 183, lane: 0, z: 0.61 },
+  { image: banquet_12_8_25_1, date: '12-8-25', caption: 'yacht banquet fa25', stagger: 282, lane: 81, z: 1.24 },
   // { image: chessblitz_arcade_12_11_25, date: '12-11-25', caption: 'chessblitz dave n busters', stagger: 201, lane: 22, z: 1.08 },
   { image: retreat_2_21_26, date: '2-21-26', caption: 'retreat sp26', stagger: 257, lane: 33, z: 1.01 },
   // { image: retreat_2_21_26_1, date: '2-21-26', caption: 'retreat sp26', stagger: 204, lane: 9, z: 0.94 },
@@ -168,9 +170,9 @@ export const communityMoments = [
   // { image: squid_game_4_17_26, date: '4-17-26', caption: 'squid game social', stagger: 280, lane: 65, z: 0.86 },
   // { image: squid_game_4_17_26_1, date: '4-17-26', caption: 'squid game social', stagger: 292, lane: 23, z: 0.9 },
   // { video: squid_game_4_17_26_2, poster: squid_game_4_17_26_2_poster, date: '4-17-26', caption: 'squid game social', stagger: 265, lane: 5, z: 0.74 },
-  { image: rockettes_sf_5_2_26, date: '5-2-26', caption: 'rockettes sf scavenger hunt', stagger: 295, lane: 33, z: 0.9 },
+  { image: rockettes_sf_5_2_26, date: '5-2-26', caption: 'sf scavenger hunt', stagger: 295, lane: 33, z: 0.9 },
   // { video: rockettes_sf_5_2_26_1, poster: rockettes_sf_5_2_26_1_poster, date: '5-2-26', caption: 'rockettes sf scavenger hunt', stagger: 284, lane: 35, z: 0.76 },
-  { image: midsems_fa26_10_15_26, date: '10-15-26', caption: 'midsems fa26, cloudtcp', stagger: 341, lane: 72, z: 1.06 },
+  { image: midsems_fa26_10_15_26, date: '10-15-26', caption: 'midsems fa26', stagger: 341, lane: 72, z: 1.06 },
   // { image: banquet_5_5_26, date: '5-5-26', caption: 'banquet sp26', stagger: 285, lane: 20, z: 0.7 },
   { image: banquet_5_5_26_1, date: '5-5-26', caption: 'banquet sp26', stagger: 310, lane: 0, z: 0.87 },
   // { image: banquet_5_5_26_2, date: '5-5-26', caption: 'banquet sp26', stagger: 430, lane: 46, z: 1.16 },

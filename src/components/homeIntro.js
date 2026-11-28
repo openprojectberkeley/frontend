@@ -16,10 +16,10 @@
  * which lets them all go together.
  */
 export const INTRO = {
-  /* The title arriving in large blocks. The backdrop's swell and the
-     header's drop are in the stylesheets, on the same clock. */
+  /* The title sweeping in, left to right, in small blocks. The backdrop's
+     swell and the header's drop are in the stylesheets, on the same clock. */
   revealFrom: 350,
-  revealTo: 1350,
+  revealTo: 1000,
   /* The call to action scrambling in. */
   ctaFrom: 1500,
   ctaFor: 700,
