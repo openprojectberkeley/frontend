@@ -22,6 +22,7 @@
  *             left out)
  */
 export const carouselSemesters = [
+  { label: 'Fall 2026', parallax: 0.6, shiftX: 0.03, shiftY: -0.05, back: 1 },
   { label: 'Spring 2026', parallax: 0.6, zoom: 1.05, back: 1 },
   { label: 'Fall 2025', parallax: 0.6, shiftX: -0.03, back: 1 },
   { label: 'Spring 2025', back: 2 },

@@ -34,6 +34,25 @@ export const layerDepth = (depth, count) =>
   count > 1 ? PARALLAX_BACK + (1 - PARALLAX_BACK) * (depth / (count - 1)) : 0;
 
 /*
+ * Where a frame's centre sits from the window's, -1 with it a frame below the
+ * window to 1 with it gone off the top, for the frame's top `top` from the
+ * window's top and its height `height`.
+ */
+const scrollPosition = (top, height) => {
+  const half = window.innerHeight / 2;
+  const raw = (half - (top + height / 2)) / (half + height / 2);
+  return Math.max(-1, Math.min(1, raw));
+};
+
+/*
+ * The --parallax-scroll (see useParallax) a frame `height` tall, `pageTop`
+ * from the top of the page, has reached as its top edge leaves the window -
+ * the most any layer has sunk while that edge is still in sight.
+ */
+export const scrollAtTopExit = (pageTop, height) =>
+  Math.max(0, scrollPosition(0, height) - scrollPosition(pageTop, height));
+
+/*
  * Follows the mouse over the frame and eases the layers toward it, writing
  * the offset to the frame as --parallax-x / --parallax-y (-1 to 1) so the
  * layers move without re-rendering. Leaving the frame eases them home. Touch,
@@ -69,20 +88,11 @@ export function useParallax(frameRef, disabled) {
     let pending = null;
     let last = null;
 
-    // Where the frame's centre sits from the window's, -1 with it a frame
-    // below the window to 1 with it gone off the top, its centre `top` + half
-    // its height from the window's top.
-    const at = (top, height) => {
-      const half = window.innerHeight / 2;
-      const raw = (half - (top + height / 2)) / (half + height / 2);
-      return Math.max(-1, Math.min(1, raw));
-    };
-
     const update = () => {
       pending = null;
       const rect = el.getBoundingClientRect();
-      const now = at(rect.top, rect.height);
-      const fromTop = at(rect.top + window.scrollY, rect.height);
+      const now = scrollPosition(rect.top, rect.height);
+      const fromTop = scrollPosition(rect.top + window.scrollY, rect.height);
       const value = Math.max(0, now - fromTop).toFixed(4);
 
       // Off the window it stops changing: no need to keep restyling it.

@@ -122,13 +122,15 @@
  */
 .carouselLayer {
     --parallax-reach-x: 28px;
+    /* TeamCarousel's REACH_Y mirrors it. */
     --parallax-reach-y: 14px;
     /* How far the background sinks as the page scrolls by - see
        useParallax. A share of the card's height: the background, the only
        layer that reaches the photo's top, is given the room above to sink
-       into (see below). */
+       into (see below). TeamCarousel's SCROLL_REACH mirrors it. */
     --parallax-reach-scroll: 12cqh;
-    /* How much bigger than the frame every layer is drawn - see above. */
+    /* How much bigger than the frame every layer is drawn - see above.
+       TeamCarousel's layerScale mirrors it. */
     --layer-scale: calc((1.06 + 2 * max(var(--shift-x, 0), -1 * var(--shift-x, 0))) * var(--zoom, 1));
     position: absolute;
     top: 50%;
@@ -157,12 +159,17 @@
 /*
  * The background - a photo's first layer, the only one that reaches its top
  * edge (the cut-outs above it are clear there) - drawn taller, grown up from
- * its bottom edge, by as much as it sinks on the way out of the window, so
- * that edge stays above the card. Only while the scroll is followed
- * (--parallax-live): the flat photo holds still and keeps its framing.
+ * its bottom edge, so that edge stays above the card as it sinks on the way
+ * out of the window. Only by --scroll-grow, what the photo lacks of the room
+ * above the card it needs - worked out per photo by TeamCarousel (see
+ * scrollGrow there), and none for one that already reaches high enough. Any
+ * growth pulls the background up off the cut-outs in front, more the higher
+ * up the photo, so a photo with the room gets none and lines up exactly.
+ * Only while the scroll is followed (--parallax-live): the flat photo holds
+ * still and keeps its framing.
  */
 .carouselBack .carouselPanel > .carouselLayer:first-child {
-    --scroll-room: calc(1 + var(--parallax-live, 0) * 0.09);
+    --scroll-room: calc(1 + var(--parallax-live, 0) * var(--scroll-grow, 0));
 }
 
 /* Only the photo on show is kept as layers of its own on the GPU. The ones

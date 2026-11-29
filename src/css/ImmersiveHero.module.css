@@ -187,6 +187,23 @@
 }
 
 /*
+ * The line under the name, between it and the button. Quieter than both: the
+ * body face, small and a little dimmed. Leaves with the button - the component
+ * gives it .ctaGone at the same moment - on the same blur-and-fade, so no
+ * opacity is set here for .ctaGone to have to beat.
+ */
+.tagline {
+  margin: clamp(0.75rem, 2vh, 1.5rem) 0 0;
+  font-family: 'Paper Mono', monospace;
+  font-size: clamp(0.95rem, 1.7vw, 1.3rem);
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  text-align: center;
+  color: rgba(255, 253, 248, 0.78);
+  transition: opacity 500ms ease, filter 500ms ease;
+}
+
+/*
  * The one thing to do about the title, directly under it and only in scene
  * one - the playhead fades it out, and takes its clicks away with it, as the
  * zoom gets going.
@@ -464,26 +481,37 @@
   transform-origin: 0 0;
 }
 
+/*
+ * The mark's float, on a wrapper the same size as the <svg> so its
+ * percentages move it exactly as they would the mark itself, and so the
+ * disc's stat inside it floats as part of the mark.
+ *
+ * Always animating, and held at a standstill until the zoom begins, rather
+ * than having the animation added and removed.
+ *
+ * Adding it mid-scene jumps the mark to whatever pose the keyframes are at by
+ * then, and since the bar and the arc are inside the same SVG they are
+ * teleported with it. Pausing and resuming is continuous in both directions:
+ * it resumes from exactly where it stopped, and stops exactly where it is.
+ *
+ * floatOrbitRest rather than floatOrbit because a paused animation holds its
+ * 0% pose, and this one's is the untouched logo - no delay, for the same
+ * reason.
+ */
+.markFloat {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: floatOrbitRest 23s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
 .mark {
   display: block;
   height: 100%;
   width: auto;
   transform-box: fill-box;
-  /*
-   * Always animating, and held at a standstill until the zoom begins, rather
-   * than having the animation added and removed.
-   *
-   * Adding it mid-scene jumps the mark to whatever pose the keyframes are at by
-   * then, and since the bar and the arc are inside the same SVG they are
-   * teleported with it. Pausing and resuming is continuous in both directions:
-   * it resumes from exactly where it stopped, and stops exactly where it is.
-   *
-   * floatOrbitRest rather than floatOrbit because a paused animation holds its
-   * 0% pose, and this one's is the untouched logo - no delay, for the same
-   * reason.
-   */
-  animation: floatOrbitRest 23s ease-in-out infinite;
-  animation-play-state: paused;
   /* The bar and the arc fly past the viewBox on their way out, and must not be
      clipped back into the mark's own box when they do. */
   overflow: visible;
@@ -993,31 +1021,8 @@
   /* A phone's block is already most of the screen wide, so the inset there is
      just a gutter; the deep one is set below. */
   left: clamp(1rem, 6vw, 2.5rem);
-  transform: translateY(calc(-50% + var(--disc-drift, 0px) - var(--disc-push, 0px)));
+  transform: translateY(calc(-50% + var(--disc-drift, 0px)));
   will-change: transform, opacity;
-}
-
-/*
- * On a phone the two blocks share the width, so the projects copy coming up
- * underneath pushes this one up ahead of it rather than running into it.
- *
- * Both are worked out in the stage's terms. This block's bottom: its middle
- * at half the stage, plus the drift, plus half its height. The projects
- * copy's top: its bubble's middle - the foot of the stage, plus the bubble's
- * --pad, less --rise of its --speed, as .bubble has it - less half that
- * copy's height. The push is however far the first is past the second, with
- * a gap between, and nothing when they are apart.
- *
- * Half the stage is 50vh, the stage being 100vh tall.
- */
-@media (max-width: 760px) {
-  .discCopy {
-    --disc-push: max(
-      0px,
-      var(--disc-drift, 0px) + var(--disc-h, 0px) / 2 + var(--projects-h, 0px) / 2 + 1.5rem
-        - 50vh - var(--projects-pad, 0px) + var(--rise, 0) * var(--projects-speed, 0px)
-    );
-  }
 }
 
 /*
@@ -1032,6 +1037,8 @@
  */
 .discCopy,
 .overlayCopy,
+.discStat,
+.bubbleStat,
 .arcTitle,
 .aboutTitle {
   opacity: 0;
@@ -1346,10 +1353,6 @@
  * hard to read, and all of them prime, so no two lines ever come back into step
  * with each other or with the shapes behind them.
  */
-.copyGroup {
-  animation: none;
-}
-
 .drift1 {
   animation: floatOrbitSoft 37s ease-in-out -5s infinite;
 }
@@ -1409,63 +1412,6 @@
   text-align: left;
 }
 
-/*
- * The marker that wipes in behind the copy once the circles have got busy
- * enough to fight it.
- *
- * Inline with box-decoration-break: clone, so the background is drawn once per
- * line box and hugs the ragged ends of the text, rather than as the one
- * rectangle a block element would give. The background grows from 0% to 100%
- * of each line's width, which is what makes it wipe left to right.
- *
- * #22114F is the footer's background - a colour the site already uses, dark
- * enough to carry white text at about 15:1.
- */
-/*
- * The marker that wipes in behind the copy once the circles have got busy
- * enough to fight it.
- *
- * Inline with box-decoration-break: clone, so the background is drawn once per
- * line box and hugs the ragged ends of the text, rather than as the one
- * rectangle a block element would give. The background grows from 0% to 100%
- * of each line's width, which is what makes it wipe left to right.
- *
- * Vertical padding is what gives the band its height, and on an inline box it
- * costs no layout.
- *
- * --ink-colour comes from the component: a darkened version of the circle the
- * copy is lying on, so each block's marker belongs to its own backdrop.
- */
-.ink {
-  display: inline;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  padding: 0.2em 0.34em;
-  background-image: linear-gradient(var(--ink-colour, #22114F), var(--ink-colour, #22114F));
-  background-repeat: no-repeat;
-  background-size: 0% 100%;
-  border-radius: 3px;
-  transition: background-size 760ms cubic-bezier(0.3, 0.7, 0.2, 1);
-}
-
-.highlighted .ink {
-  background-size: 100% 100%;
-}
-
-/*
- * Paragraph after paragraph: each starts as the one above it finishes, so the
- * block fills from the top rather than lighting up at once. The gaps are close
- * to the transition's own 760ms, which is what makes them read as separate
- * strokes instead of one.
- */
-.highlighted .overlayBody:nth-of-type(1) .ink {
-  transition-delay: 600ms;
-}
-
-.highlighted .overlayBody:nth-of-type(2) .ink {
-  transition-delay: 1200ms;
-}
-
 .overlayTitle {
   margin: 0 0 0.55em;
   /* The title face, at the weight it actually ships and with the tracking the
@@ -1521,7 +1467,7 @@
 .drift3,
 .drift4,
 .drift5,
-.mark {
+.markFloat {
   will-change: transform;
   transform-origin: center center;
 }
@@ -1606,10 +1552,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ink {
-    transition: none;
-  }
-
   .bubbleCircle,
   .floatSlow,
   .floatSlower,
@@ -1621,7 +1563,7 @@
   .drift3,
   .drift4,
   .drift5,
-  .markFloating,
+  .markFloat,
   .markDisc,
   .markShadow,
   .markBar,
@@ -1665,21 +1607,77 @@
   }
 }
 
-.overlayBody {
-  margin: 0 0 1em;
-  font-size: clamp(0.9rem, 1.35vw, 1.05rem);
-  line-height: 1.6;
+/*
+ * A stat in the middle of its circle: the number large in the title face, the
+ * label under it, centred on each other and on the circle.
+ */
+.circleStat {
+  display: block;
+  margin: 0;
+  text-align: center;
+  color: #FFFFFF;
+  white-space: nowrap;
 }
 
-.overlayBody:last-child {
-  margin-bottom: 0;
+.statValue {
+  display: block;
+  font-family: var(--font-title);
+  font-weight: 400;
+  letter-spacing: normal;
+  font-size: clamp(3.4rem, 7.8vw, 6.75rem);
+  line-height: 1;
 }
 
-/* The accent words keep their emphasis without a colour that would disappear
-   into the circle behind them. */
-.overlayBody strong {
-  font-weight: 700;
-  color: #FAF3E0;
+.statLabel {
+  display: block;
+  font-family: 'Paper Mono', monospace;
+  margin-top: 0.55em;
+  font-size: clamp(1.08rem, 1.8vw, 1.45rem);
+  letter-spacing: 0.04em;
+}
+
+/*
+ * The rising bubble's stat, inside .bubbleCircle itself, so the circle's float
+ * carries it as part of the circle. Over the ::after that draws the circle -
+ * which, coming last, would otherwise paint over it - by a z-index of its own.
+ */
+.bubbleStat {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/*
+ * The disc's stat, inside the mark's float wrapper and set at the disc's
+ * centre, which the component gives as left and top. The wrapper is shrunk by
+ * .markScale's 1 / --mark-ss and then zoomed by the lockup's --zoom, so this
+ * scales by the inverse of both and comes out at its own size: it floats and
+ * travels as part of the disc without being zoomed with it.
+ *
+ * Scaled before it is centred, from its own top left, so the centring is in
+ * its own unscaled size.
+ */
+.discStat {
+  position: absolute;
+  transform-origin: 0 0;
+  transform: scale(calc(var(--mark-ss, 1) / var(--zoom, 1))) translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* The disc is the bigger of the two circles, so its stat is set larger. */
+.discStat .statValue {
+  font-size: clamp(4.25rem, 9.75vw, 8.4rem);
+}
+
+/* The label only grows where the disc has room for it: on a phone the disc
+   sits part off the left edge, and a wider label would run off with it. */
+@media (min-width: 761px) {
+  .discStat .statLabel {
+    font-size: clamp(1.35rem, 2.25vw, 1.8rem);
+  }
 }
 
 /*
@@ -1873,18 +1871,13 @@
   color: #F9C12C;
 }
 
-/* The same orange the page's own Community section emphasised with, kept so
-   the paragraph reads as the one that used to be below rather than a new
-   one. */
-.communityHighlight {
-  color: #FF9C03;
-}
-
+/* One sentence, the mission, so it is set larger and narrower than the
+   paragraph that used to sit here. */
 .communityBody {
   margin: 0;
-  max-width: 62ch;
-  font-size: clamp(0.95rem, 1.5vw, 1.2rem);
-  line-height: 1.55;
+  max-width: 40ch;
+  font-size: clamp(1.15rem, 2.1vw, 1.65rem);
+  line-height: 1.45;
   color: #1A1A1A;
 }
 
@@ -2550,6 +2543,17 @@
 
 .stillBody:last-child {
   margin-bottom: 0;
+}
+
+/* The stats and the mission, as the moving scenes set them. */
+.stillStat {
+  color: #FAF3E0;
+}
+
+.stillMission {
+  max-width: 40ch;
+  font-size: clamp(1.15rem, 2.1vw, 1.5rem);
+  line-height: 1.45;
 }
 
 .stillBody strong {
@@ -3324,7 +3328,7 @@
  * filling it. And the band fades out as it leaves with the heading
  * (--arc-leave).
  */
-:global(html.op-lite) .mark,
+:global(html.op-lite) .markFloat,
 :global(html.op-lite) .starSpin,
 :global(html.op-lite) .bubbleCircle,
 :global(html.op-lite) .drift1,
@@ -3345,6 +3349,8 @@
 :global(html.op-lite) .ctaGone,
 :global(html.op-lite) .discCopy,
 :global(html.op-lite) .overlayCopy,
+:global(html.op-lite) .discStat,
+:global(html.op-lite) .bubbleStat,
 :global(html.op-lite) .arcTitle,
 :global(html.op-lite) .aboutTitle,
 :global(html.op-lite) .momentImage,

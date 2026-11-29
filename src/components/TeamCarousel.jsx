@@ -3,7 +3,7 @@ import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion
 import styles from "../css/TeamCarousel.module.css";
 import { useScrambleSwap } from './ScrambleText';
 import { carouselSemesters } from '../data/teamCarousel';
-import { layerDepth, useFlatPhoto, useParallax } from './parallaxLayers';
+import { layerDepth, scrollAtTopExit, useFlatPhoto, useParallax } from './parallaxLayers';
 
 /*
  * Each semester's photo comes as a stack of parallax layers - layer1 the
@@ -64,6 +64,44 @@ const WHEEL_IDLE_MS = 180;
 // hover (see .carouselBack), while the rest fill the card.
 const backCount = (semester) =>
   Math.min(semester.layers.length, Math.max(1, semester.back ?? 1));
+
+// Mirrors of .carouselLayer's --parallax-reach-scroll, as a share of the
+// card's height, and --parallax-reach-y, in px - see TeamCarousel.module.css.
+const SCROLL_REACH = 0.12;
+const REACH_Y = 14;
+
+// How much bigger than the card a semester's layers are drawn - .carouselLayer's
+// --layer-scale.
+const layerScale = (semester) =>
+  (1.06 + 2 * Math.abs(semester.shiftX ?? 0)) * (semester.zoom ?? 1);
+
+/*
+ * How much taller the background has to be drawn, as a share of its height,
+ * to keep its top edge above the card's while it sinks (see .carouselBack
+ * .carouselLayer:first-child) - 0 for a photo that already reaches far
+ * enough above the card, as most do, which then lines up exactly with its
+ * cut-outs.
+ *
+ * `box` is the card's box the layers are sized against (.carouselBack), and
+ * `exit` how far the page's scroll has sunk the layers by the time the
+ * card's top leaves the window (see scrollAtTopExit) - past that the edge is
+ * out of sight. Its room is how far the photo's top is above the box's, the
+ * photo drawn as .carouselLayer draws it: covering the box, centred, moved by
+ * shiftY and scaled by layerScale. Its need is the background's sink by
+ * then, and its sway with the mouse, and a pixel to spare.
+ */
+const scrollGrow = (semester, aspect, box, exit) => {
+  if (!aspect || !box) return 0;
+
+  const depth = layerDepth(0, semester.layers.length);
+  const strength = semester.parallax ?? 1;
+  const scale = layerScale(semester);
+  const height = Math.max(box.width / aspect, box.height);
+  const room = (scale * height) / 2 - (semester.shiftY ?? 0) * height - box.height / 2;
+  const need = exit * (1 - depth) * SCROLL_REACH * box.height + depth * strength * REACH_Y + 1;
+
+  return Math.max(0, need - room) / (scale * height);
+};
 
 const Chevron = ({ direction }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.carouselChevron}>
@@ -295,6 +333,47 @@ export default function TeamCarousel() {
     );
   };
 
+  /*
+   * The background's box and where the card sits on the page, for
+   * scrollGrow: measured on layout, and again whenever the card or the window
+   * changes size.
+   */
+  const backRef = useRef(null);
+  const [scrollFit, setScrollFit] = useState(null);
+
+  useLayoutEffect(() => {
+    const back = backRef.current;
+    const frame = frameRef.current;
+    if (!back || !frame) return undefined;
+
+    const measure = () => {
+      const rect = frame.getBoundingClientRect();
+      const next = {
+        box: { width: back.offsetWidth, height: back.offsetHeight },
+        exit: scrollAtTopExit(rect.top + window.scrollY, rect.height),
+      };
+
+      setScrollFit((previous) => (
+        previous
+        && previous.box.width === next.box.width
+        && previous.box.height === next.box.height
+        && Math.abs(previous.exit - next.exit) < 0.001
+          ? previous
+          : next
+      ));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(back);
+    window.addEventListener('resize', measure);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+
   const go = (step) => setIndex((current) => (current + step + count) % count);
 
   const onKeyDown = (event) => {
@@ -467,6 +546,7 @@ export default function TeamCarousel() {
           '--shift-x': semester.shiftX ?? 0,
           '--shift-y': semester.shiftY ?? 0,
           '--zoom': semester.zoom ?? 1,
+          '--scroll-grow': scrollGrow(semester, aspects[semester.label], scrollFit?.box, scrollFit?.exit ?? 1).toFixed(4),
           ...(aspects[semester.label] ? { '--photo-aspect': aspects[semester.label] } : {}),
         }}
       >
@@ -503,7 +583,10 @@ export default function TeamCarousel() {
             semester changes the photos pass through the card, and the card
             itself holds still.
           */}
-          <div className={`${styles.carouselBack} ${styles.carouselEdge} ${styles.carouselBackCrop}`}>
+          <div
+            ref={backRef}
+            className={`${styles.carouselBack} ${styles.carouselEdge} ${styles.carouselBackCrop}`}
+          >
             <motion.div className={styles.carouselTrack} style={{ x: trackX }}>
               {semesters.map((semester, i) => renderPanel(semester, i, 'back'))}
             </motion.div>

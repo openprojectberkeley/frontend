@@ -24,6 +24,7 @@ import SlotTitle from './SlotTitle';
 import LogoToss, { primeInk } from './LogoToss';
 import { TypedRuns } from './JoinScene';
 import { communityMoments } from '../data/communityMoments';
+import { MISSION } from '../data/aboutValues';
 import StarField, { ABOUT_STARS_REACH, STAR_LAYERS, scatter } from './StarField';
 import { clients } from '../data/clientsData';
 import { whereWeWork, whereWeWorkRound, whereWeWorkRowScale } from '../data/whereWeWork';
@@ -37,6 +38,7 @@ import astronaut from '../images/circle.png';
 const TITLE_WORDS = ['Open', 'Project'];
 
 const CTA_LABEL = 'Get Involved';
+const TAGLINE = 'UC Berkeley’s largest tech club';
 
 /*
  * How long the scroll cue takes to carry the page the one screen to playhead
@@ -108,15 +110,15 @@ const ARC_RETURN_AT = SCENES[1].end;
 const ARC_RETURN_OVER = 0.6;
 
 // Where the disc comes to rest: a quarter of the way across, and big enough
-// that its radius is a third of the stage's height.
+// that its radius is a little under a third of the stage's height.
 const DISC_REST_X = 0.25;
 const DISC_REST_Y = 0.5;
-const DISC_REST_RADIUS = 1 / 3;
+const DISC_REST_RADIUS = 0.29;
 // A third of the height is most of the width on a portrait phone, where the
 // disc would swallow the screen and leave the bubbles nowhere to be. The cap is
 // against width, so the scene composes the same way whatever the shape of the
 // viewport.
-const DISC_REST_RADIUS_MAX = 0.45;
+const DISC_REST_RADIUS_MAX = 0.4;
 
 /*
  * How far the mark travels up during scene two, in vh. Set just under the
@@ -140,12 +142,6 @@ const MARK_FLOAT_AT = 0.18;
  * it goes, not the start of a wipe.
  */
 const CTA_HIDE_AT = 0.03;
-
-/* Where the dark panel wipes in behind each block's lines, once the copy has
-   been read against bare colour for a while and the circles start getting busy
-   behind it. */
-const DISC_HIGHLIGHT_AT = 0.7;
-const PROJECTS_HIGHLIGHT_AT = 1.7;
 
 /*
  * The heading on the arc.
@@ -585,7 +581,7 @@ const BUBBLES = [
   // Front: the content carrier. Large, slow, in front of the mark. Its stagger
   // is nil, so it clears the fold at the first moment it can and rides close
   // behind the mark rather than trailing half a screen below it.
-  { size: 52, left: 74, stagger: 0, speed: 212, colour: 'teal', layer: 2, opacity: 1, content: 'projects' },
+  { size: 46, left: 74, stagger: 0, speed: 212, colour: 'teal', layer: 2, opacity: 1, content: 'projects' },
   // Back: small and quick, passing behind everything.
   { size: 16, left: 54, stagger: 0, speed: 248, colour: 'green', layer: 0, opacity: 0.68 },
   { size: 11, left: 89, stagger: 6, speed: 292, colour: 'sky', layer: 0, opacity: 0.58 },
@@ -625,7 +621,7 @@ const VAR_TARGETS = {
   '--part-drift': ['lockup'],
   '--word-opacity': ['lockup'],
   '--bubble-gate': ['bubble'],
-  '--rise': ['bubble', 'discCopy', 'starField', 'swirl'],
+  '--rise': ['bubble', 'starField', 'swirl'],
   '--disc-drift': ['discCopy'],
   '--stars': ['starField'],
   '--sheet': ['sheet', 'starField', 'gridSheet', 'arcHolder'],
@@ -664,10 +660,6 @@ function resolveTargets(stage) {
 
   return found;
 }
-
-/* The bubble carrying the projects copy, which the disc's copy is kept clear
-   of on a phone - see .discCopy. */
-const PROJECTS_BUBBLE = BUBBLES.find((bubble) => bubble.content === 'projects');
 
 /* Scene two's scatter - see scatter in StarField. */
 const STAR_SEED = 20260517;
@@ -735,39 +727,19 @@ const GRID_RATE = 0.6;
  * the moving version and the still one under reduced motion - see StillScenes
  * - say exactly the same thing.
  */
-const WHAT_IS_BODY = (
-  <>
-    We are a group of students striving to redefine tech club culture at Berkeley. Open
-    Project is dedicated to creating a medium for passionate students to meet and work on
-    projects that make a positive difference in the world — without the unnecessary selective
-    application process.
-  </>
-);
+/*
+ * One stat in the middle of each of scene two's circles: a big number and a
+ * short label under it. The disc carries the first, the rising bubble the
+ * second.
+ */
+const DISC_STAT = { value: '100%', label: 'acceptance rate' };
+const BUBBLE_STAT = { value: '250+', label: 'members' };
 
-const PROJECTS_BODY = [
-  <>
-    Our club offers a dynamic array of projects, ranging from web/mobile development to data
-    science. The projects undertaken each semester are <strong>student-led</strong>, with
-    members empowered to propose ideas, evaluate options, and select the projects they want to
-    work on. This allows for a highly personalized and fulfilling experience for all members.
-  </>,
-  <>
-    Additionally, we offer <strong>client projects</strong>, giving members the opportunity to
-    work on impactful projects for organizations and gain valuable experience.
-  </>,
-];
-
-const COMMUNITY_BODY = (
-  <>
-    Project teams will be with a{' '}
-    <span className={styles.communityHighlight}>group of students (10-15)</span> to
-    encourage a tight-knit community where team members can really get to know each
-    other. Socials beyond general team meetings will vary by team such as
-    after-meeting dinners or late-night boba runs. In addition, there will be
-    multiple club-wide socials throughout the semester so you have the chance to
-    meet everyone in the club!
-  </>
-);
+/*
+ * Scene four's panel is the club's mission, in the same words the about page
+ * types out - see data/aboutValues.js.
+ */
+const MISSION_TITLE = 'Our Mission';
 
 /*
  * Scene six, the foot of the home page: when applications close, and the
@@ -822,51 +794,18 @@ function HomeJoin({ shown }) {
 }
 
 /*
- * The copy that rides on the two big circles. It is laid out as ordinary text,
- * aligned to one side and allowed to hang off the circle it sits on - the
- * circle is the backdrop, not a mask, so nothing here is clipped to it.
+ * A stat in the middle of its circle: the number large in the title face, the
+ * label under it. Where it sits and how it moves is its holder's business -
+ * see .bubbleStat and .discStat.
  */
-function ProjectsCopy() {
+function CircleStat({ stat }) {
   return (
-    <>
-        {/* Outside the copy's drift wrapper, so it keeps a motion of its own.
-            Lagging the copy besides: see .bubbleImage. */}
-        <span className={styles.bubbleImage} aria-hidden="true">
-          <img className={styles.floatSlow} src={triangle} alt="" />
-        </span>
-        <div className={styles.copyGroup}>
-        <h2 className={`${styles.overlayTitle} ${styles.drift3}`}>
-          <span className={styles.ink}>Projects</span>
-        </h2>
-        <p className={`${styles.overlayBody} ${styles.drift4}`}>
-          <span className={styles.ink}>{PROJECTS_BODY[0]}</span>
-        </p>
-        <p className={`${styles.overlayBody} ${styles.drift5}`}>
-          <span className={styles.ink}>{PROJECTS_BODY[1]}</span>
-        </p>
-        </div>
-      </>
-    );
-  }
-
-  function WhatIsCopy() {
-    return (
-      <>
-        {/* Outside the copy's drift wrapper, as above. */}
-        <span className={styles.discImage} aria-hidden="true">
-          <img className={styles.floatSlower} src={speechbubble} alt="" />
-        </span>
-        <div className={styles.copyGroup}>
-        <h2 className={`${styles.overlayTitle} ${styles.drift1}`}>
-          <span className={styles.ink}>What is Open Project?</span>
-        </h2>
-        <p className={`${styles.overlayBody} ${styles.drift2}`}>
-          <span className={styles.ink}>{WHAT_IS_BODY}</span>
-        </p>
-        </div>
-      </>
-    );
-  }
+    <span className={styles.circleStat}>
+      <span className={styles.statValue}>{stat.value}</span>{' '}
+      <span className={styles.statLabel}>{stat.label}</span>
+    </span>
+  );
+}
 
 /*
  * The hero's scenes for a reader who has asked for reduced motion: the same
@@ -877,29 +816,23 @@ function ProjectsCopy() {
 function StillScenes() {
   return (
     <div className={`${styles.still} limitWidth`}>
-      <section className={styles.stillScene} aria-labelledby="still-what-is">
-        <img className={styles.stillArt} src={speechbubble} alt="" />
-        <div>
-          <h2 id="still-what-is" className={styles.stillTitle}>
-            What is Open Project?
-          </h2>
-          <p className={styles.stillBody}>{WHAT_IS_BODY}</p>
-        </div>
-      </section>
-
-      <section className={`${styles.stillScene} ${styles.stillSceneFlip}`} aria-labelledby="still-projects">
-        <img className={styles.stillArt} src={triangle} alt="" />
-        <div>
-          <h2 id="still-projects" className={styles.stillTitle}>
-            Projects
-          </h2>
-          {PROJECTS_BODY.map((body, index) => (
-            <p key={index} className={styles.stillBody}>
-              {body}
+      {[
+        { id: 'still-open', stat: DISC_STAT, art: speechbubble, flip: false },
+        { id: 'still-members', stat: BUBBLE_STAT, art: triangle, flip: true },
+      ].map(({ id, stat, art, flip }) => (
+        <section
+          key={id}
+          className={`${styles.stillScene} ${flip ? styles.stillSceneFlip : ''}`}
+        >
+          <img className={styles.stillArt} src={art} alt="" />
+          <div>
+            <p className={`${styles.stillBody} ${styles.stillStat}`}>
+              <span className={styles.statValue}>{stat.value}</span>{' '}
+              <span className={styles.statLabel}>{stat.label}</span>
             </p>
-          ))}
-        </div>
-      </section>
+          </div>
+        </section>
+      ))}
 
       {/* Each set of logos on the ground it is drawn for: the clients' are
           white, for the hero's coloured band, so they sit on the dark; the
@@ -925,14 +858,14 @@ function StillScenes() {
         ) : null,
       )}
 
-      <section className={styles.stillCommunity} aria-labelledby="still-community">
+      <section className={styles.stillCommunity} aria-labelledby="still-mission">
         <div className={styles.stillScene}>
           <img className={styles.stillArt} src={star} alt="" />
           <div>
-            <h2 id="still-community" className={`${styles.stillTitle} ${styles.stillTitleStar}`}>
-              Community
+            <h2 id="still-mission" className={`${styles.stillTitle} ${styles.stillTitleStar}`}>
+              {MISSION_TITLE}
             </h2>
-            <p className={styles.stillBody}>{COMMUNITY_BODY}</p>
+            <p className={`${styles.stillBody} ${styles.stillMission}`}>{MISSION}</p>
           </div>
         </div>
 
@@ -1094,10 +1027,6 @@ function StillScenes() {
     const [secondWipeSlot, setSecondWipeSlot] = useState(null);
     const momentStripRef = useRef(null);
     const starFieldRef = useRef(null);
-    /* The two blocks of copy in scenes one and two, measured for .discCopy's
-       push - see the effect that does it. */
-    const discCopyRef = useRef(null);
-    const projectsCopyRef = useRef(null);
     const readoutValueRef = useRef(null);
     const readoutSceneRef = useRef(null);
     /* The scroll position the last frame reported, which render() reads. */
@@ -1124,8 +1053,6 @@ function StillScenes() {
       disc: false,
       projects: false,
       markFloat: false,
-      discHighlight: false,
-      projectsHighlight: false,
       clients: false,
       headerLight: false,
       headerDark: false,
@@ -1227,7 +1154,7 @@ function StillScenes() {
       const discX = onStage.x + DISC_CENTRE_X * markWidth;
       const discY = onStage.y + DISC_CENTRE_Y * markBox.offsetHeight;
 
-      // Grow until the disc's radius is a third of the stage's height, no
+      // Grow until the disc's radius is DISC_REST_RADIUS of the stage's height, no
       // further: the scene ends on a disc the next one can play around, not on a
       // wall of colour.
       const restRadius = Math.min(DISC_REST_RADIUS * stageHeight, DISC_REST_RADIUS_MAX * stageWidth);
@@ -1264,8 +1191,6 @@ function StillScenes() {
         disc: crossed(flags.disc, playhead, DISC_REVEAL_AT),
         projects: crossed(flags.projects, playhead, PROJECTS_REVEAL_AT),
         markFloat: crossed(flags.markFloat, playhead, MARK_FLOAT_AT),
-        discHighlight: crossed(flags.discHighlight, playhead, DISC_HIGHLIGHT_AT),
-        projectsHighlight: crossed(flags.projectsHighlight, playhead, PROJECTS_HIGHLIGHT_AT),
         /* Deliberately bandless: the heading's edge is 2.4 on the way up as
            well as on the way down, so the two cannot be a dead band apart. */
         clients: crossed(flags.clients, playhead, CLIENTS_AT, 0),
@@ -1807,7 +1732,6 @@ function StillScenes() {
        */
       setStageVar('--disc-drift', `${driftY.toFixed(2)}px`);
 
-
       // --- the readout ---------------------------------------------------------
       if (readoutValueRef.current) {
         readoutValueRef.current.textContent = playhead.toFixed(3);
@@ -2007,38 +1931,6 @@ function StillScenes() {
       cueScrollRef.current = window.requestAnimationFrame(step);
     }, [prefersReducedMotion]);
 
-    /*
-     * On a phone both blocks of copy are most of the screen wide, so they
-     * cannot pass beside each other the way they do on a desktop: the projects
-     * bubble rises faster than the disc drifts, and on a narrow enough screen
-     * its copy - taller for being narrower - ran up into the bottom of the
-     * disc's. .discCopy works out how far to push its block up to keep it
-     * clear, from the bubble's own numbers and --rise, in the stylesheet so it
-     * lands on the same frame as the bubble with no measuring per frame. All it
-     * needs from here is the two blocks' heights, which only change when the
-     * text reflows.
-     */
-    useEffect(() => {
-      const disc = discCopyRef.current;
-      const projects = projectsCopyRef.current;
-
-      if (!disc || !projects) {
-        return undefined;
-      }
-
-      const measure = () => {
-        disc.style.setProperty('--disc-h', `${disc.offsetHeight}px`);
-        disc.style.setProperty('--projects-h', `${projects.offsetHeight}px`);
-      };
-
-      const observer = new ResizeObserver(measure);
-
-      observer.observe(disc);
-      observer.observe(projects);
-
-      return () => observer.disconnect();
-    }, []);
-
     /* A tween still running when the route changes would scroll the next page. */
     useEffect(
       () => () => {
@@ -2152,22 +2044,34 @@ function StillScenes() {
               >
                 <span
                   className={`${styles.bubbleCircle} ${bubble.layer === 2 ? styles.bubbleFront : ''}`}
-                  aria-hidden="true"
+                  aria-hidden={bubble.content ? undefined : 'true'}
                   style={{
                     opacity: bubble.opacity,
                     '--bubble-gradient': `linear-gradient(180deg, ${BUBBLE_COLOURS[bubble.colour].from} 0%, ${BUBBLE_COLOURS[bubble.colour].to} 100%)`,
                   }}
-                />
+                >
+                  {/* Inside the circle itself, so it floats as part of it. */}
+                  {bubble.content === 'projects' && (
+                    <span className={`${styles.bubbleStat} ${revealed.projects ? styles.revealed : ''}`}>
+                      <CircleStat stat={BUBBLE_STAT} />
+                    </span>
+                  )}
+                </span>
                 {bubble.content === 'projects' && (
-                  <div
-                    ref={projectsCopyRef}
-                    className={`${styles.overlayCopy} ${styles.overlayRight} ${
-                      revealed.projects ? styles.revealed : ''
-                    } ${revealed.projectsHighlight ? styles.highlighted : ''}`}
-                    style={{ '--ink-colour': BUBBLE_COLOURS[bubble.colour].ink }}
-                  >
-                    <ProjectsCopy />
-                  </div>
+                  <>
+                    {/* Where the copy block used to be, kept as the anchor
+                        the rocket hangs off - see .bubbleImage. */}
+                    <div
+                      className={`${styles.overlayCopy} ${styles.overlayRight} ${
+                        revealed.projects ? styles.revealed : ''
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <span className={styles.bubbleImage}>
+                        <img className={styles.floatSlow} src={triangle} alt="" />
+                      </span>
+                    </div>
+                  </>
                 )}
               </span>
             ))}
@@ -2267,19 +2171,18 @@ function StillScenes() {
           {/*
             Scene four, waiting below the fold.
 
-            Its words are the club's own: this is the Community section that used
-            to sit further down the page, arriving at the end of the hero instead
-            of being scrolled past after it.
+            The club's mission, in the about page's own words, arriving at the
+            end of the hero ahead of the moments of club life that follow it up.
           */}
           {!prefersReducedMotion && (
             <div className={styles.community} aria-hidden="true">
               <img ref={communityStarRef} className={styles.communityStar} src={star} alt="" />
               <div className={styles.communityText}>
                 <h2 ref={communityTitleRef} className={styles.communityTitle}>
-                  Community
+                  {MISSION_TITLE}
                 </h2>
                 <p ref={communityBodyRef} className={styles.communityBody}>
-                  {COMMUNITY_BODY}
+                  {MISSION}
                 </p>
               </div>
             </div>
@@ -2346,25 +2249,26 @@ function StillScenes() {
             />
           )}
 
-          {/* The disc's copy is not inside the lockup: it has to take the drift
-              without taking the zoom. */}
+          {/* Where the disc's copy block used to be, kept as the anchor the
+              speech bubbles hang off - see .discImage. */}
           {!prefersReducedMotion && (
             <div
-              ref={discCopyRef}
               className={`${styles.discCopy} ${styles.overlayLeft} ${
                 revealed.disc ? styles.revealed : ''
-              } ${revealed.discHighlight ? styles.highlighted : ''}`}
-              style={{
-                '--ink-colour': BUBBLE_COLOURS.violet.ink,
-                // Where the projects bubble starts and how far it travels, in
-                // the units .bubble is placed in.
-                '--projects-pad': `calc(${PROJECTS_BUBBLE.size / 2}vmin + ${PROJECTS_BUBBLE.stagger}vh)`,
-                '--projects-speed': `${PROJECTS_BUBBLE.speed}vh`,
-              }}
+              }`}
+              aria-hidden="true"
             >
-              <WhatIsCopy />
+              <span className={styles.discImage}>
+                <img className={styles.floatSlower} src={speechbubble} alt="" />
+              </span>
             </div>
           )}
+          {!prefersReducedMotion && (
+            <p className={styles.srOnly}>
+              {DISC_STAT.value} {DISC_STAT.label}
+            </p>
+          )}
+
 
           {/* The title and the one thing to do about it, as a column: keeping the
               button out of the lockup is what stops the zoom from taking it with
@@ -2375,13 +2279,29 @@ function StillScenes() {
                 {/* Drawn --mark-ss times its size and shrunk back down - see
                     .markScale. */}
                 <span className={styles.markScale}>
-                  <LogoMark
-                    className={`${styles.mark} ${revealed.markFloat ? styles.markFloating : ''}`}
-                    discClassName={styles.markDisc}
-                    shadowClassName={styles.markShadow}
-                    barClassName={styles.markBar}
-                    arcClassName={styles.markArc}
-                  />
+                  {/* The mark's float is on this wrapper rather than the
+                      <svg>, so the disc's stat inside it floats as part of
+                      the mark - see .markFloat. */}
+                  <span className={`${styles.markFloat} ${revealed.markFloat ? styles.markFloating : ''}`}>
+                    <LogoMark
+                      className={styles.mark}
+                      discClassName={styles.markDisc}
+                      shadowClassName={styles.markShadow}
+                      barClassName={styles.markBar}
+                      arcClassName={styles.markArc}
+                    />
+                    {!prefersReducedMotion && (
+                      // Hidden from the heading it is inside: its words are
+                      // read out beside the disc's anchor instead.
+                      <span
+                        className={`${styles.discStat} ${revealed.disc ? styles.revealed : ''}`}
+                        style={{ left: `${DISC_CENTRE_X * 100}%`, top: `${DISC_CENTRE_Y * 100}%` }}
+                        aria-hidden="true"
+                      >
+                        <CircleStat stat={DISC_STAT} />
+                      </span>
+                    )}
+                  </span>
                 </span>
               </span>
 
@@ -2404,6 +2324,12 @@ function StillScenes() {
                 </span>
               </span>
             </h1>
+
+            {/* The line under the name. Fades in with the opening's last parts
+                and leaves with the button - see .tagline. */}
+            <p className={`${styles.tagline} ${styles.introLate} ${revealed.ctaHidden ? styles.ctaGone : ''}`}>
+              {TAGLINE}
+            </p>
 
             {/* The foot of the page's button, reskinned for a black stage: the
                 shape and size are HomePage's and are not copied here, while
