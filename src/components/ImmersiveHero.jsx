@@ -38,7 +38,17 @@ import astronaut from '../images/circle.png';
 const TITLE_WORDS = ['Open', 'Project'];
 
 const CTA_LABEL = 'Get Involved';
-const TAGLINE = 'UC Berkeley’s largest tech club';
+/* The lines the tagline types out and deletes, in turn, forever. */
+const TAGLINES = ['UC Berkeley’s largest tech club.', 'Experience for all.'];
+/* Per letter typed and deleted, how long a line holds once typed, and the
+   pause on an empty line before the next. */
+const TAGLINE_TYPE_MS = 55;
+const TAGLINE_DELETE_MS = 28;
+const TAGLINE_HOLD_MS = 2400;
+const TAGLINE_GAP_MS = 450;
+/* When the tagline fades in during the opening - .introLate's delay - which
+   is when it starts typing. */
+const TAGLINE_INTRO_DELAY_MS = 1900;
 
 /*
  * How long the scroll cue takes to carry the page the one screen to playhead
@@ -790,6 +800,85 @@ function HomeJoin({ shown }) {
         </button>
       </Link>
     </div>
+  );
+}
+
+/*
+ * The line above the scroll cue, typed out letter by letter behind a cursor,
+ * held, deleted, and the next one typed, round TAGLINES for as long as it is
+ * up. It starts as it fades in: with the opening, once the opening's clock is
+ * running and .introLate's delay has passed; without one, straight away.
+ *
+ * What is typed is only the visible copy; a reader gets both lines whole.
+ * Under reduced motion there is no typing: the first line stands, with the
+ * cursor still.
+ */
+function Tagline({ gone, still }) {
+  const [text, setText] = useState(still ? TAGLINES[0] : '');
+  const [typing, setTyping] = useState(false);
+
+  useEffect(() => {
+    if (still) {
+      setText(TAGLINES[0]);
+      return undefined;
+    }
+
+    let timer = null;
+    let line = 0;
+    let length = 0;
+    let deleting = false;
+
+    const step = () => {
+      const full = TAGLINES[line];
+
+      if (!deleting && length < full.length) {
+        length += 1;
+        setText(full.slice(0, length));
+        setTyping(true);
+        timer = window.setTimeout(step, TAGLINE_TYPE_MS);
+      } else if (!deleting) {
+        deleting = true;
+        setTyping(false);
+        timer = window.setTimeout(step, TAGLINE_HOLD_MS);
+      } else if (length > 0) {
+        length -= 1;
+        setText(full.slice(0, length));
+        setTyping(true);
+        timer = window.setTimeout(step, TAGLINE_DELETE_MS);
+      } else {
+        deleting = false;
+        line = (line + 1) % TAGLINES.length;
+        setTyping(false);
+        timer = window.setTimeout(step, TAGLINE_GAP_MS);
+      }
+    };
+
+    /* Waits for the opening's clock to start, if there is an opening. */
+    const begin = () => {
+      const root = document.documentElement;
+
+      if (homeIntroPlaying() && !root.classList.contains('op-intro-run')) {
+        timer = window.setTimeout(begin, 100);
+        return;
+      }
+
+      timer = window.setTimeout(step, homeIntroPlaying() ? TAGLINE_INTRO_DELAY_MS : 300);
+    };
+
+    setText('');
+    begin();
+
+    return () => window.clearTimeout(timer);
+  }, [still]);
+
+  return (
+    <p className={`${styles.tagline} ${styles.introLate} ${gone ? styles.ctaGone : ''}`}>
+      <span className={styles.srOnly}>{TAGLINES.join(' ')}</span>
+      <span aria-hidden="true">
+        {text}
+        <span className={`${styles.taglineCursor} ${typing || still ? styles.taglineCursorSolid : ''}`} />
+      </span>
+    </p>
   );
 }
 
@@ -2325,12 +2414,6 @@ function StillScenes() {
               </span>
             </h1>
 
-            {/* The line under the name. Fades in with the opening's last parts
-                and leaves with the button - see .tagline. */}
-            <p className={`${styles.tagline} ${styles.introLate} ${revealed.ctaHidden ? styles.ctaGone : ''}`}>
-              {TAGLINE}
-            </p>
-
             {/* The foot of the page's button, reskinned for a black stage: the
                 shape and size are HomePage's and are not copied here, while
                 .ctaButton hollows it out and carries the wipe. .cta only
@@ -2353,6 +2436,10 @@ function StillScenes() {
               </button>
             </Link>
           </div>
+
+          {/* Just above the scroll cue, and over the reel and the pointer's
+              blob - see .tagline. Leaves with the button. */}
+          <Tagline gone={revealed.ctaHidden} still={prefersReducedMotion} />
 
           <button
             ref={cueRef}

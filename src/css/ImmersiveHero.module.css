@@ -187,20 +187,54 @@
 }
 
 /*
- * The line under the name, between it and the button. Quieter than both: the
- * body face, small and a little dimmed. Leaves with the button - the component
- * gives it .ctaGone at the same moment - on the same blur-and-fade, so no
- * opacity is set here for .ctaGone to have to beat.
+ * The typed line just above the scroll cue - see Tagline. Placed against the
+ * cue's own spot: its bottom offset (HomePage's .scrollCue), plus its 48px,
+ * plus a little air. Centred on the stage and never wrapped, so the line
+ * growing and shrinking as it is typed only ever moves its ends.
+ *
+ * Over the idle reel and the pointer's blob canvas, which are both at z-index
+ * 0, and under the readout. Leaves with the button - the component gives it
+ * .ctaGone at the same moment - on the same blur-and-fade, so no opacity is
+ * set here for .ctaGone to have to beat.
  */
 .tagline {
-  margin: clamp(0.75rem, 2vh, 1.5rem) 0 0;
+  position: absolute;
+  left: 50%;
+  bottom: calc(clamp(0.75rem, 2.5vh, 1.5rem) + 48px + 0.35rem);
+  z-index: 6;
+  margin: 0;
+  transform: translateX(-50%);
   font-family: 'Paper Mono', monospace;
-  font-size: clamp(0.95rem, 1.7vw, 1.3rem);
+  font-size: clamp(0.95rem, 1.6vw, 1.2rem);
   letter-spacing: 0.04em;
   line-height: 1.4;
-  text-align: center;
-  color: rgba(255, 253, 248, 0.78);
+  white-space: nowrap;
+  color: rgba(255, 253, 248, 0.9);
+  pointer-events: none;
   transition: opacity 500ms ease, filter 500ms ease;
+}
+
+/* A block the height of a capital, after the last letter. It blinks while the
+   line waits and holds steady while letters are going on or coming off, the
+   way a real one does. */
+.taglineCursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 0.15em;
+  vertical-align: -0.15em;
+  background-color: currentColor;
+  animation: taglineBlink 1s steps(1, end) infinite;
+}
+
+.taglineCursorSolid {
+  animation: none;
+}
+
+@keyframes taglineBlink {
+  50% {
+    opacity: 0;
+  }
 }
 
 /*
