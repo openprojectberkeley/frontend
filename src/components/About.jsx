@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import styles from "../css/About.module.css";
-import AboutScene from './AboutScene';
+import ClubPipeline from './ClubPipeline';
+import { ProjectTracks, SocialsEvents } from './AboutSections';
+import { ScrambleRuns } from './ScrambleText';
+import { INTRO } from '../data/clubPipeline';
 import StarField, { useStarParallax } from './StarField';
 import { layerDepth, useFlatPhoto, useParallax } from './parallaxLayers';
 import bannerFlat from '../images/about/fall2026/banner.jpg';
@@ -16,6 +19,14 @@ import bannerSeats from '../images/about/fall2026/banner_fa26/layer3.webp';
  * reduced motion (see parallaxLayers).
  */
 const BANNER_LAYERS = [bannerRoom, bannerPeople, bannerSeats];
+/*
+ * The intro is typed in with the scramble once the section is reached: long,
+ * so slower than the apply page's lines, with a short scrambling edge.
+ */
+const INTRO_DELAY_MS = 150;
+const INTRO_MS = 2200;
+const INTRO_HOLD = 0.04;
+
 const BANNER_ALT = 'Open Project members together in a lecture hall at Fall 2026 midsems';
 
 /*
@@ -57,9 +68,10 @@ export default function About() {
   const nextSectionRef = useRef(null);
   const reducedMotion = useReducedMotion();
   /*
-   * Whether the opening has been reached, which plays its heading and mission
-   * in: raised once its top is a quarter of the way up the window, and left
-   * raised, so scrolling away and back finds them as they were.
+   * Whether the opening has been reached, which brings its intro and the
+   * club's structure in: raised once its top is a quarter of the way up the
+   * window, and left raised, so scrolling away and back finds them as they
+   * were.
    */
   const [arrived, setArrived] = useState(false);
 
@@ -88,12 +100,24 @@ export default function About() {
     <>
       <AboutBanner />
 
-      {/* The opening the home page's hero used to end on: the heading, the
-          mission and the four values, under the same stars. */}
+      {/* Under the stars: a word on the club, with no heading over it, how it
+          is structured, its project tracks, and what it does together. */}
       <section ref={nextSectionRef} className={styles.aboutScene}>
         <StarField />
         <div className={`${styles.aboutSceneInner} limitWidth`}>
-          <AboutScene arrived={arrived} reducedMotion={reducedMotion} />
+          <p className={`${styles.aboutIntro} ${arrived ? '' : styles.held}`}>
+            <ScrambleRuns
+              runs={[{ text: INTRO }]}
+              play={arrived}
+              delay={INTRO_DELAY_MS}
+              duration={INTRO_MS}
+              hold={INTRO_HOLD}
+              instant={reducedMotion}
+            />
+          </p>
+          <ClubPipeline arrived={arrived} />
+          <ProjectTracks />
+          <SocialsEvents />
         </div>
       </section>
     </>

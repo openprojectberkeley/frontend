@@ -2482,8 +2482,7 @@
 }
 
 /* Starting before the white has finished, so the two passes read as one
-   gesture changing colour rather than as two things happening in turn. The
-   speeds match the value cards' titles in scene six (.titleFlash). */
+   gesture changing colour rather than as two things happening in turn. */
 .momentTipOn::after,
 .momentTipOn .momentTipText {
   animation: tipWipeIn 380ms var(--ease-out) 200ms forwards;
@@ -2977,8 +2976,8 @@
  * The apply page's astronaut (see Apply.module.css .circle), at about its size
  * there: large, taking no room, behind the words and pushed off to the right
  * of them, so it can run off the stage's right edge on a narrow screen.
- * Dimmed the same, so the helmet's white does not take the white words over
- * it. Fades up as the line starts typing and out when it goes.
+ * At full strength, as there. Fades up as the line starts typing and out
+ * when it goes.
  */
 .homeJoinAstronaut {
   position: absolute;
@@ -2993,7 +2992,7 @@
 }
 
 .homeJoinAstronautShown {
-  opacity: 0.6;
+  opacity: 1;
 }
 
 .homeJoinAstronaut img {
@@ -3192,262 +3191,6 @@
 }
 
 /*
- * The four values, as a diamond: one shape at each point, each a third of the
- * box across and set a third out from the middle, so neighbours sit corner to
- * corner without touching.
- */
-.valuesDiamond {
-  position: relative;
-  width: min(90vw, 54rem);
-  aspect-ratio: 1;
-  margin: clamp(2rem, 6vh, 4rem) auto 0;
-  /*
-   * The four orbit their common centre: the whole diamond turns, and each
-   * shape turns back by the same amount so it stays upright on its way round.
-   * Both on the rotate property, which leaves the shapes' transform for their
-   * placement.
-   */
-  animation: valuesOrbit 80s linear infinite;
-}
-
-.valueShape {
-  position: absolute;
-  width: 32%;
-  height: 32%;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  /* On translate rather than transform: rotate is applied after translate but
-     before transform, so this way each shape turns back about its own middle
-     instead of about a point half a shape off it. */
-  translate: -50% -50%;
-  animation: valuesOrbit 80s linear infinite reverse;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/*
- * The heading in the middle of the four. Inside the diamond so it sits at
- * its centre whatever the diamond's size, and turned back on the same orbit
- * as the shapes, so it stays level while the four go round it.
- */
-.valuesTitle {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  margin: 0;
-  translate: -50% -50%;
-  font-family: var(--font-title);
-  font-weight: 400;
-  letter-spacing: normal;
-  font-size: clamp(1.75rem, 4.5vw, 3.25rem);
-  line-height: 1.1;
-  color: #FAF3E0;
-  white-space: nowrap;
-  pointer-events: none;
-  animation: valuesOrbit 80s linear infinite reverse;
-}
-
-/* The words inside, floating on the same drift as the hero's headings - see
-   AboutScene. A box of their own, as the drift is a transform and the heading
-   already turns. */
-.valuesTitle > span {
-  display: inline-block;
-}
-
-/* Held while a shape is under the cursor or has the focus, so its card stays
-   with it - and the heading with them, so it stays level. */
-.valuesDiamond:has(.valueShape:hover),
-.valuesDiamond:has(.valueShape:hover) .valueShape,
-.valuesDiamond:has(.valueShape:hover) .valuesTitle,
-.valuesDiamond:focus-within,
-.valuesDiamond:focus-within .valueShape,
-.valuesDiamond:focus-within .valuesTitle {
-  animation-play-state: paused;
-}
-
-@keyframes valuesOrbit {
-  to {
-    rotate: 360deg;
-  }
-}
-
-/*
- * Each shape drifts on one of two wider takes on the hero's floatOrbit, with
- * its own period and start so the four never move in step. On the image
- * rather than the button, which already carries a transform for its
- * placement.
- */
-.valueShape img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  user-select: none;
-  pointer-events: none;
-  will-change: transform;
-  transform-origin: center center;
-}
-
-.valueShape:focus-visible {
-  outline: 2px solid #FAF3E0;
-  outline-offset: 4px;
-  border-radius: 50%;
-}
-
-.valueShape_star {
-  left: 50%;
-  top: 18%;
-}
-
-.valueShape_star img {
-  animation: valueDrift 15s ease-in-out -4s infinite;
-}
-
-.valueShape_triangle {
-  left: 82%;
-  top: 50%;
-}
-
-.valueShape_triangle img {
-  animation: valueDriftAlt 18s ease-in-out -11s infinite;
-}
-
-.valueShape_square {
-  left: 50%;
-  top: 82%;
-}
-
-.valueShape_square img {
-  animation: valueDriftAlt 16s ease-in-out -7s infinite;
-}
-
-.valueShape_circle {
-  left: 18%;
-  top: 50%;
-}
-
-.valueShape_circle img {
-  animation: valueDrift 19s ease-in-out -13s infinite,
-    valueSpin 48s linear infinite;
-}
-
-/*
- * floatOrbit's path at about one and a half times the reach, with more lean,
- * and a second path that sets off the other way round, so neighbouring
- * shapes do not trace the same loop.
- */
-@keyframes valueDrift {
-  0% {
-    transform: translate(-3%, -2%) rotate(0deg) scale(1);
-  }
-  25% {
-    transform: translate(8%, -6%) rotate(5deg) scale(1.03);
-  }
-  50% {
-    transform: translate(-4%, 7%) rotate(-4deg) scale(0.98);
-  }
-  75% {
-    transform: translate(6%, 4%) rotate(3deg) scale(1.02);
-  }
-  100% {
-    transform: translate(-3%, -2%) rotate(0deg) scale(1);
-  }
-}
-
-@keyframes valueDriftAlt {
-  0% {
-    transform: translate(3%, -2%) rotate(0deg) scale(1);
-  }
-  25% {
-    transform: translate(-7%, 5%) rotate(-5deg) scale(1.02);
-  }
-  50% {
-    transform: translate(5%, 7%) rotate(4deg) scale(0.98);
-  }
-  75% {
-    transform: translate(-5%, -6%) rotate(-3deg) scale(1.03);
-  }
-  100% {
-    transform: translate(3%, -2%) rotate(0deg) scale(1);
-  }
-}
-
-/*
- * The astronaut's slow turn. On the separate rotate property, so it adds to
- * the drift's transform rather than replacing it.
- */
-@keyframes valueSpin {
-  to {
-    rotate: 360deg;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .valuesDiamond,
-  .valueShape,
-  .valueShape img {
-    animation: none !important;
-  }
-}
-
-/*
- * What a value stands for, on a piece of the hero's graph paper: the paper's
- * white and the same .grid ruled over it. Outside the stage the grid's two
- * measures fall back to their defaults, which suit a box this size.
- *
- * Fixed and moved by --tip-x and --tip-y like the moments' label, down and to
- * the right of the cursor, turned to its left past the middle of the window.
- * Pinned, it hangs centred under the shape that was tapped instead.
- */
-.valueTip {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 999;
-  width: min(22rem, 86vw);
-  /* --tip-lift raises the box by however much it would run past the bottom of
-     the window; see fitTip in AboutScene. */
-  transform: translate3d(calc(var(--tip-x, 0px) + 0.85rem), calc(var(--tip-y, 0px) + 1rem), 0)
-    translateX(var(--tip-flip, 0%)) translateY(calc(-1 * var(--tip-lift, 0px)));
-  opacity: 0;
-  transition: opacity 160ms ease;
-  pointer-events: none;
-}
-
-.valueTipPinned {
-  transform: translate3d(var(--tip-x, 0px), var(--tip-y, 0px), 0) translateX(-50%)
-    translateY(calc(-1 * var(--tip-lift, 0px)));
-}
-
-.valueTipOpen {
-  opacity: 1;
-}
-
-/*
- * The card itself, wiped in from the left each time it opens: remounted per
- * opening, so the animation plays again rather than having to be reset.
- */
-.valueCard {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  border-radius: 6px;
-  background: #FFFDF8;
-  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.35);
-  animation: valueCardWipe 320ms var(--ease-out) both;
-}
-
-@keyframes valueCardWipe {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-/*
  * Text typed in by the scramble: the full text, hidden, holds the shape and
  * the live letters are laid over it, so nothing reflows as they arrive.
  */
@@ -3491,106 +3234,10 @@
 }
 
 
-.valueTipText {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 1rem 1.15rem 1.1rem;
-  text-align: left;
-}
-
-.valueTipTitle {
-  font-family: var(--font-title);
-  font-size: 1.75rem;
-  line-height: 1.2;
-  color: var(--hl);
-}
-
-/*
- * The title's arrival: the first pass of the moments' label, in the value's
- * colour, wiping in left to right over nothing and straight back out the same
- * way, left edge travelling right. What it uncovers is the title in that
- * colour, which has been sitting underneath since the bar covered it.
- *
- * One bar per line (FlashTitle splits them), each a beat behind the line
- * above, so only words are ever highlighted. Remounted with the card on every
- * opening, so it plays again.
- */
-.titleFlash {
-  --flash-in: 380ms;
-  --flash-out: 420ms;
-  --flash-at: calc(150ms + var(--line, 0) * 180ms);
-  /*
-   * The wipe in eases out, so its last third is the bar barely moving - read
-   * as a hold. The wipe out takes over there instead, from a bar all but
-   * whole already, and the title is let in underneath at the same moment.
-   */
-
-  position: relative;
-  display: inline-block;
-  padding: 0 0.15em;
-  margin: 0 -0.15em;
-}
-
-.titleFlash::before {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  content: '';
-  background: var(--hl);
-  clip-path: inset(0 100% 0 0);
-  animation:
-    tipWipeIn var(--flash-in) var(--ease-out) var(--flash-at) both,
-    tipWipeOut var(--flash-out) var(--ease-out)
-      calc(var(--flash-at) + var(--flash-in) * 0.65) forwards;
-}
-
-/* Each line on its own row, broken where the card broke the words. */
-.titleLine {
-  display: block;
-}
-
-/* The words before they are split into lines: laid out, never seen. */
-.titleMeasure {
-  visibility: hidden;
-}
-
-/*
- * The title in its own colour, under the bar. Held back until the bar has
- * covered it, so it is uncovered rather than seen to be there all along.
- * The colour is pale on paper; a hairline of ink keeps it legible without
- * changing what colour it is.
- */
-.titleFlashBase {
-  -webkit-text-stroke: 0.35px rgba(26, 26, 26, 0.55);
-  animation: titleBaseIn 1ms linear calc(var(--flash-at) + var(--flash-in) * 0.65) both;
-}
-
-@keyframes titleBaseIn {
-  from {
-    visibility: hidden;
-  }
-
-  to {
-    visibility: visible;
-  }
-}
-
-.valueTipBody {
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: #1A1A1A;
-}
-
 @media (max-width: 760px) {
   .aboutHead {
     flex-direction: column;
     gap: 0.75rem;
-  }
-
-  .valuesDiamond {
-    width: 92vw;
   }
 }
 
@@ -3598,7 +3245,7 @@
  * Lite mode - phones, tablets and slow machines; see liteMode.js.
  *
  * The decorative loops stop: the floats, the mark's drift, the stars' spin,
- * the values' orbit, the astronaut's and the tagline's cursor run forever
+ * the astronaut's and the tagline's cursor run forever
  * whether or not anyone is looking at them. The reveals
  * that blurred in fade in, filter being the dearer half of them. The band's
  * paper shadow goes, as it repainted the whole band on every frame of the ink
@@ -3615,10 +3262,6 @@
 :global(html.op-lite) .drift5,
 :global(html.op-lite) .floatSlow,
 :global(html.op-lite) .floatSlower,
-:global(html.op-lite) .valuesDiamond,
-:global(html.op-lite) .valuesTitle,
-:global(html.op-lite) .valueShape,
-:global(html.op-lite) .valueShape img,
 :global(html.op-lite) .markDisc,
 :global(html.op-lite) .markShadow,
 :global(html.op-lite) .markBar,
@@ -3700,8 +3343,7 @@
  * The one-shot choreography is not played in lite mode either: the heading
  * changes from Clients to Where We Work at once, letters and width together
  * (the logos' turning over starts with it, with no wait - see swapDelay); the
- * marked phrases are marked as they come in; and the value cards' titles are
- * simply there, with no bar across them.
+ * marked phrases are marked as they come in.
  *
  * The heading's drop under the band is kept, eased as ever: one translate on
  * one element, and the move is what says the word now belongs to the rows
@@ -3724,13 +3366,4 @@
 :global(html.op-lite) .missionIn .missionHighlight,
 :global(html.op-lite) .highlight {
   transition: none;
-}
-
-:global(html.op-lite) .titleFlash::before {
-  display: none;
-  animation: none;
-}
-
-:global(html.op-lite) .titleFlashBase {
-  animation: none;
 }

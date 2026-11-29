@@ -186,3 +186,279 @@
     position: relative;
     padding: 0 var(--margin-from-screen);
 }
+
+/*
+ * A word on the club, with no heading over it: when and why it began, and
+ * what it is for. Typed in with the scramble once the section is reached -
+ * see About's `arrived`.
+ */
+.aboutIntro {
+    max-width: 60ch;
+    margin: 0 auto;
+    font-size: clamp(1.05rem, 1.7vw, 1.35rem);
+    line-height: 1.6;
+    color: #FAF3E0;
+    text-wrap: pretty;
+}
+
+/*
+ * The club's structure - see ClubPipeline: three stages across, each a card
+ * edged in its value's colour, with an arrow in the gap before each one after
+ * the first. Down the page on a narrow screen, the arrows turned to point down.
+ */
+.pipeline {
+    --arrow: clamp(2.25rem, 4vw, 3.25rem);
+
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--arrow);
+    max-width: 68rem;
+    margin: clamp(3.5rem, 10vh, 6rem) auto 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pipelineStage {
+    position: relative;
+    display: flex;
+}
+
+/* In the gap to the stage's left. */
+.pipelineArrow {
+    position: absolute;
+    top: 0;
+    right: 100%;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--arrow);
+    color: var(--accent);
+}
+
+.pipelineArrow svg {
+    width: 70%;
+    height: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: square;
+}
+
+.pipelineCard {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: clamp(1.25rem, 2.2vw, 1.75rem);
+    border: 1px solid rgba(250, 243, 224, 0.16);
+    border-top: 3px solid var(--accent);
+    background: rgba(11, 14, 26, 0.72);
+}
+
+/*
+ * The stage's mascot, perched on the card's top-right corner and a little off
+ * it, floating on one of the hero's drifts - see ClubPipeline.
+ */
+.pipelineShape {
+    position: absolute;
+    top: -1.75rem;
+    right: -1rem;
+    width: clamp(4.5rem, 7vw, 6rem);
+    pointer-events: none;
+}
+
+.pipelineShape img {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+}
+
+.pipelineTitle {
+    margin: 0;
+    font-family: var(--font-title);
+    font-weight: 400;
+    font-size: clamp(1.4rem, 2.2vw, 1.85rem);
+    line-height: 1.15;
+    color: #FAF3E0;
+    text-wrap: balance;
+    /* Clear of the mascot. */
+    padding-right: clamp(3rem, 5vw, 4.5rem);
+}
+
+.pipelineBody {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.55;
+    color: rgba(250, 243, 224, 0.78);
+}
+
+/* In one after another, the arrow just ahead of the card it points to. */
+.pipelineArrow,
+.pipelineCard {
+    opacity: 0;
+    translate: 0 1rem;
+    transition:
+        opacity 600ms ease,
+        translate 800ms var(--ease-out);
+    transition-delay: calc(350ms + var(--step) * 260ms);
+}
+
+.pipelineArrow {
+    translate: -0.5rem 0;
+    transition-delay: calc(250ms + var(--step) * 260ms);
+}
+
+.shown .pipelineArrow,
+.shown .pipelineCard {
+    opacity: 1;
+    translate: 0 0;
+}
+
+@media (max-width: 720px) {
+    .pipeline {
+        grid-template-columns: 1fr;
+        max-width: 30rem;
+    }
+
+    /* In the gap above the stage instead. */
+    .pipelineArrow {
+        top: auto;
+        right: 0;
+        bottom: 100%;
+        left: 0;
+        width: auto;
+        height: var(--arrow);
+        translate: 0 -0.5rem;
+    }
+
+    .pipelineArrow svg {
+        width: auto;
+        height: 70%;
+        rotate: 90deg;
+    }
+}
+
+/*
+ * The sections under the structure - see AboutSections: the project tracks,
+ * then socials and events in two columns. Their headings and titles are
+ * highlighted in with Apply's .flash and their lines typed in.
+ */
+.aboutSection {
+    max-width: 68rem;
+    margin: clamp(5rem, 14vh, 8rem) auto 0;
+}
+
+.sectionHeading {
+    margin: 0 0 clamp(1.5rem, 4vh, 2.25rem);
+    font-family: var(--font-title);
+    font-weight: 400;
+    font-size: clamp(2rem, 3.6vw, 2.75rem);
+    line-height: 1.1;
+    color: #FAF3E0;
+}
+
+.tracks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.revealTitle {
+    margin: 0 0 0.45rem;
+    font-family: var(--font-title);
+    font-weight: 400;
+    font-size: clamp(1.2rem, 1.8vw, 1.45rem);
+    line-height: 1.2;
+    color: #FAF3E0;
+    text-wrap: balance;
+}
+
+.revealBody {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.55;
+    color: rgba(250, 243, 224, 0.78);
+}
+
+.held {
+    visibility: hidden;
+}
+
+.twoCol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2.5rem, 6vw, 5rem);
+}
+
+.column {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.25rem, 3vh, 1.75rem);
+}
+
+.columnHeading {
+    margin: 0 0 0.25rem;
+    font-family: var(--font-title);
+    font-weight: 400;
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    line-height: 1.1;
+    color: #FAF3E0;
+}
+
+/*
+ * A social or an event: its photo on the left, a small print in a thin frame
+ * of the section's colour, and its words beside it. The photo fades up as the
+ * title is highlighted. One still waiting on a photo keeps the frame, dashed
+ * and empty.
+ */
+.withPhoto {
+    display: grid;
+    grid-template-columns: clamp(6.5rem, 11vw, 8.5rem) minmax(0, 1fr);
+    gap: clamp(0.9rem, 2vw, 1.25rem);
+    align-items: start;
+}
+
+.revealPhoto {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border: 1px solid var(--accent);
+    background: rgba(250, 243, 224, 0.04);
+    opacity: 0;
+    transition: opacity 600ms ease var(--flash-at, 0ms);
+}
+
+.revealPhoto:empty {
+    border-style: dashed;
+    border-color: rgba(131, 184, 224, 0.45);
+}
+
+.revealPhoto img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+}
+
+.photoIn {
+    opacity: 1;
+}
+
+@media (max-width: 720px) {
+    .tracks,
+    .twoCol {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Lite mode: simply there once reached - see liteMode.js. Reduced motion is
+   caught by the site-wide rule in index.css. */
+:global(html.op-lite) .pipelineArrow,
+:global(html.op-lite) .pipelineCard,
+:global(html.op-lite) .revealPhoto {
+    filter: none;
+    transition: none;
+}

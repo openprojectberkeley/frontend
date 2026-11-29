@@ -356,8 +356,7 @@
  * The astronaut, large and taking no room: on the right beside the heading,
  * running down behind the steps and the timeline and partly off the right
  * edge. Under everything else on the page - the heading and the steps and
- * timeline are lifted over it. Dimmed, so the white of the helmet does not
- * take the white words over it.
+ * timeline are lifted over it. At full strength.
  */
 .circle {
   position: absolute;
@@ -365,7 +364,7 @@
   top: clamp(4rem, 6vw, 6.5rem);
   right: clamp(-9rem, -8vw, -3rem);
   width: clamp(300px, 40vw, 600px);
-  opacity: 0.6;
+  opacity: 1;
   pointer-events: none;
 }
 
