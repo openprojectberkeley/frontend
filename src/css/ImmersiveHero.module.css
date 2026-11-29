@@ -40,6 +40,23 @@
 }
 
 /*
+ * On a phone the arc is sized by the height as well as the width. A portrait
+ * phone has far more room down than across, and sized by width alone the
+ * bowl, the band and the logos on it came out a fraction of what the screen
+ * could hold. Up to 40vh, so long as the bowl - about 1.05 times this across
+ * - still fits inside the screen's width.
+ */
+@media (max-width: 760px) {
+  .stage {
+    --arc-size: min(
+      max(54.5vw, calc(54.5vw + (760px - 100vw) * 0.17), 40vh),
+      88vw,
+      86vh
+    );
+  }
+}
+
+/*
  * The opening's backdrop - see IntroVeil. Over the site's backdrop and under
  * the rest of the stage, and only during the opening; held at the start until
  * the app starts the opening's clock, as everything in it is.
@@ -1843,6 +1860,46 @@
 }
 
 /*
+ * The tagline printed on the paper, small and so faint it is only just there,
+ * running the whole width: "Experience for all." starts on the page's left
+ * margin and the phrases repeat out past both edges - see PAPER_TAGLINE_*.
+ *
+ * On the grid's layer, so it is clipped to the paper's edge and multiplied
+ * like the ruling - ink on the white, nothing on the band's black - and is
+ * printed in as the paper comes up rather than carried in on it.
+ *
+ * Its bottom edge sits on a major line of the grid: the component gives that
+ * line's place in this layer as --paper-text-y and moves it with the ruling,
+ * and the box is lifted by its own height to stand on it.
+ *
+ * Whitespace kept as written, so the space between the two halves at the
+ * margin is not dropped as a trailing one.
+ */
+.paperTagline {
+  position: absolute;
+  /* On the page's own left margin; this layer starts 6vw left of the stage. */
+  left: calc(6vw + var(--margin-from-screen));
+  top: 0;
+  transform: translateY(calc(var(--paper-text-y, 200vh) - 100%));
+  font-family: var(--font-title);
+  font-weight: 400;
+  /* About a fifth of the width a phrase, held legible on a phone. */
+  font-size: clamp(1.1rem, 2.3vw, 3rem);
+  letter-spacing: normal;
+  line-height: 1;
+  white-space: pre;
+  color: rgba(34, 17, 79, 0.07);
+  user-select: none;
+}
+
+/* The run to the left of the margin, ending where the rest begins. */
+.paperTaglineBefore {
+  position: absolute;
+  right: 100%;
+  top: 0;
+}
+
+/*
  * Scene four: the community panel, which comes up from under the fold.
  *
  * Before the travel starts the whole panel sits just below the fold, so nothing of it shows
@@ -1859,60 +1916,221 @@
   z-index: 7;
   display: flex;
   align-items: center;
-  gap: clamp(1.5rem, 4vw, 3.5rem);
-  width: min(calc(100vw - 2 * var(--margin-from-screen)), 68rem);
+  /* None: the star keeps its own distance - see .communityStarBox. */
+  gap: 0;
+  width: min(calc(100vw - 2 * var(--margin-from-screen)), 76rem);
   padding: 0 var(--margin-from-screen);
   /* Waits just below the fold, then rides the travel up through the middle
      and off the top without stopping, in the stage's own pixels, at the rate
      of a moment at z 1. */
-  transform: translate(-50%, -50%) translateY(calc(50vh + 50% + 2vh + var(--travel, 0px)));
+  /* Lifted 10vh off where it used to wait, to sit closer under Where We
+     Work; it is not seen until it blurs in, so the top of it waiting in shot
+     shows nothing. */
+  transform: translate(-50%, -50%) translateY(calc(50vh + 50% + 2vh - 10vh + var(--travel, 0px)));
   pointer-events: none;
   will-change: transform;
 }
 
-.communityStar {
+.communityStarBox {
+  position: relative;
+  z-index: 0;
   flex: none;
-  width: clamp(9rem, 21vw, 18rem);
-  height: auto;
+  width: clamp(12rem, 26vw, 24rem);
+  /* Beside the sentence, clear of it. */
+  margin-right: clamp(1.5rem, 4vw, 3.5rem);
 }
 
 /*
- * A phone has no room beside the words for it: the star took most of the
- * width and squeezed the paragraph into a column a few words wide.
+ * The star and its shadow, both lit by the cursor - see useStarLight, which
+ * writes the custom properties below. Without them, the light is up and to
+ * the left: the star square on and the shadow just down and to the right.
+ *
+ * The star turns its face towards the light and brightens as it nears; the
+ * shadow, a darkened copy of the star, falls away from it. The shadow stays
+ * flat on the paper while the star turns over it.
+ */
+.communityStar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: perspective(900px) rotateX(var(--star-rx, 0deg)) rotateY(var(--star-ry, 0deg));
+  filter: brightness(var(--star-glow, 1));
+}
+
+/* Its shadow: the same star, darkened and set a little low and to the right,
+   as the front bubbles' darker circle sits under theirs. */
+.communityStarShadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: auto;
+  filter: brightness(0.42) saturate(1.1);
+  transform: translate(var(--shadow-x, 1.5%), var(--shadow-y, 3%));
+}
+
+/*
+ * A phone has no room beside the words for it, so it goes above them, and
+ * both are centred across the screen: the star on its own, the sentence as one
+ * block the width of its widest line, its lines still stepping in from that
+ * block's left edge.
  */
 @media (max-width: 760px) {
-  .communityStar {
-    display: none;
+  .community {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .communityStarBox {
+    width: min(48vw, 16rem);
+    margin: 0 0 clamp(1rem, 4vw, 1.75rem);
   }
 }
 
 .communityText {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: clamp(0.5rem, 1.4vw, 1rem);
 }
 
-.communityTitle {
-  margin: 0;
-  /* Only as wide as the word, rather than stretched to the paragraph under
-     it. */
-  align-self: flex-start;
-  font-family: var(--font-title);
-  font-size: clamp(1.75rem, 4.4vw, 3.25rem);
-  line-height: 1.1;
-  /* The star's own yellow, which is what the value is called on the about
-     page and what ties the two together. */
-  color: #F9C12C;
-}
-
-/* One sentence, the mission, so it is set larger and narrower than the
-   paragraph that used to sit here. */
+/*
+ * One sentence, the mission, set large and openly spaced. Each line steps in
+ * a little further than the one above - --stagger a line, less on a phone,
+ * where the width is short.
+ */
 .communityBody {
+  --stagger: 0.6em;
   margin: 0;
-  max-width: 40ch;
-  font-size: clamp(1.15rem, 2.1vw, 1.65rem);
-  line-height: 1.45;
+  font-size: clamp(1.25rem, 2.6vw, 2.1rem);
+  line-height: 1.75;
   color: #1A1A1A;
+}
+
+@media (max-width: 760px) {
+  .communityBody {
+    --stagger: 0.4em;
+  }
+}
+
+/*
+ * The lines as set by hand - see MISSION_LINES - one set shown at a time. Each
+ * is its own line and never wraps, so the breaks are the ones written.
+ */
+.missionNarrow {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .missionWide {
+    display: none;
+  }
+
+  .missionNarrow {
+    display: block;
+  }
+}
+
+/*
+ * Coming in: the star blurs in, then the lines one after another, each a beat
+ * behind the one above - and back out the same way on the way up. Set off by
+ * .missionIn, which the component gives the panel at MISSION_IN_AT.
+ */
+.communityStarBox,
+.missionLine {
+  opacity: 0;
+  filter: blur(6px);
+  transition: opacity 700ms ease, filter 700ms ease;
+}
+
+.missionLine {
+  display: block;
+  margin-left: calc(var(--line, 0) * var(--stagger, 0em));
+  white-space: nowrap;
+  transition-delay: calc(180ms + var(--line, 0) * 140ms);
+}
+
+.missionIn .communityStarBox,
+.missionIn .missionLine {
+  opacity: 1;
+  filter: blur(0);
+}
+
+/*
+ * The mission's two marked phrases. The first in the title face's italic,
+ * larger than the words around it, with the star's yellow wiping in under it
+ * once its line has arrived. Its line-height is held in, so the bigger type
+ * does not push its line apart from the others.
+ */
+.missionHighlight {
+  padding: 0 0.12em;
+  font-family: var(--font-title);
+  font-style: italic;
+  font-size: 1.5em;
+  line-height: 0.75;
+  color: #1A1A1A;
+  background-image: linear-gradient(#F9C12C, #F9C12C);
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 650ms cubic-bezier(0.65, 0, 0.35, 1);
+  transition-delay: calc(560ms + var(--line, 0) * 140ms);
+}
+
+.missionIn .missionHighlight,
+.stillMission .missionHighlight {
+  background-size: 100% 100%;
+}
+
+.stillMission .missionHighlight {
+  transition: none;
+}
+
+/*
+ * The second underlined with the header's squiggle, moving the same way: the
+ * still picture one wave wider than the words, slid along by a wave on a
+ * transform. Kept on one line so the wave has one line to run under.
+ *
+ * It takes no room of its own: no padding, so the line is the height of any
+ * other, and the wave hangs in the space below the words, inside the gap to
+ * the next line. Clipped at the words' two ends by a clip-path let out below
+ * to take the wave - not by overflow, which would move the baseline of an
+ * inline-block to its bottom edge.
+ *
+ * The picture is 20 by 4, so at 7px tall a wave is 35px long.
+ */
+.missionSquiggle {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  clip-path: inset(0 0 -0.6em 0);
+}
+
+.missionSquiggle::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -0.12em;
+  width: calc(100% + 35px);
+  height: 7px;
+  background: var(--squiggle-still) 0 0 / auto 7px repeat-x;
+  animation: missionSquiggle 0.5s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes missionSquiggle {
+  to {
+    transform: translateX(-35px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .missionSquiggle::after {
+    animation: none;
+  }
 }
 
 /*
@@ -2562,11 +2780,6 @@
   color: #FAF3E0;
 }
 
-/* The star's own yellow, as the moving Community heading has. */
-.stillTitleStar {
-  color: #F9C12C;
-}
-
 .stillBody {
   max-width: 62ch;
   margin: 0 0 1em;
@@ -2585,8 +2798,8 @@
 }
 
 .stillMission {
-  max-width: 40ch;
-  font-size: clamp(1.15rem, 2.1vw, 1.5rem);
+  max-width: 34ch;
+  font-size: clamp(1.35rem, 2.6vw, 2rem);
   line-height: 1.45;
 }
 

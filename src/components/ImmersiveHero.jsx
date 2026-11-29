@@ -19,6 +19,7 @@ import ArcTicker from './ArcTicker';
 import MomentStrip from './MomentStrip';
 import IdleReel from './IdleReel';
 import useSkyBlob from './useSkyBlob';
+import useStarLight from './useStarLight';
 import { applicationDeadline } from '../data/recruitmentTimeline';
 import SlotTitle from './SlotTitle';
 import LogoToss, { primeInk } from './LogoToss';
@@ -316,6 +317,12 @@ const TITLE_GONE_AT = BAND_SCROLL_AT + 1.1;
 const PAN_AT = 3.2;
 const PAN_OVER = 4.0;
 /*
+ * When the mission panel's star and lines blur in, a beat after it starts up
+ * the screen - by then its top is a little under four fifths of the way down.
+ * They blur back out above it.
+ */
+const MISSION_IN_AT = PAN_AT + 0.12;
+/*
  * How fast the frame travels, in stage heights per screen of scrolling, for
  * something at z 1 - the panel, and a card at life size. 1 is the page's own
  * rate.
@@ -479,6 +486,31 @@ const HEADING_TO = 'Where We Work';
  */
 const TICKER_ROW_OFFSET = STROKE_WIDTH / 4;
 const TICKER_LOGO_HEIGHT = 28;
+/*
+ * On a phone the logos take more of the band: 34 against the same row, so the
+ * ink stops 48 out, and the narrowest marks at their biggest - SIZE_MAX in
+ * ArcTicker, 1.7 times this - still keep a couple of units of band outside.
+ */
+const TICKER_LOGO_HEIGHT_NARROW = 34;
+const NARROW_QUERY = '(max-width: 760px)';
+
+/* Whether the window is phone-narrow, following it as it changes. */
+function useNarrow() {
+  const [narrow, setNarrow] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(NARROW_QUERY).matches,
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia(NARROW_QUERY);
+    const update = () => setNarrow(query.matches);
+
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  return narrow;
+}
 
 /*
  * Split by alternating rather than down the middle, so the two rows each get a
@@ -648,6 +680,7 @@ const VAR_TARGETS = {
   '--grid-sub': ['gridSheet'],
   '--grid-hair': ['gridSheet'],
   '--grid-shift': ['gridSheet'],
+  '--paper-text-y': ['paperTagline'],
   '--travel': ['community', 'moments'],
   '--moments-lift': ['moments'],
   '--about-wipe': ['aboutWipe'],
@@ -733,6 +766,25 @@ const EDGE_FADE = 0.08;
 const GRID_RATE = 0.6;
 
 /*
+ * The line printed faint across the paper - see .paperTagline. It runs the
+ * whole width, the two phrases in turn, with "Experience for all." starting on
+ * the page's left margin and more of the same running off to the left of it:
+ * PAPER_TAGLINE_BEFORE is set to end where PAPER_TAGLINE_AFTER begins.
+ *
+ * It sits on one of the grid's major lines. PAPER_TAGLINE_LINE is roughly
+ * where, in stage heights from the top of the frame, at the moment the paper
+ * has finished arriving - the nearest major line to that is the one it takes.
+ * From there it goes up with the ruling, at GRID_RATE, and out of the frame.
+ */
+const PAPER_TAGLINE_PHRASES = ['Open Project.', 'Experience for all.'];
+const PAPER_TAGLINE_REPEATS = 8;
+const PAPER_TAGLINE_BEFORE = `${Array(PAPER_TAGLINE_REPEATS).fill(PAPER_TAGLINE_PHRASES.join(' ')).join(' ')} ${PAPER_TAGLINE_PHRASES[0]} `;
+const PAPER_TAGLINE_AFTER = Array(PAPER_TAGLINE_REPEATS)
+  .fill([...PAPER_TAGLINE_PHRASES].reverse().join(' '))
+  .join(' ');
+const PAPER_TAGLINE_LINE = 0.16;
+
+/*
  * The words of the hero's scenes, kept apart from where they are laid out so
  * the moving version and the still one under reduced motion - see StillScenes
  * - say exactly the same thing.
@@ -747,9 +799,110 @@ const BUBBLE_STAT = { value: '250+', label: 'members' };
 
 /*
  * Scene four's panel is the club's mission, in the same words the about page
- * types out - see data/aboutValues.js.
+ * types out - see data/aboutValues.js - with no heading over it. Two phrases
+ * in it are marked: one set in the title face on a yellow highlight, one
+ * underlined with the header's moving squiggle. Found by their words, so the
+ * sentence can be reworded in the data and a phrase that is no longer in it
+ * simply goes unmarked.
  */
-const MISSION_TITLE = 'Our Mission';
+const MISSION_MARKS = [
+  { text: 'open community', kind: 'highlight' },
+  { text: 'tech projects', kind: 'squiggle' },
+];
+
+function MissionSentence() {
+  const marks = MISSION_MARKS.map((mark) => ({ ...mark, at: MISSION.indexOf(mark.text) }))
+    .filter((mark) => mark.at >= 0)
+    .sort((a, b) => a.at - b.at);
+  const parts = [];
+  let from = 0;
+
+  marks.forEach((mark) => {
+    if (mark.at < from) return;
+    parts.push(MISSION.slice(from, mark.at));
+    parts.push(
+      <span
+        key={mark.text}
+        className={mark.kind === 'highlight' ? styles.missionHighlight : styles.missionSquiggle}
+      >
+        {mark.text}
+      </span>,
+    );
+    from = mark.at + mark.text.length;
+  });
+  parts.push(MISSION.slice(from));
+
+  return parts;
+}
+
+/*
+ * The mission as the home panel sets it: broken into lines by hand, one set
+ * for a wide window and one for a phone, so "open community" always has a
+ * line to itself to share and never breaks across two. [..] marks the
+ * highlighted phrase and {..} the underlined one.
+ *
+ * The lines must read back as MISSION exactly; if the sentence is reworded in
+ * the data and they no longer do, the panel falls back to the sentence as it
+ * comes, wrapped by the browser, until they are rewritten here.
+ */
+const MISSION_LINES = {
+  wide: [
+    'We strive to build an',
+    '[open community] for creators',
+    'passionate about working on',
+    '{tech projects} most meaningful',
+    'to them.',
+  ],
+  narrow: [
+    'We strive to build an',
+    '[open community]',
+    'for creators passionate',
+    'about working on',
+    '{tech projects} most',
+    'meaningful to them.',
+  ],
+};
+
+const MARKED = /(\[[^\]]+\]|\{[^}]+\})/;
+const unmark = (line) => line.replace(/[[\]{}]/g, '');
+const MISSION_LINES_OK = Object.values(MISSION_LINES).every(
+  (lines) => lines.map(unmark).join(' ') === MISSION,
+);
+
+function MissionLine({ line }) {
+  return line.split(MARKED).map((part, index) => {
+    if (part.startsWith('[')) {
+      return (
+        <span key={index} className={styles.missionHighlight}>
+          {part.slice(1, -1)}
+        </span>
+      );
+    }
+    if (part.startsWith('{')) {
+      return (
+        <span key={index} className={styles.missionSquiggle}>
+          {part.slice(1, -1)}
+        </span>
+      );
+    }
+    return part;
+  });
+}
+
+/* Each line blurs in after the one above it - see .missionLine. */
+function MissionLines() {
+  if (!MISSION_LINES_OK) return <MissionSentence />;
+
+  return Object.entries(MISSION_LINES).map(([size, lines]) => (
+    <span key={size} className={size === 'wide' ? styles.missionWide : styles.missionNarrow}>
+      {lines.map((line, index) => (
+        <span key={line} className={styles.missionLine} style={{ '--line': index }}>
+          <MissionLine line={line} />
+        </span>
+      ))}
+    </span>
+  ));
+}
 
 /*
  * Scene six, the foot of the home page: when applications close, and the
@@ -947,14 +1100,13 @@ function StillScenes() {
         ) : null,
       )}
 
-      <section className={styles.stillCommunity} aria-labelledby="still-mission">
+      <section className={styles.stillCommunity}>
         <div className={styles.stillScene}>
           <img className={styles.stillArt} src={star} alt="" />
           <div>
-            <h2 id="still-mission" className={`${styles.stillTitle} ${styles.stillTitleStar}`}>
-              {MISSION_TITLE}
-            </h2>
-            <p className={`${styles.stillBody} ${styles.stillMission}`}>{MISSION}</p>
+            <p className={`${styles.stillBody} ${styles.stillMission}`}>
+              <MissionSentence />
+            </p>
           </div>
         </div>
 
@@ -1046,6 +1198,9 @@ function StillScenes() {
 
   export default function ImmersiveHero() {
     const prefersReducedMotion = useReducedMotion();
+    /* The logos on the clients band are bigger on a phone - see
+       TICKER_LOGO_HEIGHT_NARROW. */
+    const tickerLogoHeight = useNarrow() ? TICKER_LOGO_HEIGHT_NARROW : TICKER_LOGO_HEIGHT;
     /* Under reduced motion there is no playhead to fade the cue, so it goes
        once the page is off the top, as the other pages' cues do. */
     const atTop = useScrollCue();
@@ -1090,14 +1245,14 @@ function StillScenes() {
     const outerRowRef = useRef(null);
     const innerRowRef = useRef(null);
     const communityStarRef = useRef(null);
-    const communityTitleRef = useRef(null);
+    const communityStarBoxRef = useRef(null);
     const communityBodyRef = useRef(null);
     const arcTitleRef = useRef(null);
     /* What a logo pulled off the band can land on: the heading, and the
        community panel as it comes up - the star as its own shape rather than
        its box. There is no floor; see LogoToss. */
     const tossObstacles = useMemo(
-      () => [arcTitleRef, { ref: communityStarRef, outline: star }, communityTitleRef, communityBodyRef],
+      () => [arcTitleRef, { ref: communityStarRef, outline: star }, communityBodyRef],
       [],
     );
     const grabLogo = useCallback((taken) => tossRef.current?.grab(taken) ?? false, []);
@@ -1147,6 +1302,7 @@ function StillScenes() {
       headerDark: false,
     aboutArrived: false,
       ctaHidden: false,
+      missionIn: false,
       spill: false,
       titleGone: false,
       toss: false,
@@ -1291,6 +1447,7 @@ function StillScenes() {
         /* A narrow band, because the threshold itself is close enough to nil
            that the default one would sit below zero and never let go. */
         ctaHidden: crossed(flags.ctaHidden, playhead, CTA_HIDE_AT, 0.02),
+        missionIn: crossed(flags.missionIn, playhead, MISSION_IN_AT),
         /* Back into the blur it came out of. */
         titleGone: crossed(flags.titleGone, playhead, TITLE_GONE_AT, 0.02),
         /* What turns the heading and the rows over to where our members
@@ -1572,6 +1729,29 @@ function StillScenes() {
         setStageVar('--grid-sub', `${sub.toFixed(3)}px`);
         setStageVar('--grid-hair', `${hair.toFixed(3)}px`);
         setStageVar('--grid-shift', `0px ${shiftY.toFixed(3)}px`);
+
+        /*
+         * The line printed on the paper sits on a major line of the ruling
+         * and keeps pace with it: the same drift, unwrapped. The major lines
+         * are at the top of each cell's tile, so in this layer's own terms
+         * they are every cell from -drift; the line is the one of them, N
+         * cells down, nearest PAPER_TAGLINE_LINE as the paper lands. Snapped
+         * as the tile's shift is, so the two land on the same device pixel.
+         *
+         * Before the paper lands that puts it lower down, where the paper's
+         * edge passes over it and prints it in, as it does the grid.
+         *
+         * The layer starts 15vh above the stage - see .sheet - and the stage
+         * is 100vh tall.
+         */
+        const drift = Math.max(0, playhead - SHEET_AT) * GRID_RATE * stageHeight;
+        const landedDrift = SHEET_OVER * GRID_RATE * stageHeight;
+        const lineIndex = Math.round(
+          ((0.15 + PAPER_TAGLINE_LINE) * stageHeight + landedDrift) / cell,
+        );
+        const paperTextY = snapToDevice(lineIndex * cell - drift, dpr);
+
+        setStageVar('--paper-text-y', `${paperTextY.toFixed(2)}px`);
       }
 
       /*
@@ -1909,6 +2089,9 @@ function StillScenes() {
 
     useTitleRepel({ playheadRef, lockupRef, markBoxRef, typedRef });
 
+    /* The cursor as a lamp over the mission's star, while the star is up. */
+    useStarLight(communityStarBoxRef, revealed.missionIn && !prefersReducedMotion);
+
     /*
      * The opening's share in here: the call to action scrambling in on the
      * opening's clock, and the opening's class coming off once everything is
@@ -2208,7 +2391,7 @@ function StillScenes() {
                   running={revealed.clients}
                   rowOffset={-TICKER_ROW_OFFSET}
                   direction={1}
-                  height={TICKER_LOGO_HEIGHT}
+                  height={tickerLogoHeight}
                   growRef={arcFlatRef}
                   edgeFadeRef={edgeFadeRef}
                   lite={isLite}
@@ -2232,7 +2415,7 @@ function StillScenes() {
                   running={revealed.clients}
                   rowOffset={TICKER_ROW_OFFSET}
                   direction={-1}
-                  height={TICKER_LOGO_HEIGHT}
+                  height={tickerLogoHeight}
                   growRef={arcFlatRef}
                   edgeFadeRef={edgeFadeRef}
                   lite={isLite}
@@ -2254,6 +2437,10 @@ function StillScenes() {
           {!prefersReducedMotion && (
             <span className={styles.gridSheet} aria-hidden="true">
               <span className={styles.grid} />
+              <span className={styles.paperTagline}>
+                <span className={styles.paperTaglineBefore}>{PAPER_TAGLINE_BEFORE}</span>
+                {PAPER_TAGLINE_AFTER}
+              </span>
             </span>
           )}
 
@@ -2264,14 +2451,19 @@ function StillScenes() {
             end of the hero ahead of the moments of club life that follow it up.
           */}
           {!prefersReducedMotion && (
-            <div className={styles.community} aria-hidden="true">
-              <img ref={communityStarRef} className={styles.communityStar} src={star} alt="" />
+            <div
+              className={`${styles.community} ${revealed.missionIn ? styles.missionIn : ''}`}
+              aria-hidden="true"
+            >
+              {/* The star over a darker copy of itself: its shadow, which the
+                  cursor moves as a lamp would - see useStarLight. */}
+              <span ref={communityStarBoxRef} className={styles.communityStarBox}>
+                <img className={styles.communityStarShadow} src={star} alt="" />
+                <img ref={communityStarRef} className={styles.communityStar} src={star} alt="" />
+              </span>
               <div className={styles.communityText}>
-                <h2 ref={communityTitleRef} className={styles.communityTitle}>
-                  {MISSION_TITLE}
-                </h2>
                 <p ref={communityBodyRef} className={styles.communityBody}>
-                  {MISSION}
+                  <MissionLines />
                 </p>
               </div>
             </div>
