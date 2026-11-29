@@ -8,6 +8,7 @@ import rocket from '../images/triangle.png';
 import useScrollCue from './useScrollCue';
 import useInViewOnce from './useInViewOnce';
 import scrollToCentre from './scrollToCentre';
+import { isLite } from './liteMode';
 import accentInk from './accentInk';
 import { FixedStarField } from './StarField';
 import ProjectDetail, { CoffeeChatBadge, ProjectDifficulty, ScrambleSwap } from './ProjectDetail';
@@ -238,6 +239,14 @@ export default function Projects() {
 
     if (detail && window.getComputedStyle(detail).position === 'sticky') {
       select();
+      return;
+    }
+
+    // Lite mode (see liteMode.js): changed at once, and the page jumps to it
+    // rather than easing there first.
+    if (isLite) {
+      select();
+      scrollToCentre(detail, () => detail?.focus({ preventScroll: true }));
       return;
     }
 

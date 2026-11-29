@@ -2045,9 +2045,15 @@ function StillScenes() {
         }
       }
 
+      /*
+       * Lite mode (see liteMode.js): nothing runs along the rows. Both are
+       * opened to their full length at once and the turned band - the white
+       * and the black logos on it - fades in over the old one in the time the
+       * two wipes would have taken, so no clip is rewritten frame by frame.
+       */
       if (wiping) {
-        wipe(secondWipeRef.current, secondProgress, 1);
-        wipe(topWipeRef.current, topProgress, -1);
+        wipe(secondWipeRef.current, isLite ? 1 : secondProgress, 1);
+        wipe(topWipeRef.current, isLite ? 1 : topProgress, -1);
       }
 
       if (wipesRef.current) {
@@ -2055,6 +2061,14 @@ function StillScenes() {
 
         if (wipesRef.current.style.display !== next) {
           wipesRef.current.style.display = next;
+        }
+
+        if (isLite) {
+          const shown = smoothstep(clamp01(clock.at / (WIPE_STAGGER_MS + WIPE_MS))).toFixed(3);
+
+          if (wipesRef.current.style.opacity !== shown) {
+            wipesRef.current.style.opacity = shown;
+          }
         }
       }
 

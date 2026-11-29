@@ -3698,15 +3698,22 @@
 
 /*
  * The one-shot choreography is not played in lite mode either: the heading
- * changes from Clients to Where We Work at once, letters and width together,
- * and drops under the band at once (the logos' turning over starts with it,
- * with no wait - see swapDelay); the marked phrases are marked as they come
- * in; and the value cards' titles are simply there, with no bar across them.
+ * changes from Clients to Where We Work at once, letters and width together
+ * (the logos' turning over starts with it, with no wait - see swapDelay); the
+ * marked phrases are marked as they come in; and the value cards' titles are
+ * simply there, with no bar across them.
+ *
+ * The heading's drop under the band is kept, eased as ever: one translate on
+ * one element, and the move is what says the word now belongs to the rows
+ * below it. Its fade in and out stays cut.
  */
 :global(html.op-lite) .slotReel,
-:global(html.op-lite) .slotStrip,
-:global(html.op-lite) .arcTitle {
+:global(html.op-lite) .slotStrip {
   transition: none;
+}
+
+:global(html.op-lite) .arcTitle {
+  transition: translate 560ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 :global(html.op-lite) .slotStrip {

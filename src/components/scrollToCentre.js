@@ -1,3 +1,5 @@
+import { isLite } from './liteMode';
+
 /*
  * Scrolls the window, easing in, for the links between the board and the
  * projects and for a project's row going back up to it.
@@ -25,7 +27,8 @@ let stopRunning = null;
 function easeScroll(distanceLeft, onDone) {
   stopRunning?.();
 
-  const jump = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Straight there for reduced motion, and in lite mode (see liteMode.js).
+  const jump = isLite || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const started = performance.now();
   let frameId = null;
   let stuck = 0;
