@@ -232,6 +232,12 @@
     }
 }
 
+/* Lite mode: the bubble stays put - see liteMode.js. */
+:global(html.op-lite) .learnMore {
+    animation: none;
+    transform: translateX(-50%);
+}
+
 /* In the phone menu the links are a full-screen list; no bubble there. */
 @media screen and (max-width: 950px) {
     .aboutItem {

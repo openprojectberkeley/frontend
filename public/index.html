@@ -48,7 +48,8 @@
       before the first paint, rather than in React: the pages are pre-rendered
       and hydrated, and the markup has to be the same whether it plays or not.
       Not for the pre-renderer itself (its snapshot must be the page at rest),
-      not for reduced motion, and only when the site opens at the home page.
+      not for reduced motion or lite mode, and only when the site opens at the
+      home page.
       Everything waits at its starting state until the app starts the clock;
       taken off again by the hero when it is over, or by the timer below if
       the app never gets that far.
@@ -59,6 +60,19 @@
           if (location.pathname.replace(/\/+$/, '') !== '') return;
           if (navigator.userAgent === 'ReactSnap') return;
           if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          /* Nor for lite mode: the same test as src/components/liteMode.js,
+             which has to be kept in step with this one. */
+          var lite = new URLSearchParams(location.search).get('lite');
+          if (lite !== '1' && lite !== '0') {
+            try { lite = sessionStorage.getItem('op-lite'); } catch (error) { lite = null; }
+          }
+          if (lite === '1') return;
+          if (lite !== '0') {
+            if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+            if (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) return;
+            if (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) return;
+            if (navigator.connection && navigator.connection.saveData) return;
+          }
 
           var root = document.documentElement;
 

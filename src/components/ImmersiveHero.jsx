@@ -1402,6 +1402,7 @@ function StillScenes() {
       spill: false,
       titleGone: false,
       toss: false,
+      bandGone: false,
     };
     const revealedRef = useRef(initialFlags);
     const [revealed, setRevealed] = useState(initialFlags);
@@ -1557,6 +1558,8 @@ function StillScenes() {
         /* Carried as it is: it waits on the wipes' clock, which is only
            brought up to date further down - see the end of the wipes. */
         toss: flags.toss,
+        /* The same: worked out with the band's rise, further down. */
+        bandGone: flags.bandGone,
       };
 
       if (Object.keys(next).some((key) => next[key] !== flags[key])) {
@@ -1714,6 +1717,19 @@ function StillScenes() {
           ? (since * since) / (2 * BAND_SCROLL_RAMP)
           : since - BAND_SCROLL_RAMP / 2);
       const bandRise = Math.min(riseMax, scrolled);
+      /*
+       * Whether the band has gone all the way off the top. The rows' loop
+       * only runs while it has not: the clients' flag stays up for the rest
+       * of the page, and the drawing they are in stays on the screen with the
+       * stage long after the band has risen out of it. In lite mode it is
+       * gone sooner, faded out at four fifths of the way - see .arcHolder.
+       */
+      const bandGone = bandRise >= riseMax * (isLite ? 0.8 : 1);
+
+      if (bandGone !== revealedRef.current.bandGone) {
+        revealedRef.current = { ...revealedRef.current, bandGone };
+        setRevealed(revealedRef.current);
+      }
       const bandShift = drop - bandRise;
 
       /* In lite mode the band fades as it goes - see .arcHolder there. */
@@ -2541,14 +2557,14 @@ function StillScenes() {
                   nextItems={WHERE_OUTER}
                   nextScales={whereWeWorkRowScale}
                   swapped={spillShown}
-                  swapDelay={TITLE_CHANGE_MS * TITLE_SWAP_SHARE}
+                  swapDelay={isLite ? 0 : TITLE_CHANGE_MS * TITLE_SWAP_SHARE}
                   swapOrder={OUTER_ROW_ORDER}
                   handleRef={outerRowRef}
-                  draggable={revealed.toss}
+                  draggable={revealed.toss && !isLite}
                   onGrab={grabLogo}
                   onPrime={primeInk}
                   grabClassName={styles.tickerGrab}
-                  running={revealed.clients}
+                  running={revealed.clients && !revealed.bandGone}
                   rowOffset={-TICKER_ROW_OFFSET}
                   direction={1}
                   height={tickerLogoHeight}
@@ -2565,14 +2581,14 @@ function StillScenes() {
                   nextItems={WHERE_INNER}
                   nextScales={whereWeWorkRowScale}
                   swapped={spillShown}
-                  swapDelay={TITLE_CHANGE_MS * TITLE_SWAP_SHARE}
+                  swapDelay={isLite ? 0 : TITLE_CHANGE_MS * TITLE_SWAP_SHARE}
                   swapOrder={OUTER_ROW_ORDER === 'ltr' ? 'rtl' : 'ltr'}
                   handleRef={innerRowRef}
-                  draggable={revealed.toss}
+                  draggable={revealed.toss && !isLite}
                   onGrab={grabLogo}
                   onPrime={primeInk}
                   grabClassName={styles.tickerGrab}
-                  running={revealed.clients}
+                  running={revealed.clients && !revealed.bandGone}
                   rowOffset={TICKER_ROW_OFFSET}
                   direction={-1}
                   height={tickerLogoHeight}
@@ -2675,8 +2691,9 @@ function StillScenes() {
           )}
 
           {/* The logos pulled off the band, over it and over the panel that
-              comes up after it - see LogoToss. */}
-          {!prefersReducedMotion && (
+              comes up after it - see LogoToss. Not in lite mode: no physics
+              there, and the logos stay on the band. */}
+          {!prefersReducedMotion && !isLite && (
             <LogoToss
               handleRef={tossRef}
               active={revealed.toss}
@@ -2791,7 +2808,7 @@ function StillScenes() {
 
           {/* Just above the scroll cue, and over the reel and the pointer's
               blob - see .tagline. Leaves with the button. */}
-          <Tagline gone={revealed.ctaHidden} still={prefersReducedMotion} />
+          <Tagline gone={revealed.ctaHidden} still={prefersReducedMotion || isLite} />
 
           <button
             ref={cueRef}

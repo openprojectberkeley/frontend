@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import styles from '../css/ImmersiveHero.module.css';
 import scramble from './scramble';
+import { isLite } from './liteMode';
 
 /*
  * A line of text that types itself in with the scramble, once, when it
@@ -13,10 +14,11 @@ import scramble from './scramble';
  *
  * Every scramble here checks for reduced motion itself, so a caller that does
  * not pass `instant` still sets its text at once for a reader who asked for it.
+ * Lite mode counts the same - see liteMode.js.
  */
 export default function ScrambleText({ text, delay, duration, hold, className }) {
   const liveRef = useRef(null);
-  const instant = useReducedMotion();
+  const instant = useReducedMotion() || isLite;
 
   useEffect(() => {
     if (instant) {
@@ -71,7 +73,7 @@ export default function ScrambleText({ text, delay, duration, hold, className })
  */
 export function ScrambleRuns({ runs, play, delay = 0, duration, hold, instant: asked, className }) {
   const reducedMotion = useReducedMotion();
-  const instant = asked || reducedMotion;
+  const instant = asked || reducedMotion || isLite;
   const nodeRefs = useRef([]);
   const playedRef = useRef(false);
   // Read in the effect by ref, so a new array of the same runs on a render
@@ -171,7 +173,7 @@ export function ScrambleRuns({ runs, play, delay = 0, duration, hold, instant: a
  */
 export function useScrambleSwap(text, write, { duration, hold, instant: asked }) {
   const reducedMotion = useReducedMotion();
-  const instant = asked || reducedMotion;
+  const instant = asked || reducedMotion || isLite;
   const shownRef = useRef(text);
   const writeRef = useRef(write);
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styles from '../css/ImmersiveHero.module.css';
 import scramble from './scramble';
+import { isLite } from './liteMode';
 import ScrambleText from './ScrambleText';
 import { aboutValues, MISSION } from '../data/aboutValues';
 
@@ -115,6 +116,13 @@ export default function AboutScene({ arrived, reducedMotion }) {
     // Empty until it is first reached.
     if (!arrived) {
       write('');
+      return undefined;
+    }
+
+    // Lite mode: there all at once when it is reached - see liteMode.js.
+    if (isLite) {
+      write(MISSION);
+      typedRef.current = true;
       return undefined;
     }
 

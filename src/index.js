@@ -4,8 +4,12 @@ import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { hydrate, render } from "react-dom";
 import { applyLiteClass, isLite } from './components/liteMode';
+import { endHomeIntro } from './components/homeIntro';
 
 applyLiteClass();
+// No opening in lite mode. index.html already leaves it out; this is for the
+// rare reader its test and liteMode.js's disagree on.
+if (isLite) endHomeIntro();
 
 function normalizePath(path) {
   if (!path) return '/';

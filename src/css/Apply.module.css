@@ -678,8 +678,10 @@
   }
 }
 
-/* Lite mode: the figures stop rocking and spinning, and the reveals fade
-   without the blur - see liteMode.js. */
+/* Lite mode: the figures stop rocking and spinning, and the reveals are
+   there once in view, with no blur or fade and no stagger - see liteMode.js.
+   The timeline's numbers and dots are shown as for reduced motion: they are
+   hidden until their animation runs, so it is the animation that goes. */
 :global(html.op-lite) .shapeSquare,
 :global(html.op-lite) .shapeTriangle,
 :global(html.op-lite) .circle img {
@@ -689,4 +691,19 @@
 :global(html.op-lite) .stepFigure,
 :global(html.op-lite) .faqItem {
   filter: none;
+  transition: none;
+}
+
+:global(html.op-lite) .inView .eventDot,
+:global(html.op-lite) .inView .eventNumber {
+  animation: none;
+  opacity: 1;
+}
+
+/* Lite mode: the marked words are there as they come in, with no bar wiping
+   across them - as for reduced motion. */
+:global(html.op-lite) .inView .flash,
+:global(html.op-lite) .inView .flash * {
+  animation: none;
+  -webkit-text-fill-color: currentcolor;
 }

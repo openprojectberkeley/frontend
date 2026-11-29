@@ -932,10 +932,20 @@
   }
 }
 
-/* Lite mode: the row details fade in without the blur - see liteMode.js. */
+/* Lite mode: the row details are there as the row comes in, with no blur
+   or fade - see liteMode.js. */
 :global(html.op-lite) .projectIcon,
 :global(html.op-lite) .projectRow .projectTag,
 :global(html.op-lite) .projectRow .difficultyPips,
 :global(html.op-lite) .projectRow .coffeeChatBadge {
   filter: none;
+  transition: none;
+}
+
+/* Lite mode: the marked words are there as they come in, with no bar wiping
+   across them - as for reduced motion. */
+:global(html.op-lite) .inView .flash,
+:global(html.op-lite) .inView .flash * {
+  animation: none;
+  -webkit-text-fill-color: currentcolor;
 }

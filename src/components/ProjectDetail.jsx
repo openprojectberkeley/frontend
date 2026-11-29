@@ -7,6 +7,7 @@ import OpensElsewhere from './OpensElsewhere';
 import useCursorTip from './useCursorTip';
 import { HIGHLIGHT_TINTS } from './MomentStrip';
 import PixelSwap from './PixelSwap';
+import { isLite } from './liteMode';
 import { ScrambleRuns, useScrambleSwap } from './ScrambleText';
 import { profilePath } from '../data/boardMembers';
 import coffeeCupIcon from '../images/projects/coffee-cup.svg';
@@ -198,7 +199,7 @@ function DetailTextSizer({ project }) {
  * the page scrolls back up to it.
  */
 export default function ProjectDetail({ project, projects, semester, sectionRef }) {
-  const instant = useReducedMotion();
+  const instant = useReducedMotion() || isLite;
   const photos = project.photos || [];
   const level = DIFFICULTY_LEVELS[project.difficulty] || 0;
   const textRef = useRef(null);

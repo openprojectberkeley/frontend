@@ -117,3 +117,10 @@
     transition: none;
   }
 }
+
+/* Lite mode: the fields are there once in view, with no blur or fade - see
+   liteMode.js. */
+:global(html.op-lite) .field {
+  filter: none;
+  transition: none;
+}

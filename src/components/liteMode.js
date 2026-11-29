@@ -2,11 +2,14 @@
  * Lite mode: the site with its expensive effects turned off, for phones,
  * tablets and slow machines.
  *
- * What goes: the logo physics, the pixel dissolves and swaps, the pixel title,
- * the stars' spin and scroll parallax, blur and drop-shadow animations,
- * backdrop blurs and the sliding page change. What stays is everything the
- * page says and the scroll story on the home page; the effects that go are
- * replaced by plain fades.
+ * What goes: the home page's opening, the logo physics, the pixel dissolves
+ * and swaps, the pixel title, the stars' spin and scroll parallax, the
+ * decorative loops, the typing and scrambling, the reveals' fades, the
+ * pointer-following effects, the moments' clips (shown as their posters),
+ * blur and drop-shadow animations, backdrop blurs and the sliding page
+ * change. What stays is everything the page says, the scroll story on the
+ * home page, the ticker's turning over, and the menus' and hovers' own small
+ * transitions.
  *
  * Decided once, when the page loads, and never changed after - a device does
  * not become faster by being rotated, and switching mid-visit would remount
@@ -36,6 +39,8 @@ function forced() {
   }
 }
 
+/* public/index.html runs the same test before the first paint, to leave the
+   home page's opening out of lite mode; a change here goes there too. */
 function detect() {
   if (typeof window === 'undefined') return false;
 

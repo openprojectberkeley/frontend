@@ -473,7 +473,7 @@ export default function Board() {
   const cursorIcon = useCursorIcon();
   const showScrollCue = useScrollCue();
 
-  useLightSheet(pageRef, lightRef, sheetRef, !reducedMotion);
+  useLightSheet(pageRef, lightRef, sheetRef, !reducedMotion && !isLite);
 
   // caption: what the cursor says over a card that goes to the person's own page,
   // with the wipe to their second photo. The alumni have neither, so go without.

@@ -3597,8 +3597,9 @@
 /*
  * Lite mode - phones, tablets and slow machines; see liteMode.js.
  *
- * The decorative loops stop: the floats, the stars' spin and the values'
- * orbit run forever whether or not anyone is looking at them. The reveals
+ * The decorative loops stop: the floats, the mark's drift, the stars' spin,
+ * the values' orbit, the astronaut's and the tagline's cursor run forever
+ * whether or not anyone is looking at them. The reveals
  * that blurred in fade in, filter being the dearer half of them. The band's
  * paper shadow goes, as it repainted the whole band on every frame of the ink
  * filling it. And the band fades out as it leaves with the heading
@@ -3617,8 +3618,19 @@
 :global(html.op-lite) .valuesDiamond,
 :global(html.op-lite) .valuesTitle,
 :global(html.op-lite) .valueShape,
-:global(html.op-lite) .valueShape img {
+:global(html.op-lite) .valueShape img,
+:global(html.op-lite) .markDisc,
+:global(html.op-lite) .markShadow,
+:global(html.op-lite) .markBar,
+:global(html.op-lite) .markArc,
+:global(html.op-lite) .taglineCursor,
+:global(html.op-lite) .homeJoinAstronaut img {
   animation: none;
+}
+
+/* Still, so there is nothing for these to be a layer for. */
+:global(html.op-lite) .homeJoinAstronaut img {
+  will-change: auto;
 }
 
 :global(html.op-lite) .cta,
@@ -3635,6 +3647,41 @@
   filter: none;
 }
 
+/*
+ * The reveals are not fades in lite mode either: the copy, the pictures, the
+ * mission's lines and the buttons are simply there once their scene is, and
+ * gone once it is not. Their staggers and waits go with the fades - the
+ * buttons after the typed lines waited on typing that lite does not do.
+ */
+:global(html.op-lite) .cta,
+:global(html.op-lite) .ctaGone,
+:global(html.op-lite) .homeJoinCta,
+:global(html.op-lite) .joinCta,
+:global(html.op-lite) .discCopy,
+:global(html.op-lite) .overlayCopy,
+:global(html.op-lite) .discStat,
+:global(html.op-lite) .bubbleStat,
+:global(html.op-lite) .aboutTitle,
+:global(html.op-lite) .discImage,
+:global(html.op-lite) .bubbleImage,
+:global(html.op-lite) .communityStarBox,
+:global(html.op-lite) .missionLine,
+:global(html.op-lite) .momentImage,
+:global(html.op-lite) .momentBlank,
+:global(html.op-lite) .momentDate,
+:global(html.op-lite) .homeJoinAstronaut {
+  transition: none;
+}
+
+:global(html.op-lite) .communityStarBox,
+:global(html.op-lite) .missionLine {
+  filter: none;
+}
+
+:global(html.op-lite) .moment[data-dissolve] .momentDate {
+  transition: none;
+}
+
 :global(html.op-lite) .arcHolder {
   filter: none;
   /* Held at full strength for the first two fifths of the way up, so the new
@@ -3647,4 +3694,36 @@
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   background-color: rgba(0, 0, 0, 0.8);
+}
+
+/*
+ * The one-shot choreography is not played in lite mode either: the heading
+ * changes from Clients to Where We Work at once, letters and width together,
+ * and drops under the band at once (the logos' turning over starts with it,
+ * with no wait - see swapDelay); the marked phrases are marked as they come
+ * in; and the value cards' titles are simply there, with no bar across them.
+ */
+:global(html.op-lite) .slotReel,
+:global(html.op-lite) .slotStrip,
+:global(html.op-lite) .arcTitle {
+  transition: none;
+}
+
+:global(html.op-lite) .slotStrip {
+  will-change: auto;
+}
+
+:global(html.op-lite) .missionHighlight,
+:global(html.op-lite) .missionIn .missionHighlight,
+:global(html.op-lite) .highlight {
+  transition: none;
+}
+
+:global(html.op-lite) .titleFlash::before {
+  display: none;
+  animation: none;
+}
+
+:global(html.op-lite) .titleFlashBase {
+  animation: none;
 }

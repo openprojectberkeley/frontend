@@ -263,6 +263,20 @@ function useScrollDrawing(sectionRef, spineRef, linkRefs, reducedMotion) {
 
       setStepsSeen((current) => latch(current, steps));
       setEventsSeen((current) => latch(current, events));
+
+      // Once every line is drawn and everything raised, there is nothing left
+      // for the scroll to do: stop listening to it. A resize still draws, and
+      // new lines (a remeasure) start this over.
+      drawn.steps = steps.map((seen, index) => seen || Boolean(drawn.steps?.[index]));
+      drawn.events = events.map((seen, index) => seen || Boolean(drawn.events?.[index]));
+
+      const finished =
+        links.every((link) => drawn[link.key] >= 1) &&
+        (!spine || drawn.spine >= 1) &&
+        drawn.steps.every(Boolean) &&
+        drawn.events.every(Boolean);
+
+      if (finished) window.removeEventListener('scroll', schedule);
     };
 
     const schedule = () => {

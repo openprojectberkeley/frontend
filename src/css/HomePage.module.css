@@ -82,6 +82,15 @@
   }
 }
 
+/* Lite mode: the cue holds still, as for reduced motion - the bob and its
+   echoes otherwise run for the whole visit, under a drop-shadow that
+   repaints with them, cue shown or not. See liteMode.js. */
+:global(html.op-lite) .scrollCueMain,
+:global(html.op-lite) .scrollCueEcho1,
+:global(html.op-lite) .scrollCueEcho2 {
+  animation: none;
+}
+
 /*
  * The call to action's shape and size. Every one on the site also wears
  * ImmersiveHero's .ctaButton, which takes the colour and the hover wipe.

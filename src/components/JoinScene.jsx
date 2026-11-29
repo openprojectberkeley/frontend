@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import styles from '../css/ImmersiveHero.module.css';
 import homeStyles from '../css/HomePage.module.css';
 import scramble from './scramble';
+import { isLite } from './liteMode';
 import useCursorTip from './useCursorTip';
 import { HIGHLIGHT_TINTS } from './MomentStrip';
 import { applicationDeadline } from '../data/recruitmentTimeline';
@@ -97,6 +98,13 @@ export function TypedRuns({ runs, arrived, reducedMotion, className = styles.abo
     // Empty until it is first reached.
     if (!arrived) {
       write('', 0);
+      return undefined;
+    }
+
+    // Lite mode: there all at once when it is reached - see liteMode.js.
+    if (isLite) {
+      write(body, 1);
+      typedRef.current = true;
       return undefined;
     }
 

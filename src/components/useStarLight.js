@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isLite } from './liteMode';
 
 /*
  * The cursor as a lamp over the mission panel's star.
@@ -40,6 +41,8 @@ export default function useStarLight(boxRef, active) {
     if (!box || !active) return undefined;
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    // Not in lite mode - see liteMode.js.
+    if (isLite) return undefined;
 
     const rest = { sx: REST.x, sy: REST.y, rx: 0, ry: 0, glow: 0 };
     const now = { ...rest };

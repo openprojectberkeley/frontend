@@ -203,7 +203,10 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
           const index = Number(entry.target.dataset.momentIndex);
           const image = mediaRefs.current.get(index);
 
-          if (image) image.src = communityMoments[index].image;
+          /* A clip's poster, in lite mode, where it is shown as a still. */
+          const still = communityMoments[index].image || communityMoments[index].poster;
+
+          if (image && image.tagName === 'IMG') image.src = still;
 
           observer.unobserve(entry.target);
         });
@@ -212,7 +215,9 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
     );
 
     cardRefs.current.forEach((card, index) => {
-      if (communityMoments[index]?.image) observer.observe(card);
+      const moment = communityMoments[index];
+
+      if (moment?.image || (liteRef.current && moment?.video && moment.poster)) observer.observe(card);
     });
 
     return () => observer.disconnect();
@@ -893,6 +898,10 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
     <div className={styles.moments} ref={rootRef} aria-hidden="true">
       {communityMoments.map((moment, index) => {
         const accent = HIGHLIGHT_TINTS[index % HIGHLIGHT_TINTS.length];
+        /* Lite mode shows a clip as its poster, still: no video to fetch or
+           decode - see liteMode.js. */
+        const playsVideo = Boolean(moment.video) && !lite;
+        const picture = moment.image || (lite && moment.video ? moment.poster : null);
 
         return (
           <figure
@@ -914,7 +923,7 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
               zIndex: Math.round(moment.z * 100),
             }}
           >
-            {moment.video ? (
+            {playsVideo ? (
               /* Muted and inline are what make an autoplay allowed at all,
                  and a clip with a soundtrack nobody asked for would be worse
                  than one with none: the audio is stripped from the file. */
@@ -937,7 +946,7 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
                 playsInline
                 disablePictureInPicture
               />
-            ) : moment.image ? (
+            ) : picture ? (
               <img
                 ref={(image) => {
                   if (image) mediaRefs.current.set(index, image);
