@@ -24,17 +24,28 @@ const PARTS = ['disc', 'bar', 'arc'];
  * it would on one line of text. The letters are separate boxes because each
  * one moves on its own, and a gradient clipped to the word would not follow
  * them. Positions are layout ones, which no push changes.
+ *
+ * The gradient is laid across the word and the letters' padding round it, not
+ * the word's box alone. The padding is there for ink that runs past a letter's
+ * box - the j's hook, a descender at a phone's tight leading - and a gradient
+ * stopping at the word's edge left that ink unpainted, so the hook of the j
+ * in "Project" vanished on a phone.
  */
 export const paintLetters = (typed) => {
   if (!typed) return;
 
-  const size = `${typed.offsetWidth}px ${typed.offsetHeight}px`;
+  const letters = typed.querySelectorAll('[data-letter]');
 
-  typed.querySelectorAll('[data-letter]').forEach((letter) => {
+  if (!letters.length) return;
+
+  const pad = Number.parseFloat(window.getComputedStyle(letters[0]).paddingTop) || 0;
+  const size = `${typed.offsetWidth + pad * 2}px ${typed.offsetHeight + pad * 2}px`;
+
+  letters.forEach((letter) => {
     const { style } = letter;
 
     style.backgroundSize = size;
-    style.backgroundPosition = `${-letter.offsetLeft}px ${-letter.offsetTop}px`;
+    style.backgroundPosition = `${-letter.offsetLeft - pad}px ${-letter.offsetTop - pad}px`;
   });
 };
 

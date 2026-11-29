@@ -701,7 +701,8 @@
  * The gradient is clipped to the letter's box, and a glyph's ink runs past its
  * advance - the j's hook, every descender at a phone's tight leading - so the
  * box is padded out all round and the padding taken back with margins, which
- * leaves the layout exactly as plain text would have it.
+ * leaves the layout exactly as plain text would have it. The gradient is laid
+ * across that padding too - see paintLetters - or the ink in it goes unpainted.
  */
 .titleLetter {
   display: inline-block;
@@ -1920,13 +1921,20 @@
   gap: 0;
   width: min(calc(100vw - 2 * var(--margin-from-screen)), 76rem);
   padding: 0 var(--margin-from-screen);
-  /* Waits just below the fold, then rides the travel up through the middle
-     and off the top without stopping, in the stage's own pixels, at the rate
-     of a moment at z 1. */
+  /* Comes up from below the fold at the page's own rate (--community-pre,
+     until PAN_AT), then rides the travel up through the middle and off the
+     top without stopping, in the stage's own pixels, at the rate of a moment
+     at z 1. */
   /* Lifted 10vh off where it used to wait, to sit closer under Where We
      Work; it is not seen until it blurs in, so the top of it waiting in shot
      shows nothing. */
-  transform: translate(-50%, -50%) translateY(calc(50vh + 50% + 2vh - 10vh + var(--travel, 0px)));
+  transform: translate(-50%, -50%)
+    translateY(
+      calc(
+        50vh + 50% + 2vh - 10vh - var(--band-lift, 0vh) + var(--community-pre, 0px)
+          + var(--travel, 0px)
+      )
+    );
   pointer-events: none;
   will-change: transform;
 }
@@ -1968,6 +1976,17 @@
   height: auto;
   filter: brightness(0.42) saturate(1.1);
   transform: translate(var(--shadow-x, 1.5%), var(--shadow-y, 3%));
+}
+
+/*
+ * On a phone the clients band lands higher - BAND_LAND_NARROW, 0.62 of the
+ * stage against 0.92 - and the heading over it with it, so the panel comes up
+ * that much higher too, to keep its place under the heading.
+ */
+@media (max-width: 760px) {
+  .community {
+    --band-lift: 30vh;
+  }
 }
 
 /*
@@ -2034,27 +2053,33 @@
 
 /*
  * Coming in: the star blurs in, then the lines one after another, each a beat
- * behind the one above - and back out the same way on the way up. Set off by
- * .missionIn, which the component gives the panel at MISSION_IN_AT.
+ * behind the one above. Set off by .missionIn, which the component gives the
+ * panel at MISSION_IN_AT. Going back out, on the way up, it all goes at once
+ * and quickly - no stagger left to hold the last lines on screen as the panel
+ * drops away.
  */
 .communityStarBox,
 .missionLine {
   opacity: 0;
   filter: blur(6px);
-  transition: opacity 700ms ease, filter 700ms ease;
+  transition: opacity 300ms ease, filter 300ms ease;
 }
 
 .missionLine {
   display: block;
   margin-left: calc(var(--line, 0) * var(--stagger, 0em));
   white-space: nowrap;
-  transition-delay: calc(180ms + var(--line, 0) * 140ms);
 }
 
 .missionIn .communityStarBox,
 .missionIn .missionLine {
   opacity: 1;
   filter: blur(0);
+  transition-duration: 700ms;
+}
+
+.missionIn .missionLine {
+  transition-delay: calc(180ms + var(--line, 0) * 140ms);
 }
 
 /*
@@ -2076,6 +2101,10 @@
   background-size: 0% 100%;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+  transition: background-size 250ms ease;
+}
+
+.missionIn .missionHighlight {
   transition: background-size 650ms cubic-bezier(0.65, 0, 0.35, 1);
   transition-delay: calc(560ms + var(--line, 0) * 140ms);
 }
@@ -3608,9 +3637,10 @@
 
 :global(html.op-lite) .arcHolder {
   filter: none;
-  /* Gone two thirds of the way up, so none of it is left to slide out past
-     the header. */
-  opacity: max(0, 1 - var(--arc-leave, 0) * 1.5);
+  /* Held at full strength for the first two fifths of the way up, so the new
+     logos are seen whole, then gone by four fifths, so none of it is left to
+     slide out past the header. */
+  opacity: clamp(0, calc((0.8 - var(--arc-leave, 0)) / 0.4), 1);
 }
 
 :global(html.op-lite) .readout {

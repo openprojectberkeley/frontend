@@ -89,6 +89,74 @@ const SCENES = [
 ];
 
 const TIMELINE_END = SCENES[SCENES.length - 1].end;
+
+/*
+ * How much scroll each stretch of the timeline takes on a phone, against a
+ * screen of scroll per unit of playhead everywhere else. On a phone the
+ * bubbles, the band and the panel take far less room down the screen than on
+ * a desktop, so the same scroll there drags; these cut hardest where things
+ * are smallest. The zoom and the call to apply keep their full length.
+ *
+ * Stretches rather than whole scenes, so the handover from the bubbles to the
+ * clients can be cut on its own: from 1.6 the stats have risen into the top of
+ * a phone's screen and the rest of it is empty until the white comes up over
+ * its foot at 2.15, so that stretch goes by at well under a third of a screen.
+ *
+ * Only the scroll is shortened. Every *_AT and *_OVER is still in playhead
+ * units, so each scene plays exactly as it does on a desktop, over less of the
+ * page.
+ */
+const NARROW_SCROLL = [
+  { to: 0.51, weight: 1 },
+  { to: 1.6, weight: 0.55 },
+  { to: 2.15, weight: 0.3 },
+  { to: 3.2, weight: 0.75 },
+  { to: 4.0, weight: 0.85 },
+  { to: 6.6, weight: 0.85 },
+  { to: TIMELINE_END, weight: 1 },
+];
+
+/*
+ * Each stretch's start and end, in playhead and in screens of scroll on a
+ * phone, for the two conversions below.
+ */
+const NARROW_SPANS = NARROW_SCROLL.reduce((spans, { to, weight }) => {
+  const from = spans.length ? spans[spans.length - 1].to : 0;
+  const scrollFrom = spans.length ? spans[spans.length - 1].scrollTo : 0;
+
+  return [...spans, { from, to, weight, scrollFrom, scrollTo: scrollFrom + (to - from) * weight }];
+}, []);
+
+/*
+ * Screens of scroll to a playhead, and back. Straight through on a wide
+ * screen; on a phone, piecewise across NARROW_SPANS. Past the end of the
+ * timeline, a screen of scroll is a unit of playhead again.
+ */
+function playheadToScroll(playhead, narrow) {
+  if (!narrow) return playhead;
+
+  const span = NARROW_SPANS.find((item) => playhead <= item.to);
+
+  if (!span) {
+    const last = NARROW_SPANS[NARROW_SPANS.length - 1];
+    return last.scrollTo + (playhead - last.to);
+  }
+
+  return span.scrollFrom + (Math.max(playhead, span.from) - span.from) * span.weight;
+}
+
+function scrollToPlayhead(screens, narrow) {
+  if (!narrow) return screens;
+
+  const span = NARROW_SPANS.find((item) => screens <= item.scrollTo);
+
+  if (!span) {
+    const last = NARROW_SPANS[NARROW_SPANS.length - 1];
+    return last.to + (screens - last.scrollTo);
+  }
+
+  return span.from + (Math.max(screens, span.scrollFrom) - span.scrollFrom) / span.weight;
+}
 const ZOOM_END = SCENES[0].end;
 
 /*
@@ -176,8 +244,15 @@ const CLIENTS_AT = 2.4;
  */
 const FLATTEN_AT = 2.5;
 const FLATTEN_OVER = 0.15;
-/* Where the flat band's bottom edge lands, as a share of the stage's height. */
+/*
+ * Where the flat band's bottom edge lands, as a share of the stage's height.
+ * Higher on a phone: there the band is a thin strip, and landed near the foot
+ * of a tall screen it left everything above it empty. The mission panel is
+ * lifted by the difference to keep its place under the heading - see
+ * --band-lift on .community.
+ */
 const BAND_LAND = 0.92;
+const BAND_LAND_NARROW = 0.62;
 /* How far the circle's centre, which the straight line lands on, sits above the
    holder's own, as a share of the holder's width. */
 const ARC_CENTRE_RISE = 0.1572;
@@ -323,6 +398,12 @@ const PAN_OVER = 4.0;
  */
 const MISSION_IN_AT = PAN_AT + 0.12;
 /*
+ * Sooner on a phone, where the panel is lifted to sit under the higher band
+ * (see --band-lift) and so is well up the screen by PAN_AT: this is when its
+ * top is a little over four fifths of the way down.
+ */
+const MISSION_IN_AT_NARROW = PAN_AT - 0.25;
+/*
  * How fast the frame travels, in stage heights per screen of scrolling, for
  * something at z 1 - the panel, and a card at life size. 1 is the page's own
  * rate.
@@ -459,6 +540,13 @@ const HEADER_DARK_OVER = 0.05;
  * that asked for it rather than on it.
  */
 const SPILL_AT = BAND_SCROLL_AT + 0.25;
+/*
+ * Sooner on a phone, just after the band sets off up the screen: there the
+ * band is gone in less scroll and fades on its way out (see .arcHolder in lite
+ * mode), and turning over at SPILL_AT left the new logos only half there by
+ * the time they had landed.
+ */
+const SPILL_AT_NARROW = BAND_SCROLL_AT + 0.05;
 const SPILL_DELAY_MS = 160;
 const TITLE_CHANGE_MS = 460;
 const TITLE_SWAP_SHARE = 0.45;
@@ -682,6 +770,7 @@ const VAR_TARGETS = {
   '--grid-shift': ['gridSheet'],
   '--paper-text-y': ['paperTagline'],
   '--travel': ['community', 'moments'],
+  '--community-pre': ['community'],
   '--moments-lift': ['moments'],
   '--about-wipe': ['aboutWipe'],
   '--join-rise': ['joinRise'],
@@ -1198,9 +1287,16 @@ function StillScenes() {
 
   export default function ImmersiveHero() {
     const prefersReducedMotion = useReducedMotion();
-    /* The logos on the clients band are bigger on a phone - see
-       TICKER_LOGO_HEIGHT_NARROW. */
-    const tickerLogoHeight = useNarrow() ? TICKER_LOGO_HEIGHT_NARROW : TICKER_LOGO_HEIGHT;
+    /*
+     * Phone-narrow or not. The logos on the clients band are bigger on a
+     * phone - see TICKER_LOGO_HEIGHT_NARROW - and the timeline plays over less
+     * scroll - see NARROW_SCROLL. The ref is for the scroll handler,
+     * which reads it on every frame without being rebuilt.
+     */
+    const narrow = useNarrow();
+    const narrowRef = useRef(narrow);
+    narrowRef.current = narrow;
+    const tickerLogoHeight = narrow ? TICKER_LOGO_HEIGHT_NARROW : TICKER_LOGO_HEIGHT;
     /* Under reduced motion there is no playhead to fade the cue, so it goes
        once the page is off the top, as the other pages' cues do. */
     const atTop = useScrollCue();
@@ -1447,13 +1543,17 @@ function StillScenes() {
         /* A narrow band, because the threshold itself is close enough to nil
            that the default one would sit below zero and never let go. */
         ctaHidden: crossed(flags.ctaHidden, playhead, CTA_HIDE_AT, 0.02),
-        missionIn: crossed(flags.missionIn, playhead, MISSION_IN_AT),
+        missionIn: crossed(
+          flags.missionIn,
+          playhead,
+          narrowRef.current ? MISSION_IN_AT_NARROW : MISSION_IN_AT,
+        ),
         /* Back into the blur it came out of. */
         titleGone: crossed(flags.titleGone, playhead, TITLE_GONE_AT, 0.02),
         /* What turns the heading and the rows over to where our members
            work. Everything past this point runs on ArcTicker's own clock,
            which is why it is a flag and not a value. */
-        spill: crossed(flags.spill, playhead, SPILL_AT, 0.02),
+        spill: crossed(flags.spill, playhead, narrowRef.current ? SPILL_AT_NARROW : SPILL_AT, 0.02),
         /* Carried as it is: it waits on the wipes' clock, which is only
            brought up to date further down - see the end of the wipes. */
         toss: flags.toss,
@@ -1603,7 +1703,7 @@ function StillScenes() {
        * are past the top, which is what makes it gone rather than nearly gone.
        */
       const halfBand = (STROKE_WIDTH / 2) * unit;
-      const bandLandY = stageHeight * BAND_LAND - halfBand;
+      const bandLandY = stageHeight * (narrowRef.current ? BAND_LAND_NARROW : BAND_LAND) - halfBand;
       const arcSettle = flat * ARC_CENTRE_RISE * holderWidth * arcScale;
       const drop = flat * (bandLandY - stageHeight / 2);
       const since = Math.max(0, playhead - BAND_SCROLL_AT);
@@ -1642,6 +1742,17 @@ function StillScenes() {
       const travelPx = -panScreens(playhead) * stageHeight;
 
       setStageVar('--travel', `${travelPx.toFixed(1)}px`);
+      /*
+       * The mission panel does not wait for the travel: before PAN_AT it is
+       * still coming up at the page's own rate to where the travel picks it
+       * up. Stopped there and waiting, it read on the way back up as stuck to
+       * the screen while its words faded out; this way it keeps going down
+       * and out of the bottom, as anything on the page would.
+       */
+      setStageVar(
+        '--community-pre',
+        `${(Math.max(0, PAN_AT - playhead) * stageHeight).toFixed(1)}px`,
+      );
 
       /* Scene six: the black behind the moments, and the moments lifting. */
       const aboutWipe = clamp01((playhead - ABOUT_COPY_AT) / ABOUT_WIPE_OVER);
@@ -2140,7 +2251,47 @@ function StillScenes() {
       }
     }, []);
 
-    useScrollPlayhead(sectionRef, applyPlayhead, !prefersReducedMotion);
+    /*
+     * Screens of scroll to playhead - shortened on a phone. The last screens
+     * measured are kept for the breakpoint change below.
+     */
+    const lastScreensRef = useRef(0);
+    const toPlayhead = useCallback((screens) => {
+      lastScreensRef.current = screens;
+      return scrollToPlayhead(screens, narrowRef.current);
+    }, []);
+
+    useScrollPlayhead(sectionRef, applyPlayhead, !prefersReducedMotion, toPlayhead);
+
+    /*
+     * Crossing the phone breakpoint - a rotation, a resize - changes how much
+     * scroll every scene takes, and so where on the page each moment is. The
+     * page is carried to wherever the moment it was on now sits, rather than
+     * left at the same scroll to land somewhere else in the timeline. Not on
+     * the first render, and not at the top or past the end, where there is
+     * nothing to hold.
+     *
+     * The moment is worked out from the scroll as last measured, read the way
+     * the old breakpoint read it - not from the playhead, which the resize may
+     * already have re-measured the new way by the time this runs.
+     */
+    const narrowSeenRef = useRef(narrow);
+
+    useEffect(() => {
+      const was = narrowSeenRef.current;
+
+      if (was === narrow) return;
+      narrowSeenRef.current = narrow;
+
+      const section = sectionRef.current;
+      const playhead = scrollToPlayhead(lastScreensRef.current, was);
+
+      if (!section || prefersReducedMotion || playhead <= 0 || playhead >= TIMELINE_END) return;
+
+      const top = window.scrollY + section.getBoundingClientRect().top;
+
+      window.scrollTo(0, top + playheadToScroll(playhead, narrow) * screenHeight());
+    }, [narrow, prefersReducedMotion]);
 
     /*
      * The header is a sibling of this whole section, so the only way to tell it
@@ -2175,7 +2326,12 @@ function StillScenes() {
       }
 
       const from = window.scrollY;
-      const to = from + section.getBoundingClientRect().top + screenHeight();
+      /* Playhead 1, wherever the phone's shorter scroll puts it; a screen
+         down when there is no timeline to place it on. */
+      const to =
+        from +
+        section.getBoundingClientRect().top +
+        (prefersReducedMotion ? 1 : playheadToScroll(1, narrowRef.current)) * screenHeight();
 
       if (prefersReducedMotion) {
         window.scrollTo(0, to);
@@ -2221,7 +2377,11 @@ function StillScenes() {
         // Reduced motion gets a plain one-screen hero: pinning a stage that never
         // moves would only be screens of scrolling that do nothing. The scenes
         // follow it as an ordinary page - see StillScenes.
-        style={{ height: prefersReducedMotion ? '100vh' : `${(TIMELINE_END + 1) * 100}vh` }}
+        style={{
+          height: prefersReducedMotion
+            ? '100vh'
+            : `${(playheadToScroll(TIMELINE_END, narrow) + 1) * 100}vh`,
+        }}
       >
         <div ref={stageRef} className={styles.stage}>
           {/* Black over the backdrop for the opening, sparkling away - see

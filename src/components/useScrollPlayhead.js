@@ -13,12 +13,19 @@ import screenHeight from './screenHeight';
  * value changes on every frame of a scroll, and routing that through a render
  * would put a full reconciliation between the scroll and the paint.
  *
- * The callback is held in a ref so that a caller passing a fresh closure each
+ * `toPlayhead`, if given, turns those screens of scroll into the playhead the
+ * callback is given - for a timeline that plays over more or less scroll than
+ * a screen a unit, as the home hero does on a phone. Without it the two are
+ * the same number.
+ *
+ * Both functions are held in refs so that a caller passing fresh closures each
  * render does not tear the scroll listener down and rebuild it.
  */
-export default function useScrollPlayhead(sectionRef, onPlayhead, enabled = true) {
+export default function useScrollPlayhead(sectionRef, onPlayhead, enabled = true, toPlayhead = null) {
   const callbackRef = useRef(onPlayhead);
+  const mapRef = useRef(toPlayhead);
   callbackRef.current = onPlayhead;
+  mapRef.current = toPlayhead;
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -39,7 +46,9 @@ export default function useScrollPlayhead(sectionRef, onPlayhead, enabled = true
 
       // In screens of 100vh, which is what the section is built in - see
       // screenHeight for why not innerHeight.
-      callbackRef.current(Math.max(0, travelled) / screenHeight());
+      const screens = Math.max(0, travelled) / screenHeight();
+
+      callbackRef.current(mapRef.current ? mapRef.current(screens) : screens);
     };
 
     const schedule = () => {
