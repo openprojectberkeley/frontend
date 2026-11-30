@@ -5,6 +5,7 @@
   position: relative;
   overflow-x: clip;
   min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: 80px;
   padding-top: 80px;
 }
@@ -685,6 +686,7 @@
   gap: 20px;
   box-sizing: border-box;
   height: clamp(460px, calc(100vh - 112px), 760px);
+  height: clamp(460px, calc(100dvh - 112px), 760px);
   min-width: 0;
   color: white;
   outline: none;

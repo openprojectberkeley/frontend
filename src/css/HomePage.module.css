@@ -1,8 +1,17 @@
+/*
+ * Clear of the home indicator on a phone (viewport-fit=cover lets the page
+ * run under it), and on its own compositing layer so the toolbar moving it is
+ * a move on the GPU rather than a repaint. The shadow is on the glyphs as a
+ * text-shadow rather than a filter here: a filter over the bobbing arrows is
+ * redrawn every frame they move.
+ */
 .scrollCue {
   position: fixed;
   left: 50%;
-  bottom: clamp(0.75rem, 2.5vh, 1.5rem);
-  transform: translateX(-50%);
+  bottom: calc(clamp(0.75rem, 2.5vh, 1.5rem) + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%) translateZ(0);
+  will-change: transform;
+  touch-action: manipulation;
   width: 48px;
   height: 48px;
   border: none;
@@ -15,7 +24,6 @@
   z-index: 9999;
   overflow: visible;
   transition: opacity .3s ease;
-  filter: drop-shadow(0 0 10px rgba(0, 0, 0, 0.7));
 }
 
 .scrollCueMain,
@@ -25,6 +33,7 @@
   top: 50%;
   transform: translate(-50%, -50%);
   line-height: 1;
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
   user-select: none;
 }
 

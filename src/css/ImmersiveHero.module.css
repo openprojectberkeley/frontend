@@ -217,7 +217,8 @@
 .tagline {
   position: absolute;
   left: 50%;
-  bottom: calc(clamp(0.75rem, 2.5vh, 1.5rem) + 48px + 0.35rem);
+  /* Above the scroll cue, which clears the home indicator - see .scrollCue. */
+  bottom: calc(clamp(0.75rem, 2.5vh, 1.5rem) + 48px + 0.35rem + env(safe-area-inset-bottom, 0px));
   z-index: 6;
   margin: 0;
   transform: translateX(-50%);

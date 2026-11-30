@@ -16,7 +16,15 @@
     padding-top: 20px;
     padding-bottom: 60px;
     pointer-events: none;
-    
+    /*
+     * Promoted to its own layer without a transform: a transform or
+     * will-change: transform would make the header the containing block for
+     * the fixed menu inside it (.links, below), which would then be laid out
+     * in the header's box instead of the window's.
+     */
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+
     transition: background 0.3s ease;
 }
 
@@ -425,9 +433,10 @@
         inset: 0;
         z-index: 999;
         border: none;
-        background: rgba(0, 0, 0, 0.85);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
+        /* A flat colour, opaque enough to read the links over, rather than a
+           blur: a backdrop-filter is redrawn over everything moving behind
+           it, which a phone's GPU cannot keep up with. */
+        background: rgba(0, 0, 0, 0.94);
         cursor: pointer;
         opacity: 0;
         pointer-events: none;
@@ -484,7 +493,11 @@
         transition:
             transform var(--dur-2) var(--ease-out),
             visibility 0s linear var(--dur-2);
+        /* The visible window, and clear of the home indicator at its foot. */
         height: 99%;
+        height: 99dvh;
+        box-sizing: border-box;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
         z-index: 2;
         justify-content: center;
         align-items: center;
@@ -615,7 +628,7 @@
  * they all but disappeared.
  */
 :global(html.op-light) .menuBackdrop {
-    background: rgba(255, 253, 248, 0.9);
+    background: rgba(255, 253, 248, 0.97);
 }
 
 /*
@@ -629,20 +642,6 @@
         color: #cd9700;
         box-shadow: inset 0 0 0 1.5px #cd9700;
     }
-}
-
-/*
- * Lite mode: the open menu's backdrop as a flat colour, opaque enough to read
- * the links over without blurring the page behind it - see liteMode.js.
- */
-:global(html.op-lite) .menuBackdrop {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: rgba(0, 0, 0, 0.94);
-}
-
-:global(html.op-lite.op-light) .menuBackdrop {
-    background: rgba(255, 253, 248, 0.97);
 }
 
 /*

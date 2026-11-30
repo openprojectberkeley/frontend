@@ -4,6 +4,26 @@ html, body {
   font-family: 'Paper Mono', monospace;
   letter-spacing: 0;
   color: white;
+  /* No rubber-band at either end of the page: the bounce drags the whole
+     viewport, fixed layers and all, and pulls the bottom of the window away
+     from the toolbar. */
+  overscroll-behavior-y: none;
+}
+
+/*
+ * Taps act at once. A phone otherwise holds a tap back to see whether a
+ * second one makes it a double-tap zoom; manipulation keeps pinch-zoom and
+ * scrolling and drops only that wait.
+ */
+a,
+button,
+input,
+select,
+textarea,
+label,
+summary,
+[role='button'] {
+  touch-action: manipulation;
 }
 
 /* Black on the root only: a body background would paint over the backdrop
@@ -69,6 +89,10 @@ body::before {
   background: var(--page-backdrop);
   background-blend-mode: var(--page-backdrop-blend);
   pointer-events: none;
+  /* Painted once into its own compositing layer and only moved from then on,
+     so neither the scroll nor the toolbar redraws the grain. */
+  transform: translateZ(0);
+  will-change: transform;
 }
 
 /*
