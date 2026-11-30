@@ -368,16 +368,87 @@
   pointer-events: none;
 }
 
+/* The astronaut and its speech bubble float together. */
+.circleFloat {
+  position: relative;
+  will-change: transform;
+  transform-origin: center center;
+  animation: floatOrbit 20s ease-in-out infinite;
+}
+
 .circle img {
   display: block;
   width: 100%;
   height: auto;
   user-select: none;
+}
 
-  /* animation */
-  will-change: transform;
-  transform-origin: center center;
-  animation: floatOrbit 20s ease-in-out infinite;
+/*
+ * The page's heading, said by the astronaut: a bubble in the header's Open
+ * Portal yellow - the hero's speech bubbles are flat bright colours with dark
+ * words, as this is - just left of the helmet near its top, with its tail
+ * pointing in at the helmet. Placed in shares of the picture, so it stays at
+ * the helmet whatever size the astronaut is drawn.
+ *
+ * Pops out of its tail when the top of the page is reached: scaled up from
+ * the tail's corner with a little overshoot, as something said.
+ */
+.speechBubble {
+  position: absolute;
+  top: 9%;
+  right: 76%;
+  margin: 0;
+  padding: 0.35em 0.7em 0.45em;
+  border-radius: 0.6em;
+  background: #F9C12C;
+  color: #1A1A1A;
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: clamp(1.4rem, 3vw, 2.6rem);
+  line-height: 1.1;
+  white-space: nowrap;
+  transform-origin: 100% 80%;
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity 200ms ease,
+    scale 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition-delay: 250ms;
+}
+
+/* The tail, off the bubble's right side low down, pointing at the helmet. */
+.speechBubble::after {
+  content: '';
+  position: absolute;
+  right: -0.5em;
+  bottom: 0.3em;
+  width: 0.65em;
+  height: 0.55em;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 70%, 0 100%);
+}
+
+.speechBubbleIn {
+  opacity: 1;
+  scale: 1;
+}
+
+/*
+ * On a phone the heading takes the width, and the astronaut at full size sat
+ * right over the countdown - its white helmet behind the cream date and
+ * digits, so they all but vanished. Smaller there, up in the top right on its
+ * own with its speech bubble, and the countdown starting under its feet.
+ */
+@media (max-width: 760px) {
+  .circle {
+    top: 4.5rem;
+    right: -1.25rem;
+    width: 170px;
+  }
+
+  .applyHeader {
+    padding-top: 14.5rem;
+  }
 }
 
 @keyframes floatOrbit {
@@ -399,8 +470,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .circle img {
+  .circleFloat {
     animation: none;
+  }
+
+  .speechBubble {
+    transition: none;
   }
 }
 
@@ -683,8 +758,16 @@
    hidden until their animation runs, so it is the animation that goes. */
 :global(html.op-lite) .shapeSquare,
 :global(html.op-lite) .shapeTriangle,
-:global(html.op-lite) .circle img {
+:global(html.op-lite) .circleFloat {
   animation: none;
+}
+
+:global(html.op-lite) .speechBubble {
+  transition: none;
+}
+
+:global(html.op-lite) .speechBubble {
+  transition: none;
 }
 
 :global(html.op-lite) .stepFigure,

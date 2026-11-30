@@ -20,10 +20,9 @@ import MomentStrip from './MomentStrip';
 import IdleReel from './IdleReel';
 import useSkyBlob from './useSkyBlob';
 import useStarLight from './useStarLight';
-import { applicationDeadline } from '../data/recruitmentTimeline';
+import Countdown, { useDeadline } from './Countdown';
 import SlotTitle from './SlotTitle';
 import LogoToss, { primeInk } from './LogoToss';
-import { TypedRuns } from './JoinScene';
 import { communityMoments } from '../data/communityMoments';
 import { MISSION } from '../data/aboutValues';
 import StarField, { ABOUT_STARS_REACH, STAR_LAYERS, scatter } from './StarField';
@@ -1062,29 +1061,22 @@ function MissionLines({ typed }) {
 }
 
 /*
- * Scene six, the foot of the home page: when applications close, and the
- * button to apply under it, centred. No heading and no sentence - the date is
- * the whole message.
+ * Scene six, the foot of the home page: how long until applications close,
+ * counting down, and the button to apply under it, centred. No heading and no
+ * sentence - the time left is the whole message. Once it has run out the
+ * countdown goes and the button is the general one, Get Involved.
  *
- * The line types itself in when the hero raises `shown`, the way the about
- * page's mission does (see TypedRuns), and the date and the time are each
- * swept yellow as their last letter lands. Once typed it stays typed. The
- * button blurs in as the line finishes (see .homeJoinCta) and back out above
- * it. It is .ctaButton bare, the one under the wordmark: nothing at rest but
- * its label, and the cream wipe on hover.
+ * The countdown blurs in when the hero raises `shown`, and the button a beat
+ * after it (see .homeJoinCta); both blur back out above it. The button is
+ * .ctaButton bare, the one under the wordmark: nothing at rest but its label,
+ * and the cream wipe on hover.
  *
  * Behind it all, off to the right, the apply page's astronaut, floating the
- * same way and coming up as the line starts - see .homeJoinAstronaut.
+ * same way and coming up with the countdown - see .homeJoinAstronaut.
  */
-const DEADLINE_YELLOW = '#F9C12C';
-const HOME_JOIN_RUNS = [
-  { text: 'Applications due ' },
-  { text: applicationDeadline.shortDay, colour: DEADLINE_YELLOW },
-  { text: ' @ ' },
-  { text: applicationDeadline.shortTime, colour: DEADLINE_YELLOW },
-];
-
 function HomeJoin({ shown }) {
+  const [closed, close] = useDeadline();
+
   return (
     <div className={styles.homeJoin}>
       <span
@@ -1093,19 +1085,14 @@ function HomeJoin({ shown }) {
       >
         <img src={astronaut} alt="" />
       </span>
-      <TypedRuns
-        runs={HOME_JOIN_RUNS}
-        arrived={shown}
-        reducedMotion={false}
-        className={styles.homeJoinDue}
-      />
+      {!closed && <Countdown shown={shown} onDone={close} />}
       <Link
         to="/apply"
         className={`${styles.cta} ${styles.homeJoinCta} ${shown ? '' : styles.ctaGone}`}
         tabIndex={shown ? undefined : -1}
       >
         <button type="button" className={`${homeStyles.getInvolvedButton} ${styles.ctaButton}`}>
-          Get Involved
+          {closed ? 'Get Involved' : 'Apply Now'}
           <span className={styles.ctaArrow} aria-hidden="true">→</span>
         </button>
       </Link>
@@ -1640,7 +1627,7 @@ function StillScenes() {
         headerDark: crossed(flags.headerDark, playhead, HEADER_DARK_AT, 0.02),
         /* Not kept: below the screen, as it is on the way back up, the
            astronaut behind the call to apply is tall enough to show over
-           the scenes before it. Its line stays typed anyway - see TypedRuns. */
+           the scenes before it. */
         aboutArrived: crossed(flags.aboutArrived, playhead, ABOUT_ARRIVED_AT, 0.02),
         /* A narrow band, because the threshold itself is close enough to nil
            that the default one would sit below zero and never let go. */

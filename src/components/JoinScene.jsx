@@ -7,6 +7,7 @@ import { isLite } from './liteMode';
 import useCursorTip from './useCursorTip';
 import { HIGHLIGHT_TINTS } from './MomentStrip';
 import { applicationDeadline } from '../data/recruitmentTimeline';
+import Countdown from './Countdown';
 
 /*
  * Scene six's copy: the call to apply, set the way the about page sets its
@@ -34,6 +35,16 @@ import { applicationDeadline } from '../data/recruitmentTimeline';
  * colour it. A `button` with `back` is the plain one, with no fill and its arrow
  * pointing back in front of its label. `titleAside` is set in line after the
  * heading, blurring in with it - a board member's profile links.
+ *
+ * `title={null}` leaves the heading out, for a page that sets it somewhere
+ * of its own - the apply page's, in the astronaut's speech bubble.
+ *
+ * `countdown` puts the countdown to applications closing where the sentence
+ * would be - the apply page - and its `onDone` is called as it runs out, or
+ * with `ended` and a `note`, stopped at nought once they have closed (see
+ * Countdown). The button then comes in as the
+ * countdown does, rather than waiting for a sentence to type. A `button` with
+ * `href` rather than `to` leaves the site, in a new tab.
  */
 
 const JOIN_RUNS = [
@@ -164,13 +175,17 @@ export default function JoinScene({
   titleAside = null,
   runs = JOIN_RUNS,
   button = JOIN_BUTTON,
+  countdown = null,
 }) {
   const shown = arrived || reducedMotion;
   const cursorTip = useCursorTip(styles.joinTip);
+  const ctaClass = `${styles.cta} ${styles.joinCta} ${countdown ? styles.joinCtaSoon : ''} ${
+    shown ? '' : styles.ctaGone
+  }`;
 
   return (
     <div className={`${styles.aboutHead} ${headClassName}`}>
-      {titleAside ? (
+      {title === null ? null : titleAside ? (
         <div className={styles.titleRow}>
           <h2 className={`${styles.aboutTitle} ${shown ? styles.revealed : ''} ${titleClassName}`}>{title}</h2>
           <div className={`${styles.titleAside} ${shown ? styles.revealed : ''}`}>{titleAside}</div>
@@ -180,7 +195,16 @@ export default function JoinScene({
       )}
 
       <div className={styles.joinBody}>
-        <TypedRuns runs={runs} arrived={arrived} reducedMotion={reducedMotion} />
+        {countdown ? (
+          <Countdown
+            shown={shown}
+            onDone={countdown.onDone}
+            ended={countdown.ended}
+            note={countdown.note}
+          />
+        ) : (
+          <TypedRuns runs={runs} arrived={arrived} reducedMotion={reducedMotion} />
+        )}
 
         {button && (button.disabled ? (
           // The handlers are on the box, as a disabled button gets no pointer
@@ -200,10 +224,23 @@ export default function JoinScene({
               <span className={styles.ctaArrow} aria-hidden="true">→</span>
             </button>
           </div>
+        ) : button.href ? (
+          <a
+            href={button.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={ctaClass}
+            tabIndex={shown ? undefined : -1}
+          >
+            <button type="button" className={`${homeStyles.getInvolvedButton} ${styles.ctaButton} ${styles.joinButton}`}>
+              {button.label}
+              <span className={styles.ctaArrow} aria-hidden="true">→</span>
+            </button>
+          </a>
         ) : (
           <Link
             to={button.to}
-            className={`${styles.cta} ${styles.joinCta} ${shown ? '' : styles.ctaGone}`}
+            className={ctaClass}
             tabIndex={shown ? undefined : -1}
           >
             <button className={`${homeStyles.getInvolvedButton} ${styles.ctaButton} ${button.back ? styles.ctaBack : styles.joinButton}`}>

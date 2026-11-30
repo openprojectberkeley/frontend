@@ -3225,19 +3225,21 @@
 }
 
 /*
- * The apply page's astronaut (see Apply.module.css .circle), at about its size
- * there: large, taking no room, behind the words and pushed off to the right
- * of them, so it can run off the stage's right edge on a narrow screen.
- * At full strength, as there. Fades up as the line starts typing and out
+ * The apply page's astronaut (see Apply.module.css .circle): large, taking no
+ * room, and off to the right of the countdown - its left edge just past the
+ * countdown's right end, which is about 3.7 of the numbers' size out from
+ * the middle - so it never floats over the numbers. It can run off the
+ * stage's right edge a little to keep clear of them.
+ * At full strength, as there. Fades up with the countdown and out
  * when it goes.
  */
 .homeJoinAstronaut {
   position: absolute;
   z-index: -1;
-  left: 50%;
+  left: calc(50% + 3.7 * clamp(2.4rem, 6vw, 4.75rem));
   top: 50%;
-  width: clamp(260px, 40vw, 600px);
-  translate: calc(-50% + clamp(7rem, 24vw, 24rem)) -50%;
+  width: clamp(240px, 30vw, 460px);
+  translate: 0 -50%;
   opacity: 0;
   pointer-events: none;
   /* Out quickly on the way back up: the stage carries it down below the
@@ -3249,6 +3251,17 @@
 .homeJoinAstronautShown {
   opacity: 1;
   transition-duration: 900ms;
+}
+
+/* On a phone there is no room beside the countdown, which takes the width:
+   under the button instead, a little right of the middle. */
+@media (max-width: 760px) {
+  .homeJoinAstronaut {
+    left: 50%;
+    top: 100%;
+    width: min(62vw, 260px);
+    translate: -35% 1.5rem;
+  }
 }
 
 .homeJoinAstronaut img {
@@ -3291,29 +3304,105 @@
   }
 }
 
-/* Typed in - see TypedRuns. Positioned, as the live copy is laid over the
-   invisible sizer inside it. */
-.homeJoinDue {
-  position: relative;
-  margin: 0;
-  font-size: clamp(1.15rem, 2vw, 1.6rem);
-  line-height: 1.4;
-  text-align: center;
+/*
+ * The countdown - see Countdown: four numbers, large, each over a
+ * small label, with faint colons between them lined up on the numbers. Each
+ * digit has a cell of its own width, so a number holds still as it ticks
+ * whatever the face does with its figures. Blurs in with `shown`, as the
+ * mission's lines do, and back out above it.
+ */
+.countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   color: #FAF3E0;
+  opacity: 0;
+  filter: blur(6px);
+  transition: opacity 300ms ease, filter 300ms ease;
 }
 
-/* The line is centred by its invisible full copy; the letters typing in over
-   it start from that copy's left edge, so they run left to right into the
-   place they end up rather than growing out from the middle. */
-.homeJoinDue > .missionLive {
+/* Over the countdown, against its left edge: small and quiet, the date
+   itself a shade brighter than the words before it. */
+.countdownDue {
+  margin: 0 0 clamp(0.75rem, 1.6vh, 1.1rem);
+  font-family: 'Paper Mono', monospace;
+  font-size: clamp(0.85rem, 1.3vw, 1.05rem);
+  letter-spacing: 0.04em;
+  color: rgba(250, 243, 224, 0.6);
   text-align: left;
 }
 
-/* As the line finishes typing - JOIN_BODY_DELAY_MS plus most of
-   JOIN_BODY_MS, as .joinCta - and out at once. */
+.countdownDueDate {
+  color: #FAF3E0;
+}
+
+/* Applications closed: the note over it in the date's cream, and the
+   countdown itself stopped at nought and greyed right back. */
+.countdownNote {
+  color: #FAF3E0;
+}
+
+.countdownEnded .countdownRow {
+  opacity: 0.3;
+}
+
+.countdownRow {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(0.5rem, 1.6vw, 1.25rem);
+}
+
+.countdownShown {
+  opacity: 1;
+  filter: blur(0);
+  transition-duration: 700ms;
+  transition-delay: 150ms;
+}
+
+.countdownBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.countdownNumber,
+.countdownColon {
+  /* Paper Mono rather than the title face, whose figures are old style -
+     3, 4, 5, 7 and 9 drop below the line, 6 and 8 rise over the rest - with
+     no lining set to switch to: in a row of numbers that reads as uneven. */
+  font-family: 'Paper Mono', monospace;
+  font-weight: 400;
+  font-size: clamp(2.4rem, 6vw, 4.75rem);
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.countdownNumber {
+  display: flex;
+}
+
+.countdownDigit {
+  display: inline-block;
+  width: 0.6em;
+  text-align: center;
+}
+
+.countdownColon {
+  opacity: 0.35;
+}
+
+.countdownLabel {
+  margin-top: 0.6rem;
+  font-family: 'Paper Mono', monospace;
+  font-size: clamp(0.75rem, 1.1vw, 0.9rem);
+  letter-spacing: 0.08em;
+  opacity: 0.6;
+}
+
+/* As the countdown has come in, and out at once. */
 .homeJoinCta {
-  margin-top: clamp(1.25rem, 3vh, 2rem);
-  transition-delay: 1100ms;
+  margin-top: clamp(1.5rem, 4vh, 2.5rem);
+  transition-delay: 450ms;
 }
 
 .homeJoinCta.ctaGone {
@@ -3409,6 +3498,16 @@
 }
 
 .joinCta.ctaGone {
+  transition-delay: 0ms;
+}
+
+/* Under a countdown rather than a sentence: nothing to wait for but the
+   countdown blurring in. */
+.joinCtaSoon {
+  transition-delay: 450ms;
+}
+
+.joinCtaSoon.ctaGone {
   transition-delay: 0ms;
 }
 
@@ -3555,6 +3654,7 @@
 :global(html.op-lite) .cta,
 :global(html.op-lite) .ctaGone,
 :global(html.op-lite) .homeJoinCta,
+:global(html.op-lite) .countdown,
 :global(html.op-lite) .joinCta,
 :global(html.op-lite) .discCopy,
 :global(html.op-lite) .overlayCopy,
@@ -3573,7 +3673,8 @@
 }
 
 :global(html.op-lite) .communityStarBox,
-:global(html.op-lite) .missionLine {
+:global(html.op-lite) .missionLine,
+:global(html.op-lite) .countdown {
   filter: none;
 }
 

@@ -10,27 +10,25 @@ import JoinScene from './JoinScene';
 import { ScrambleRuns } from './ScrambleText';
 import { faqList } from '../data/faqList';
 import { recruitmentTimeline, applySteps } from '../data/recruitmentTimeline';
-import { CURRENT_SEMESTER, NEXT_SEMESTER } from '../data/site';
+import { CURRENT_SEMESTER, PORTAL_URL } from '../data/site';
+import { useDeadline } from './Countdown';
 import { aboutValues } from '../data/aboutValues';
 import circle from "../images/circle.png";
 import { scrollBehavior } from './motion';
 
 /*
- * The heading's sentence, marked the way the home page's is: each semester
- * gets a highlight of its own as its last letter lands - see JoinScene.
+ * Once applications have closed: the countdown, stopped at nought and greyed
+ * out, with this over it in place of the deadline - see Countdown.
  */
-const CLOSED_RUNS = [
-  { text: 'Applications are now closed for the ' },
-  { text: CURRENT_SEMESTER, colour: '#4DB6AC' },
-  { text: ' cycle, come back for ' },
-  { text: NEXT_SEMESTER, colour: '#AB8FF3' },
-  { text: '!' },
-];
+const CLOSED_NOTE = `Applications for ${CURRENT_SEMESTER} are closed, come back next semester!`;
 const CLOSED_BUTTON = {
   label: 'Apply now!',
   disabled: true,
   note: 'open portal application period is over :(',
 };
+/* While applications are open: the countdown in place of the sentence - see
+   JoinScene - and the button live, out to Open Portal, where they are made. */
+const OPEN_BUTTON = { label: 'Apply Now', href: PORTAL_URL };
 
 /*
  * Each step's number sits in white on a shape in one of the favicon's
@@ -323,6 +321,8 @@ export default function Apply() {
    * to it finds it as it was - see JoinScene.
    */
   const headIn = useInViewOnce(headRef, 0);
+  /* Whether applications have closed - see Countdown. */
+  const [closed, closeApplications] = useDeadline();
 
   const spineRef = useRef(null);
   const linkRefs = useRef({});
@@ -355,18 +355,36 @@ export default function Apply() {
         </button>
 
         {/* Under everything from the heading down, taking no room - see
-            .circle. */}
-        <div className={styles.circle} aria-hidden="true">
-          <img src={circle} alt="" />
+            .circle - and saying the page's heading in a speech bubble off
+            its helmet, which floats with it and pops in as the countdown
+            comes in. */}
+        <div className={styles.circle}>
+          <div className={styles.circleFloat}>
+            <img src={circle} alt="" aria-hidden="true" />
+            <h2 className={`${styles.speechBubble} ${headIn || reducedMotion ? styles.speechBubbleIn : ''}`}>
+              Join us!
+            </h2>
+          </div>
         </div>
 
         <div ref={headRef} className={`${styles.applyHeader} limitWidth`}>
-          <JoinScene
-            arrived={headIn}
-            reducedMotion={reducedMotion}
-            runs={CLOSED_RUNS}
-            button={CLOSED_BUTTON}
-          />
+          {closed ? (
+            <JoinScene
+              arrived={headIn}
+              reducedMotion={reducedMotion}
+              title={null}
+              button={CLOSED_BUTTON}
+              countdown={{ ended: true, note: CLOSED_NOTE }}
+            />
+          ) : (
+            <JoinScene
+              arrived={headIn}
+              reducedMotion={reducedMotion}
+              title={null}
+              button={OPEN_BUTTON}
+              countdown={{ onDone: closeApplications }}
+            />
+          )}
         </div>
 
         {/* The steps down the left and the timeline down the right, with a
