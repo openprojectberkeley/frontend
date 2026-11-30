@@ -11,6 +11,7 @@ import {
   drawCover,
   stepped,
 } from './pixelTrail';
+import { pointerEffectsOn, prefersReducedMotion } from './motion';
 
 /*
  * The strip of club life that comes past at the end of the hero.
@@ -286,7 +287,7 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
 
     if (!root || !tip) return undefined;
 
-    const drift = !liteRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const drift = !liteRef.current && !prefersReducedMotion();
 
     const onMove = (event) => {
       if (drift) {
@@ -337,8 +338,7 @@ const MomentStrip = forwardRef(function MomentStrip({ lite = false }, ref) {
     const canvas = trailRef.current;
 
     if (!canvas || liteRef.current) return undefined;
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (!pointerEffectsOn()) return undefined;
 
     const context = canvas.getContext('2d');
     const scratch = document.createElement('canvas');

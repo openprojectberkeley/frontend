@@ -24,7 +24,7 @@ import coffeechaticon from "../images/about/coffeechat.png";
 import { board, projectLeads, alumni, profilePath } from '../data/boardMembers';
 import { orderedProjects, toAnchorId } from '../data/projectsData';
 import { CURRENT_SEMESTER } from '../data/site';
-import { scrollBehavior } from './motion';
+import { clamp01, onScrollFrame, scrollBehavior } from './motion';
 
 /* As many columns as the old grid had at each width - see .columns. */
 const columnCountFor = (width) => {
@@ -102,23 +102,25 @@ function useColumnDrift(gridRef, enabled, layoutKey) {
       return undefined;
     }
 
-    let frameId = null;
-
     const measure = () => {
-      frameId = null;
-
       const rect = grid.getBoundingClientRect();
       const viewport = window.innerHeight;
       const tallestSlow = Math.max(0, ...slow.map((column) => column.offsetHeight));
       const start = viewport * RISE_FROM;
-      const progress = tallestSlow ? Math.min(1, Math.max(0, (start - rect.top) / tallestSlow)) : 0;
+      const progress = tallestSlow ? clamp01((start - rect.top) / tallestSlow) : 0;
       const margin = parseFloat(window.getComputedStyle(grid).marginBottom) || 0;
-      let overhang = 0;
-
-      fast.forEach((column) => {
+      // Every fast column read before any is moved, so moving one does not
+      // make the next one's read restyle the grid.
+      const sizes = fast.map((column) => {
         const card = column.firstElementChild;
         const gap = parseFloat(window.getComputedStyle(column).rowGap) || 0;
-        const half = card ? (card.offsetHeight + gap) / 2 : 0;
+
+        return { half: card ? (card.offsetHeight + gap) / 2 : 0, height: column.offsetHeight };
+      });
+      let overhang = 0;
+
+      fast.forEach((column, index) => {
+        const { half, height } = sizes[index];
         const rise = half * 2;
         const offset = half - rise * progress;
 
@@ -130,10 +132,10 @@ function useColumnDrift(gridRef, enabled, layoutKey) {
         // window's bottom, less what the grid's own margin already leaves.
         const H = tallestSlow;
         const t = H
-          ? (viewport - column.offsetHeight - half + (rise * start) / H) / (1 + rise / H)
+          ? (viewport - height - half + (rise * start) / H) / (1 + rise / H)
           : 0;
-        const seen = H ? Math.min(1, Math.max(0, (start - t) / H)) : 1;
-        const rest = half + column.offsetHeight - rise - tallestSlow;
+        const seen = H ? clamp01((start - t) / H) : 1;
+        const rest = half + height - rise - tallestSlow;
 
         overhang = Math.max(overhang, rest, rest + rise * (1 - seen) - margin);
       });
@@ -144,24 +146,15 @@ function useColumnDrift(gridRef, enabled, layoutKey) {
       if (grid.style.paddingBottom !== room) grid.style.paddingBottom = room;
     };
 
-    const schedule = () => {
-      if (frameId === null) frameId = window.requestAnimationFrame(measure);
-    };
-
-    measure();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
+    const frames = onScrollFrame(measure);
 
     // Photos loading change the columns' heights.
-    const observer = new ResizeObserver(schedule);
+    const observer = new ResizeObserver(frames.schedule);
     columns.forEach((column) => observer.observe(column));
 
     return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      frames.stop();
       observer.disconnect();
-
-      if (frameId !== null) window.cancelAnimationFrame(frameId);
       reset();
     };
   }, [gridRef, enabled, layoutKey]);
@@ -263,16 +256,13 @@ const WIPE_OVER = 0.3;
 const GRID_LAG = 0.4;
 
 const easeOut = (t) => 1 - (1 - t) * (1 - t);
-const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
 function useLightSheet(pageRef, sectionRef, sheetRef, moving) {
   useEffect(() => {
     const root = document.documentElement;
-    let frameId = null;
+    const header = document.getElementById('header');
 
     const measure = () => {
-      frameId = null;
-
       const page = pageRef.current;
       const section = sectionRef.current;
       const sheet = sheetRef.current;
@@ -290,6 +280,16 @@ function useLightSheet(pageRef, sectionRef, sheetRef, moving) {
       const sheetTop = below - (below + bow) * wipeIn;
       const sheetBottom = below - (below + bow) * wipeOut;
 
+      // Every line's position read before anything below is written, so the
+      // page is laid out once this frame rather than again for the reads.
+      const lines = [...page.querySelectorAll(`h1, h2, .${styles.name}, p.${styles.title}`)];
+      const middles = lines.map((element) => {
+        const box = element.getBoundingClientRect();
+
+        return box.top + box.height / 2;
+      });
+      const headerLine = header ? header.getBoundingClientRect().bottom : 80;
+
       sheet.style.top = `${sheetTop.toFixed(1)}px`;
       sheet.style.height = `${Math.max(0, sheetBottom - sheetTop).toFixed(1)}px`;
       sheet.style.visibility = sheetBottom - sheetTop > 0 ? 'visible' : 'hidden';
@@ -298,15 +298,12 @@ function useLightSheet(pageRef, sectionRef, sheetRef, moving) {
         `0px ${(-sheetTop - window.scrollY * (moving ? 1 - GRID_LAG : 0)).toFixed(1)}px`,
       );
 
-      page.querySelectorAll(`h1, h2, .${styles.name}, p.${styles.title}`).forEach((element) => {
-        const box = element.getBoundingClientRect();
-        const middle = box.top + box.height / 2;
+      lines.forEach((element, index) => {
+        const middle = middles[index];
 
         element.classList.toggle(styles.onPaper, middle > sheetTop && middle < sheetBottom);
       });
 
-      const header = document.getElementById('header');
-      const headerLine = header ? header.getBoundingClientRect().bottom : 80;
       // 0 with the paper clear of the header, 1 with it right behind it.
       const under = Math.min(
         clamp01((headerLine - sheetTop) / headerLine),
@@ -317,19 +314,10 @@ function useLightSheet(pageRef, sectionRef, sheetRef, moving) {
       root.classList.toggle('op-light', under >= 0.5);
     };
 
-    const schedule = () => {
-      if (frameId === null) frameId = window.requestAnimationFrame(measure);
-    };
-
-    measure();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
+    const frames = onScrollFrame(measure);
 
     return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-
-      if (frameId !== null) window.cancelAnimationFrame(frameId);
+      frames.stop();
       root.classList.remove('op-light');
       clearHeaderTone();
     };

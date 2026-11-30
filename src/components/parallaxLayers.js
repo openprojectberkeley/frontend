@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { isLite } from './liteMode';
+import { clamp, onScrollFrame } from './motion';
 
 /*
  * The site's layered photos - the Board page's team carousel and the About
@@ -131,11 +132,9 @@ export function useParallax(frameRef, disabled) {
     const el = frameRef.current;
     if (disabled || !el) return undefined;
 
-    let pending = null;
     let last = null;
 
     const update = () => {
-      pending = null;
       const rect = el.getBoundingClientRect();
       const now = scrollPosition(rect.top, rect.height);
       const fromTop = scrollPosition(rect.top + window.scrollY, rect.height);
@@ -147,19 +146,11 @@ export function useParallax(frameRef, disabled) {
       el.style.setProperty('--parallax-scroll', value);
     };
 
-    const schedule = () => {
-      if (pending === null) pending = window.requestAnimationFrame(update);
-    };
-
     el.style.setProperty('--parallax-live', '1');
-    update();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
+    const frames = onScrollFrame(update);
 
     return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      if (pending !== null) window.cancelAnimationFrame(pending);
+      frames.stop();
       el.style.removeProperty('--parallax-scroll');
       el.style.removeProperty('--parallax-live');
     };
@@ -195,10 +186,9 @@ export function useParallax(frameRef, disabled) {
   const onPointerMove = (event) => {
     if (disabled || event.pointerType !== 'mouse' || !frameRef.current) return;
     const rect = frameRef.current.getBoundingClientRect();
-    const clamp = (value) => Math.max(-1, Math.min(1, value));
     aim(
-      clamp(((event.clientX - rect.left) / rect.width) * 2 - 1),
-      clamp(((event.clientY - rect.top) / rect.height) * 2 - 1),
+      clamp(((event.clientX - rect.left) / rect.width) * 2 - 1, -1, 1),
+      clamp(((event.clientY - rect.top) / rect.height) * 2 - 1, -1, 1),
     );
   };
 

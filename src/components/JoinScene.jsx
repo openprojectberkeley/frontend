@@ -4,6 +4,7 @@ import styles from '../css/ImmersiveHero.module.css';
 import homeStyles from '../css/HomePage.module.css';
 import scramble from './scramble';
 import { isLite } from './liteMode';
+import { tween } from './motion';
 import useCursorTip from './useCursorTip';
 import { HIGHLIGHT_TINTS } from './MomentStrip';
 import { applicationDeadline } from '../data/recruitmentTimeline';
@@ -119,22 +120,10 @@ export function TypedRuns({ runs, arrived, reducedMotion, className = styles.abo
       return undefined;
     }
 
-    let frame = null;
-    const start = performance.now() + JOIN_BODY_DELAY_MS;
-
-    const step = (now) => {
-      const progress = Math.min(1, Math.max(0, (now - start) / JOIN_BODY_MS));
-
+    return tween(JOIN_BODY_MS, (progress) => {
       write(scramble('', body, progress, JOIN_BODY_HOLD), progress);
       if (progress >= 1) typedRef.current = true;
-      frame = progress < 1 ? window.requestAnimationFrame(step) : null;
-    };
-
-    frame = window.requestAnimationFrame(step);
-
-    return () => {
-      if (frame !== null) window.cancelAnimationFrame(frame);
-    };
+    }, JOIN_BODY_DELAY_MS);
   }, [arrived, reducedMotion, body, spans]);
 
   return (

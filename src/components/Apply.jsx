@@ -14,7 +14,7 @@ import { CURRENT_SEMESTER, PORTAL_URL } from '../data/site';
 import { useDeadline } from './Countdown';
 import { aboutValues } from '../data/aboutValues';
 import circle from "../images/circle.png";
-import { scrollBehavior } from './motion';
+import { clamp01, onScrollFrame, scrollBehavior } from './motion';
 
 /*
  * Once applications have closed: the countdown, stopped at nought and greyed
@@ -214,24 +214,33 @@ function useScrollDrawing(sectionRef, spineRef, linkRefs, reducedMotion) {
 
     if (!section) return undefined;
 
-    let frameId = null;
-
     const draw = () => {
-      frameId = null;
-
       const reach = window.innerHeight * REVEAL_AT;
       const box = section.getBoundingClientRect();
       const drawn = drawnRef.current;
       // How much of a line from `top` to `bottom`, in the section, is drawn.
       const progress = (key, top, bottom) => {
-        const now = reducedMotion
-          ? 1
-          : Math.min(1, Math.max(0, (reach - (box.top + top)) / Math.max(1, bottom - top)));
+        const now = reducedMotion ? 1 : clamp01((reach - (box.top + top)) / Math.max(1, bottom - top));
 
         drawn[key] = Math.max(drawn[key] ?? 0, now);
 
         return drawn[key];
       };
+
+      // Everything read before anything is written, so the section is laid
+      // out once this frame and not again for the reads after the writes.
+      const spine = spineRef.current;
+      const spineTop = spine
+        ? spine.parentElement.getBoundingClientRect().top - box.top + spine.offsetTop
+        : 0;
+      const spineHeight = spine ? spine.offsetHeight : 0;
+      // Raised once the step's top, or the event's dot, is past REVEAL_AT.
+      const passed = (selector) =>
+        [...section.querySelectorAll(selector)].map(
+          (node) => reducedMotion || node.getBoundingClientRect().top < reach,
+        );
+      const steps = passed('[data-step]');
+      const events = passed('[data-dot]');
 
       links.forEach((link) => {
         const path = linkRefs.current[link.key];
@@ -243,21 +252,9 @@ function useScrollDrawing(sectionRef, spineRef, linkRefs, reducedMotion) {
         }
       });
 
-      const spine = spineRef.current;
-
       if (spine) {
-        const top = spine.parentElement.getBoundingClientRect().top - box.top + spine.offsetTop;
-
-        spine.style.transform = `scaleY(${progress('spine', top, top + spine.offsetHeight)})`;
+        spine.style.transform = `scaleY(${progress('spine', spineTop, spineTop + spineHeight)})`;
       }
-
-      // Raised once the step's top, or the event's dot, is past REVEAL_AT.
-      const passed = (selector) =>
-        [...section.querySelectorAll(selector)].map(
-          (node) => reducedMotion || node.getBoundingClientRect().top < reach,
-        );
-      const steps = passed('[data-step]');
-      const events = passed('[data-dot]');
 
       setStepsSeen((current) => latch(current, steps));
       setEventsSeen((current) => latch(current, events));
@@ -274,24 +271,14 @@ function useScrollDrawing(sectionRef, spineRef, linkRefs, reducedMotion) {
         drawn.steps.every(Boolean) &&
         drawn.events.every(Boolean);
 
-      if (finished) window.removeEventListener('scroll', schedule);
-    };
-
-    const schedule = () => {
-      if (frameId === null) frameId = window.requestAnimationFrame(draw);
+      if (finished) frames.stopScroll();
     };
 
     // On a frame rather than here, so that ScrollToTop has moved the window off
     // wherever the last page left it - from there, everything would be passed.
-    schedule();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
+    const frames = onScrollFrame(draw, { immediate: false });
 
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      if (frameId !== null) window.cancelAnimationFrame(frameId);
-    };
+    return frames.stop;
   }, [sectionRef, spineRef, linkRefs, links, reducedMotion]);
 
   return { links, stepsSeen, eventsSeen };

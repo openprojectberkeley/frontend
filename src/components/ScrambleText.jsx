@@ -3,6 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import styles from '../css/ImmersiveHero.module.css';
 import scramble from './scramble';
 import { isLite } from './liteMode';
+import { tween } from './motion';
 
 /*
  * A line of text that types itself in with the scramble, once, when it
@@ -26,22 +27,9 @@ export default function ScrambleText({ text, delay, duration, hold, className })
       return undefined;
     }
 
-    let frame = null;
-    const start = performance.now() + delay;
-
-    const step = (now) => {
-      const progress = Math.min(1, Math.max(0, (now - start) / duration));
-
+    return tween(duration, (progress) => {
       if (liveRef.current) liveRef.current.textContent = scramble('', text, progress, hold);
-
-      frame = progress < 1 ? window.requestAnimationFrame(step) : null;
-    };
-
-    frame = window.requestAnimationFrame(step);
-
-    return () => {
-      if (frame !== null) window.cancelAnimationFrame(frame);
-    };
+    }, delay);
   }, [text, delay, duration, hold, instant]);
 
   return (
@@ -105,22 +93,10 @@ export function ScrambleRuns({ runs, play, delay = 0, duration, hold, instant: a
       return undefined;
     }
 
-    let frame = null;
-    const start = performance.now() + delay;
-
-    const step = (now) => {
-      const progress = Math.min(1, Math.max(0, (now - start) / duration));
-
+    return tween(duration, (progress) => {
       write(scramble('', text, progress, hold));
       if (progress >= 1) playedRef.current = true;
-      frame = progress < 1 ? window.requestAnimationFrame(step) : null;
-    };
-
-    frame = window.requestAnimationFrame(step);
-
-    return () => {
-      if (frame !== null) window.cancelAnimationFrame(frame);
-    };
+    }, delay);
   }, [text, play, delay, duration, hold, instant]);
 
   return (
@@ -191,23 +167,12 @@ export function useScrambleSwap(text, write, { duration, hold, instant: asked })
       return undefined;
     }
 
-    let frame = null;
-    const start = performance.now();
     const target = text.padEnd(from.length);
 
     setShown(from);
 
-    const step = (now) => {
-      const progress = Math.min(1, (now - start) / duration);
-
+    return tween(duration, (progress) => {
       setShown(progress < 1 ? scramble(from, target, progress, hold) : text);
-      frame = progress < 1 ? window.requestAnimationFrame(step) : null;
-    };
-
-    frame = window.requestAnimationFrame(step);
-
-    return () => {
-      if (frame !== null) window.cancelAnimationFrame(frame);
-    };
+    });
   }, [text, duration, hold, instant]);
 }

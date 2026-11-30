@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { TITLE_TOP_UNTIL } from './useSkyBlob';
-import { isLite } from './liteMode';
+import { pointerEffectsOn } from './motion';
 
 /*
  * How the title makes way for the pointer, in the title's own ems so it scales
@@ -64,10 +64,7 @@ export const paintLetters = (typed) => {
  */
 export default function useTitleRepel({ playheadRef, lockupRef, markBoxRef, typedRef }) {
   useEffect(() => {
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    // Not in lite mode - see liteMode.js.
-    if (isLite) return undefined;
+    if (!pointerEffectsOn()) return undefined;
 
     /* Where each one is pushed to now, in screen px. */
     const pushes = new Map();

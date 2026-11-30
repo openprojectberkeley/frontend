@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Matter from 'matter-js';
 
 import { measureOutline } from './alphaOutline';
+import { clamp } from './motion';
 
 /*
  * Logos pulled off the band in scene three, one at a time, into a small world
@@ -84,7 +85,6 @@ const DEBUG_WALL = SHOW_HITBOXES
     }
   : null;
 
-const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const entryRef = (entry) => (entry && 'current' in entry ? entry : (entry?.ref ?? null));
 const entryOutline = (entry) => (entry && 'current' in entry ? null : (entry?.outline ?? null));
 /* An entry can say when it counts at all: `enabled`, asked every frame. */

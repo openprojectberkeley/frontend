@@ -15,6 +15,7 @@ import LogoArc, { arcMiddle, arcOutline, arcPath, STROKE_WIDTH } from './LogoArc
 import { clearHeaderTone, setHeaderTone } from './headerTone';
 import screenHeight from './screenHeight';
 import { isLite } from './liteMode';
+import { clamp01 } from './motion';
 import ArcTicker from './ArcTicker';
 import MomentStrip from './MomentStrip';
 import IdleReel from './IdleReel';
@@ -839,8 +840,6 @@ const STARS = STAR_LAYERS.flatMap((layer, index) => {
   });
 });
 
-const clamp01 = (value) => Math.min(1, Math.max(0, value));
-
 /*
  * A length on the glass, not on the page: whole device pixels, so a rule the
  * size of one of them is actually drawn as one of them.
@@ -1285,14 +1284,6 @@ function StillScenes() {
   // All of the speed at the start and none at the end: a thing thrown into shot
   // that coasts to a stop.
   const easeOut = (t) => 1 - (1 - t) ** 3;
-
-  /*
-   * Smoothstep's curve, held flatter at both ends: it leaves and arrives with no
-   * acceleration either, not just no speed. For a move that begins and ends with
-   * the thing sitting still in shot, where a smoothstep still reads as a nudge at
-   * the moment it sets off.
-   */
-  const smootherstep = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 
   /*
    * A short ease in and a long one out: away almost at once, and the rest of

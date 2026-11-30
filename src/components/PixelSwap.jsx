@@ -3,6 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import styles from '../css/Projects.module.css';
 import { blockNoise, clamp01, stepped } from './pixelTrail';
 import { isLite } from './liteMode';
+import { tween } from './motion';
 
 /*
  * One thing giving way to another in place, in blocks: the old one goes out and
@@ -121,31 +122,19 @@ export default function PixelSwap({ swapKey, block, seed = 0, className, childre
     const columns = Math.max(1, Math.round(box.offsetWidth / block));
     // Still the old height here: whatever resizes the box does so after this.
     const goingHeight = box.offsetHeight;
-    const start = performance.now();
-    let frame = null;
 
     setLeaving({ ...last, height: goingHeight });
     setMask(comingRef.current, maskAt(columns, rowsIn(goingHeight), seed * 2 + 1, 0));
 
-    const step = (now) => {
-      const progress = Math.min(1, (now - start) / PIXEL_MS);
-
+    return tween(PIXEL_MS, (progress) => {
       if (progress < 1) {
         setMask(comingRef.current, maskAt(columns, rowsIn(box.offsetHeight), seed * 2 + 1, progress));
         setMask(goingRef.current, maskAt(columns, rowsIn(goingHeight), seed * 2 + 2, 1 - progress));
-        frame = window.requestAnimationFrame(step);
       } else {
-        frame = null;
         setMask(comingRef.current, '');
         setLeaving(null);
       }
-    };
-
-    frame = window.requestAnimationFrame(step);
-
-    return () => {
-      if (frame !== null) window.cancelAnimationFrame(frame);
-    };
+    });
   }, [swapKey, block, seed, reducedMotion]);
 
   // After the effect above, which wants what the last render held.

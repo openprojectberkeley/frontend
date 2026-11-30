@@ -29,6 +29,8 @@
  *                     so the trail breaks up into scattered squares as it
  *                     fades instead of every block dimming in step
  */
+import { clamp01 } from './motion';
+
 export const TRAIL_LIFE = 700;
 export const TRAIL_MIN_RADIUS = 14;
 export const TRAIL_RADIUS = 80;
@@ -64,7 +66,7 @@ export const drawCover = (target, source, sourceWidth, sourceHeight, width, heig
   );
 };
 
-export const clamp01 = (value) => Math.min(Math.max(value, 0), 1);
+export { clamp01 };
 export const smoothstep = (value) => {
   const t = clamp01(value);
 

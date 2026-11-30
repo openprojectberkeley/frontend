@@ -6,7 +6,7 @@ import ScrambleText from './ScrambleText';
 import { NavLink, useLocation } from 'react-router-dom';
 import { HashLink } from 'react-router-hash-link';
 import { useEffect, useRef, useState } from 'react';
-import { scrollBehavior } from './motion';
+import { prefersReducedMotion, scrollBehavior } from './motion';
 import useScrollCue from './useScrollCue';
 
 /*
@@ -90,7 +90,7 @@ export default function Header() {
     setBackdropOpen(false);
     backdropOpenRef.current = false;
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
       setRenderBackdrop(false);
     }
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import styles from '../css/ImmersiveHero.module.css';
 import { isLite } from './liteMode';
-import { prefersReducedMotion } from './motion';
+import { onScrollFrame, prefersReducedMotion } from './motion';
 
 /*
  * The squares of sky the home page's hero and the about page share: the
@@ -180,35 +180,24 @@ export function FixedStarField() {
     // Lite mode and reduced motion: the stars hold still - see liteMode.js.
     if (isLite || prefersReducedMotion()) return undefined;
 
-    let frameId = null;
-
     const measure = () => {
-      frameId = null;
+      const layers = layerRefs.current;
+      // Every height read before any transform is written, so writing one
+      // layer's does not make the next layer's read restyle the page.
+      const tiles = layers.map((layer) => (layer ? layer.offsetHeight / 2 : 0));
+      const scrollY = window.scrollY;
 
-      layerRefs.current.forEach((layer, index) => {
+      layers.forEach((layer, index) => {
         if (!layer) return;
 
-        const tile = layer.offsetHeight / 2;
-        const shift = tile ? (window.scrollY * FIXED_STARS_LAG[index]) % tile : 0;
+        const tile = tiles[index];
+        const shift = tile ? (scrollY * FIXED_STARS_LAG[index]) % tile : 0;
 
         layer.style.transform = `translate3d(0, ${(-shift).toFixed(1)}px, 0)`;
       });
     };
 
-    const schedule = () => {
-      if (frameId === null) frameId = window.requestAnimationFrame(measure);
-    };
-
-    measure();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-
-      if (frameId !== null) window.cancelAnimationFrame(frameId);
-    };
+    return onScrollFrame(measure).stop;
   }, []);
 
   return (
@@ -257,29 +246,12 @@ export function useStarParallax(ref) {
     // --about-scroll's 0 puts it.
     if (isLite || prefersReducedMotion()) return undefined;
 
-    let frameId = null;
-
     const measure = () => {
-      frameId = null;
-
       const box = ref.current;
 
       if (box) box.style.setProperty('--about-scroll', `${box.getBoundingClientRect().top.toFixed(1)}px`);
     };
 
-    const schedule = () => {
-      if (frameId === null) frameId = window.requestAnimationFrame(measure);
-    };
-
-    measure();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-
-      if (frameId !== null) window.cancelAnimationFrame(frameId);
-    };
+    return onScrollFrame(measure).stop;
   }, [ref]);
 }

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { isLite } from './liteMode';
+import { pointerEffectsOn } from './motion';
 import { TRAIL_MIN_RADIUS, TRAIL_RADIUS, clamp01, createPixelTrail, smoothstep } from './pixelTrail';
 import createBlobSim from './blobSim';
 
@@ -32,9 +32,7 @@ const SKY_MIN_STRENGTH = 0.5;
  */
 export default function useSkyBlob({ playheadRef, staticRef }) {
   useEffect(() => {
-    if (isLite) return undefined;
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (!pointerEffectsOn()) return undefined;
 
     /* Only for the stroke's speed, which sets how much the blob is fed. */
     const trail = createPixelTrail();

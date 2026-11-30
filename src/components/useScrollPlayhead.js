@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import screenHeight from './screenHeight';
+import { onScrollFrame } from './motion';
 
 /*
  * Reports how far scrolling has travelled inside a pinned section, measured in
@@ -34,11 +35,7 @@ export default function useScrollPlayhead(sectionRef, onPlayhead, enabled = true
       return undefined;
     }
 
-    let frameId = null;
-
     const measure = () => {
-      frameId = null;
-
       // The section's top passes the viewport's top at playhead 0 and keeps
       // going negative from there, so -top is the distance travelled. Read
       // before anything this frame writes, so the two never interleave.
@@ -51,23 +48,6 @@ export default function useScrollPlayhead(sectionRef, onPlayhead, enabled = true
       callbackRef.current(mapRef.current ? mapRef.current(screens) : screens);
     };
 
-    const schedule = () => {
-      if (frameId === null) {
-        frameId = window.requestAnimationFrame(measure);
-      }
-    };
-
-    measure();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-
-      if (frameId !== null) {
-        window.cancelAnimationFrame(frameId);
-      }
-    };
+    return onScrollFrame(measure).stop;
   }, [sectionRef, enabled]);
 }

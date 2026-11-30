@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { isLite } from './liteMode';
+import { clamp, pointerEffectsOn } from './motion';
 
 /*
  * The cursor as a lamp over the mission panel's star.
@@ -32,17 +32,13 @@ const MAX_GLOW = 0.12;
 /* Share of the way to the target covered each frame. */
 const EASE = 0.12;
 
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
 export default function useStarLight(boxRef, active) {
   useEffect(() => {
     const box = boxRef.current;
 
     if (!box || !active) return undefined;
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    // Not in lite mode - see liteMode.js.
-    if (isLite) return undefined;
+    if (!pointerEffectsOn()) return undefined;
 
     const rest = { sx: REST.x, sy: REST.y, rx: 0, ry: 0, glow: 0 };
     const now = { ...rest };

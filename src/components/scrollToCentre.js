@@ -1,4 +1,5 @@
 import { isLite } from './liteMode';
+import { prefersReducedMotion } from './motion';
 
 /*
  * Scrolls the window, easing in, for the links between the board and the
@@ -28,7 +29,7 @@ function easeScroll(distanceLeft, onDone) {
   stopRunning?.();
 
   // Straight there for reduced motion, and in lite mode (see liteMode.js).
-  const jump = isLite || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const jump = isLite || prefersReducedMotion();
   const started = performance.now();
   let frameId = null;
   let stuck = 0;
