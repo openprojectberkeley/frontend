@@ -1157,7 +1157,7 @@
  */
 .browseProjects {
   position: absolute;
-  right: calc(6vw + var(--margin-from-screen));
+  right: var(--margin-from-screen);
   top: calc(50% + var(--arc-size) * (-0.057 - var(--flat, 0) * 0.081));
   z-index: 7;
   display: inline-flex;
@@ -2194,6 +2194,80 @@
 }
 
 /*
+ * Learn More, under the mission: one more step of the stagger in from the last
+ * line, so it carries on down the same slope. Set in the sentence's own size,
+ * so --stagger measures the same as it does for the lines, and --lines is how
+ * many lines the shown set has - see MISSION_LINES. The words themselves are
+ * small and faint, darkening under the pointer as Browse Projects does.
+ *
+ * In as the last line finishes typing, blurring in as the lines do, and only
+ * live once the panel is in.
+ */
+.missionMore {
+  --stagger: 0.6em;
+  --lines: 5;
+
+  display: block;
+  margin: 0.35em 0 0 calc(var(--lines) * var(--stagger));
+  font-size: clamp(1.25rem, 2.6vw, 2.1rem);
+  line-height: 1;
+  opacity: 0;
+  filter: blur(6px);
+  pointer-events: none;
+  transition: opacity 300ms ease, filter 300ms ease;
+}
+
+@media (max-width: 760px) {
+  .missionMore {
+    --stagger: 0.4em;
+    --lines: 6;
+  }
+}
+
+.missionIn .missionMore {
+  opacity: 1;
+  filter: blur(0);
+  pointer-events: auto;
+  transition-duration: 700ms;
+  transition-delay: calc(250ms + var(--lines) * 220ms);
+}
+
+.missionMoreLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.35em 0;
+  font-family: 'Paper Mono', monospace;
+  font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+  letter-spacing: 0.02em;
+  color: rgba(26, 26, 26, 0.5);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 200ms ease;
+}
+
+.missionMoreLink:focus-visible {
+  color: #1A1A1A;
+  outline: 2px solid currentColor;
+  outline-offset: 0.3em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .missionMoreLink:hover {
+    color: #1A1A1A;
+  }
+
+  .missionMoreLink:hover .browseArrow {
+    translate: 0.25em 0;
+  }
+}
+
+:global(html.op-lite) .missionMore {
+  filter: none;
+  transition: none;
+}
+
+/*
  * The lines as set by hand - see MISSION_LINES - one set shown at a time. Each
  * is its own line and never wraps, so the breaks are the ones written.
  */
@@ -3166,11 +3240,15 @@
   translate: calc(-50% + clamp(7rem, 24vw, 24rem)) -50%;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 900ms ease;
+  /* Out quickly on the way back up: the stage carries it down below the
+     screen then, and it is tall enough that a slow fade left its top showing
+     over the scenes before it. */
+  transition: opacity 200ms ease;
 }
 
 .homeJoinAstronautShown {
   opacity: 1;
+  transition-duration: 900ms;
 }
 
 .homeJoinAstronaut img {

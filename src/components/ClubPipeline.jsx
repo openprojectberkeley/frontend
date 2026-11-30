@@ -72,15 +72,15 @@ export default function ClubPipeline({ arrived }) {
                   instant={instant}
                 />
               </p>
-              {/* A stage with somewhere to go: plain words and an arrow at the
-                  foot of the card. */}
-              {stage.link && (
-                <Link to={stage.link.to} className={styles.pipelineLink}>
-                  {stage.link.label}
-                  <span className={styles.pipelineLinkArrow} aria-hidden="true">→</span>
-                </Link>
-              )}
             </div>
+            {/* A stage with somewhere to go: plain words and an arrow, under
+                its card. */}
+            {stage.link && (
+              <Link to={stage.link.to} className={styles.pipelineLink}>
+                {stage.link.label}
+                <span className={styles.pipelineLinkArrow} aria-hidden="true">→</span>
+              </Link>
+            )}
           </li>
         );
       })}

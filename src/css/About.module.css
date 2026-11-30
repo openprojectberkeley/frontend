@@ -304,21 +304,24 @@
 }
 
 /*
- * A stage's link - Projects' Browse Projects - at the foot of its card, under
- * the line however long the line is: no fill or border, just the words and an
- * arrow, which steps along under the pointer.
+ * A stage's link - Projects' Browse Projects - just under its card, against
+ * the card's left edge: no fill or border, just the words and an arrow, which
+ * steps along under the pointer. Hung below the stage rather than in the row,
+ * so the three cards stay the same height. Comes in with its card.
  */
 .pipelineLink {
+    position: absolute;
+    top: 100%;
+    left: 0;
     display: inline-flex;
-    align-self: flex-start;
     align-items: center;
     gap: 0.5em;
-    margin-top: auto;
-    padding: 0.5rem 0 0;
+    margin-top: 0.85rem;
     font-size: 1rem;
     letter-spacing: 0.02em;
     color: #FAF3E0;
     text-decoration: none;
+    white-space: nowrap;
 }
 
 .pipelineLinkArrow {
@@ -338,7 +341,8 @@
 
 /* In one after another, the arrow just ahead of the card it points to. */
 .pipelineArrow,
-.pipelineCard {
+.pipelineCard,
+.pipelineLink {
     opacity: 0;
     translate: 0 1rem;
     transition:
@@ -353,7 +357,8 @@
 }
 
 .shown .pipelineArrow,
-.shown .pipelineCard {
+.shown .pipelineCard,
+.shown .pipelineLink {
     opacity: 1;
     translate: 0 0;
 }
@@ -362,6 +367,18 @@
     .pipeline {
         grid-template-columns: 1fr;
         max-width: 30rem;
+    }
+
+    /* Stacked, there is no row to keep even: the link goes under its card
+       in the flow, ahead of the gap the next arrow sits in. */
+    .pipelineStage {
+        flex-direction: column;
+    }
+
+    .pipelineLink {
+        position: static;
+        align-self: flex-start;
+        margin-bottom: 0.5rem;
     }
 
     /* In the gap above the stage instead. */

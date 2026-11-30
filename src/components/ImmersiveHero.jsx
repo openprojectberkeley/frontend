@@ -1468,8 +1468,7 @@ function StillScenes() {
      * The ref is what applyPlayhead tests, so the thresholds are checked every
      * frame while the state is only set when one is actually crossed.
      *
-     * The bubble's stat, the mission panel and the call to apply come in once
-     * and stay: scrolling back up past one
+     * The bubble's stat and the mission panel come in once and stay: scrolling back up past one
      * leaves it showing rather than taking it out to bring it in all over
      * again. The rest are switches the page has to be able to throw back.
      */
@@ -1639,8 +1638,10 @@ function StillScenes() {
         /* Scene six's black at the top of the screen, which hands the header
            back its dark self. */
         headerDark: crossed(flags.headerDark, playhead, HEADER_DARK_AT, 0.02),
-        aboutArrived:
-          flags.aboutArrived || crossed(flags.aboutArrived, playhead, ABOUT_ARRIVED_AT, 0.02),
+        /* Not kept: below the screen, as it is on the way back up, the
+           astronaut behind the call to apply is tall enough to show over
+           the scenes before it. Its line stays typed anyway - see TypedRuns. */
+        aboutArrived: crossed(flags.aboutArrived, playhead, ABOUT_ARRIVED_AT, 0.02),
         /* A narrow band, because the threshold itself is close enough to nil
            that the default one would sit below zero and never let go. */
         ctaHidden: crossed(flags.ctaHidden, playhead, CTA_HIDE_AT, 0.02),
@@ -2749,20 +2750,29 @@ function StillScenes() {
             end of the hero ahead of the moments of club life that follow it up.
           */}
           {!prefersReducedMotion && (
-            <div
-              className={`${styles.community} ${revealed.missionIn ? styles.missionIn : ''}`}
-              aria-hidden="true"
-            >
+            <div className={`${styles.community} ${revealed.missionIn ? styles.missionIn : ''}`}>
               {/* The star over a darker copy of itself: its shadow, which the
                   cursor moves as a lamp would - see useStarLight. */}
-              <span ref={communityStarBoxRef} className={styles.communityStarBox}>
+              <span ref={communityStarBoxRef} className={styles.communityStarBox} aria-hidden="true">
                 <img className={styles.communityStarShadow} src={star} alt="" />
                 <img ref={communityStarRef} className={styles.communityStar} src={star} alt="" />
               </span>
               <div className={styles.communityText}>
-                <p ref={communityBodyRef} className={styles.communityBody}>
+                <p ref={communityBodyRef} className={styles.communityBody} aria-hidden="true">
                   <MissionLines typed={revealed.missionIn} />
                 </p>
+                {/* On to the about page, a step further in than the last line
+                    and coming in after it - see .missionMore. */}
+                <span className={styles.missionMore}>
+                  <Link
+                    to="/about"
+                    className={styles.missionMoreLink}
+                    tabIndex={revealed.missionIn ? undefined : -1}
+                  >
+                    Learn More
+                    <span className={styles.browseArrow} aria-hidden="true">→</span>
+                  </Link>
+                </span>
               </div>
             </div>
           )}
