@@ -10,12 +10,12 @@
 import star from '../images/star.png';
 import triangle from '../images/triangle.png';
 import square from '../images/square.png';
-import bigLittle from '../images/community/thumb/big_little_10-17-26.jpg';
+import bigLittle from '../images/community/thumb/big_little_3-4-26.jpg';
 import socialNight from '../images/community/thumb/squid_game_4-17-26.jpg';
 import midsems from '../images/community/thumb/midsems_fa26_10-15-26.jpg';
 import midsemsGroup from '../images/community/thumb/midsems_fa26_10-15-26_1.jpg';
 import speakerPanel from '../images/community/thumb/ibm_speaker_panel_10-20-26.jpg';
-import banquet from '../images/community/thumb/banquet_5-5-26_1.jpg';
+import banquet from '../images/community/thumb/banquet_5-5-26_3.jpg';
 
 export const INTRO =
   "Open Project was founded at UC Berkeley in Spring 2023 by students who felt that building real things in tech shouldn't depend on clearing a gatekeeping application. We set out to make an open space where anyone curious about tech can learn the fundamentals, join a team working on something they care about, and grow into the industry alongside friends. Everything we run serves that same goal: an open community for creators working on the projects most meaningful to them.";
@@ -90,7 +90,7 @@ export const socials = [
     key: 'big-little',
     title: 'Big-Little Program',
     image: bigLittle,
-    alt: 'Bigs and littles together at the Fall 2026 big/little reveal',
+    alt: 'Two bigs posing over their littles at the Spring 2026 big/little reveal',
     body: 'Every new member is paired with a big: a friend and mentor who has been around the club.',
   },
   {
@@ -129,7 +129,7 @@ export const events = [
     key: 'banquet',
     title: 'Banquet',
     image: banquet,
-    alt: 'Members around a long table at the Spring 2026 banquet',
+    alt: 'Members gathered for a group photo in the restaurant at the Spring 2026 banquet',
     body: 'We close out every semester together over dinner, celebrating what every team built.',
   },
 ];

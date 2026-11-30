@@ -1153,7 +1153,7 @@
  * Its foot sits on the band's top edge less a little air: the heading's own
  * line, without the heading's 1.5em of clearance - see .arcTitle - so it
  * rides --flat and --title-exit with it and goes up the screen exactly as the
- * band does. Not dropped with the heading when that turns to Where We Work.
+ * band does.
  */
 .browseProjects {
   position: absolute;
@@ -1221,22 +1221,139 @@
 }
 
 /*
- * Where We Work sits under the band rather than over it. When the heading
- * changes it drops, on a clock and quickly, from above the band to the same
- * distance below it: the band's whole thickness (0.2758 of the box, its stroke
- * over the 453.6 it is drawn in) and the 1.5em of the gap above it, twice.
+ * Where We Work: its own section under the clients band. It waits with its top
+ * a little under the band's bottom edge where the band lands (--band-land,
+ * written with the band) - below the fold on a desktop - and goes up with the
+ * band at the page's own rate (--where-exit), so the two leave as one column.
  *
- * `translate`, not transform: the transform carries --title-exit, which is
- * written every frame from the scroll and must not be eased, while this is
- * eased and has nothing to do with the scroll. The two add up, so the word
- * keeps rising with the page all through the drop.
+ * Its heading is the clients heading's size and black, and its two rows of
+ * logos are in their own colours, straight on the paper.
  */
-.arcTitleDropped {
-  translate: 0 calc(var(--arc-size) * 0.2758 + 3em);
+.whereWeWork {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--band-land, 100%) + clamp(2.5rem, 7vh, 5rem));
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.25rem, 3vh, 2rem);
+  transform: translateY(calc(var(--where-exit, 0px) * -1));
+  opacity: 0;
+  filter: blur(4px);
+  pointer-events: none;
+  transition: opacity 700ms ease, filter 700ms ease;
+  will-change: transform;
+}
+
+.whereWeWork.whereWeWork.revealed {
+  opacity: 1;
+  filter: blur(0);
+}
+
+.whereWeWorkTitle.whereWeWorkTitle {
+  margin: 0 0 clamp(0.25rem, 1.5vh, 1rem);
+  padding: 0 0.28em;
+  /* .overlayTitle's size, as the clients heading ends up at. */
+  line-height: 1.15;
+  white-space: nowrap;
+  color: #000;
+}
+
+/* A row of logos drifting sideways - see LogoMarquee. Faded out at both ends
+   of the screen, as the clients' rows are on the paper. */
+.marqueeRow {
+  width: 100%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.marqueeTrack {
+  --logo-height: clamp(1.75rem, 2.6vw, 2.5rem);
+  display: flex;
+  align-items: center;
+  width: max-content;
+  /* The track is the list twice: moving it half its length is one lap. */
+  animation: marqueeRight 60s linear infinite;
+}
+
+.marqueeLeft {
+  animation-name: marqueeLeft;
+}
+
+.marqueeLogo {
+  flex: none;
+  display: block;
+  height: calc(var(--logo-height) * var(--logo-scale, 1));
+  width: auto;
+  /* Margin rather than gap, so the space after the last logo of one copy is
+     the same as between any two and the lap joins up without a seam. */
+  margin-right: clamp(2.5rem, 5vw, 4.5rem);
+  user-select: none;
+  /* Back into its place after being pulled off the row (see LogoMarquee),
+     over ArcTicker's RETURN_MS, rather than appearing. */
+  transition: opacity 450ms ease, translate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Pulled off the row: its place stays, empty, until it is put back. */
+.marqueeLogo.marqueeTaken {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+/* The same as the band's logos: each lifts a little under the pointer, and
+   says it can be picked up while it can - see .tickerFade and .tickerGrab. */
+@media (hover: hover) and (pointer: fine) {
+  .whereWeWork.revealed .marqueeLogo {
+    pointer-events: auto;
+  }
+
+  .whereWeWork.revealed .marqueeLogo:hover {
+    translate: 0 -7%;
+  }
+
+  .marqueeGrab .marqueeLogo {
+    cursor: grab;
+  }
+}
+
+@keyframes marqueeRight {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes marqueeLeft {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 760px) {
+  .marqueeTrack {
+    --logo-height: 1.6rem;
+  }
+
+  .marqueeLogo {
+    margin-right: 2rem;
+  }
+}
+
+:global(html.op-lite) .whereWeWork {
+  filter: none;
+  transition: none;
 }
 
 /*
- * Every logo on the band - the clients and where we work - lifts a little under
+ * Every logo on the band lifts a little under
  * the pointer.
  *
  * The groups are pointerEvents="none" and each picture opts back in, so only a
@@ -1394,11 +1511,9 @@
  * The page's own black, held there for the whole scene rather than changing
  * hands as the sheet passes.
  *
- * Which is what lets the heading sit on paper at the end of its drop and need
- * nothing doing to it: by the time it comes out from under the band the sheet
- * is up, and black on that sheet is simply the page's own heading colour. It
- * is behind the band, so for the stretch of the drop that crosses the stroke
- * there is nothing of it to colour.
+ * Which is what lets the heading sit on paper once the band is flat and need
+ * nothing doing to it: by then the sheet is up, and black on that sheet is
+ * simply the page's own heading colour.
  *
  * Two classes, not one. .overlayTitle's cream is a single class like this one
  * and sits later in the file, so on equal specificity it would win on source
@@ -2085,9 +2200,9 @@
      until PAN_AT), then rides the travel up through the middle and off the
      top without stopping, in the stage's own pixels, at the rate of a moment
      at z 1. */
-  /* Lifted 10vh off where it used to wait, to sit closer under Where We
-     Work; it is not seen until it blurs in, so the top of it waiting in shot
-     shows nothing. */
+  /* Lifted 10vh off where it used to wait, to sit closer under the Where We
+     Work rows; it is not seen until it blurs in, so the top of it waiting in
+     shot shows nothing. */
   transform: translate(-50%, -50%)
     translateY(
       calc(
@@ -2759,8 +2874,7 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  /* Over the heading, which drops out from under it - over the sheet, which is
-     what the heading is left standing on - and over the grid, so the band is
+  /* Over the heading and the sheet it stands on, and over the grid, so the band is
      a thing on the paper until the wipes, when the playhead drops this to 6
      and the grid (after it in the stage, also 6) takes the white. */
   z-index: 7;
@@ -2931,10 +3045,16 @@
 }
 
 /* FixedStarField's: fixed behind the page, a layer of two stacked tiles slid
-   up by its share of the scroll. */
+   up by its share of the scroll. The large viewport's height rather than
+   inset: 0, so the box does not resize as a phone's toolbar comes and goes -
+   see body::before in index.css. */
 .fixedStars {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100lvh;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
@@ -3644,21 +3764,16 @@
 
 :global(html.op-lite) .arcHolder {
   filter: none;
-  /* Held at full strength for the first two fifths of the way up, so the new
+  /* Held at full strength for the first two fifths of the way up, so the
      logos are seen whole, then gone by four fifths, so none of it is left to
      slide out past the header. */
   opacity: clamp(0, calc((0.8 - var(--arc-leave, 0)) / 0.4), 1);
 }
 
 /*
- * The one-shot choreography is not played in lite mode either: the heading
- * changes from Clients to Where We Work at once, letters and width together
- * (the logos' turning over starts with it, with no wait - see swapDelay); the
- * marked phrases are marked as they come in.
- *
- * The heading's drop under the band is kept, eased as ever: one translate on
- * one element, and the move is what says the word now belongs to the rows
- * below it. Its fade in and out stays cut.
+ * The one-shot choreography is not played in lite mode either: the marked
+ * phrases are marked as they come in, and the heading's fade in and out is
+ * cut.
  */
 :global(html.op-lite) .slotReel,
 :global(html.op-lite) .slotStrip {
@@ -3666,7 +3781,7 @@
 }
 
 :global(html.op-lite) .arcTitle {
-  transition: translate 560ms cubic-bezier(0.65, 0, 0.35, 1);
+  transition: none;
 }
 
 :global(html.op-lite) .slotStrip {

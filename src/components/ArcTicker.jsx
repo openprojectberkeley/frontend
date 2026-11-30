@@ -62,8 +62,12 @@ const SWAP_SEEDS = 6;
 const SIZE_AT_ONE = 2.6;
 const SIZE_MAX = 1.7;
 
-const sizeOf = (aspect, nudge = 1) =>
+export const sizeOf = (aspect, nudge = 1) =>
   Math.min(SIZE_MAX, Math.max(1, Math.sqrt(SIZE_AT_ONE / aspect)) * nudge);
+
+/* The default for nextItems: one array for every render, since a fresh []
+   each time would reload the row's logos on every render of the caller. */
+const NO_ITEMS = [];
 
 /* Every logo in a list, measured and drawn - see prepare. */
 const loadAll = (list, urls) =>
@@ -284,7 +288,7 @@ export default function ArcTicker({
    * instant, so whatever comes in from the side afterwards is already new.
    * Turning it off plays the same change backwards, the sweep the other way.
    */
-  nextItems = [],
+  nextItems = NO_ITEMS,
   /* A hand correction to how big a new logo is drawn, by src - see sizeOf. */
   nextScales,
   swapped = false,

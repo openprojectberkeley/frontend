@@ -1,6 +1,7 @@
 /*
- * The employers our members have gone on to, for the logos the client logos turn
- * into under the "Where We Work" heading at the end of the hero.
+ * The employers our members have gone on to, for the "Where We Work" section
+ * that sits under the clients band in the hero (two drifting rows - see
+ * LogoMarquee).
  *
  * Same shape as clientsData.js on purpose: default-import each file at the top
  * and list the bindings below, so an entry is a plain image src and the order
@@ -81,7 +82,7 @@ export const whereWeWorkScale = new Map([
 ]);
 
 /*
- * The same kind of hand correction for the slider the logos first appear in.
+ * The same kind of hand correction for the Where We Work rows.
  *
  * There every logo starts at the row's height, and one narrower than a typical
  * wordmark is drawn taller by a rule of its own (sizeOf in ArcTicker.jsx), so a

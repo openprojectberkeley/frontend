@@ -59,7 +59,7 @@
  *     clip-poster.jpg
  *
  * The travel moves at the page's own rate - one screen of height per screen
- * of scrolling at z 1 - and comes to rest at playhead 7.6; see ImmersiveHero.
+ * of scrolling at z 1 - and comes to rest at playhead 7.6 + WHERE_SPAN; see ImmersiveHero.
  * A card's top is at `stagger - 100 * travel * z` vh once the frame has gone
  * `travel` screens. The cards start breaking up at about 3.65 screens in, so
  * the last of them should have come in by about 2.95, leaving it time to be

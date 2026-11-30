@@ -17,12 +17,12 @@ import screenHeight from './screenHeight';
 import { isLite } from './liteMode';
 import { clamp01 } from './motion';
 import ArcTicker from './ArcTicker';
+import LogoMarquee from './LogoMarquee';
 import MomentStrip from './MomentStrip';
 import IdleReel from './IdleReel';
 import useSkyBlob from './useSkyBlob';
 import useStarLight from './useStarLight';
 import Countdown, { useDeadline } from './Countdown';
-import SlotTitle from './SlotTitle';
 import LogoToss, { primeInk } from './LogoToss';
 import { communityMoments } from '../data/communityMoments';
 import { MISSION } from '../data/aboutValues';
@@ -67,26 +67,34 @@ const CUE_SCROLL_MS = 1250;
  * Adding a scene is adding a line here and a block in applyPlayhead; the
  * section grows to suit on its own.
  */
+/*
+ * How much later, in screens, everything from the community panel on comes
+ * up, to leave room under the clients band for Where We Work - see
+ * WHERE_GONE_AT. The panel rides the page at the scroll's own rate, so
+ * starting it this much later is what puts it this far below.
+ */
+const WHERE_SPAN = 0.28;
+
 const SCENES = [
   { name: 'zoom into the mark', end: 0.51 },
   { name: 'bubbles rise', end: 2 },
   /* The band is still on its way up when the next scene starts - the two
      overlap by design - so this is where the community starts coming up
      rather than where the band has finished leaving. */
-  { name: 'the arc returns', end: 3.2 },
+  { name: 'the arc returns', end: 3.2 + WHERE_SPAN },
   /* No stop between the two: the panel comes up and keeps going, and the
      moments follow it on the same travel. */
-  { name: 'the community rises', end: 4.0 },
+  { name: 'the community rises', end: 4.0 + WHERE_SPAN },
   /* And the frame is still coasting to a stop as the about sheet comes up:
      scene six opens on scene five finishing, like every scene before it. The
-     travel would halt at 7.6, after the timeline has ended, but the moments
+     travel would halt at 7.6 + WHERE_SPAN, after the timeline has ended, but the moments
      have gone from the stage by then. Long enough that the last card in is
      well up the screen, bottom edge and all, before the strip breaks up. */
-  { name: 'the moments pass', end: 7.0 },
+  { name: 'the moments pass', end: 7.0 + WHERE_SPAN },
   /* Ends the moment the call to apply comes to rest in the middle, so the
      very next scroll lets go of it and brings the footer up - there is
      nothing after it to wait for. See JOIN_AT. */
-  { name: 'join us comes up', end: 7.4 },
+  { name: 'join us comes up', end: 7.4 + WHERE_SPAN },
 ];
 
 const TIMELINE_END = SCENES[SCENES.length - 1].end;
@@ -111,8 +119,8 @@ const NARROW_SCROLL = [
   { to: 0.51, weight: 1 },
   { to: 1.6, weight: 0.55 },
   { to: 2.15, weight: 0.3 },
-  { to: 3.2, weight: 0.75 },
-  { to: 4.0, weight: 0.85 },
+  { to: 3.2 + WHERE_SPAN, weight: 0.75 },
+  { to: 4.0 + WHERE_SPAN, weight: 0.85 },
   { to: SCENES[SCENES.length - 2].end, weight: 0.85 },
   { to: TIMELINE_END, weight: 1 },
 ];
@@ -390,7 +398,7 @@ const TITLE_GONE_AT = BAND_SCROLL_AT + 1.1;
  * reader's own scrolling, and a scroller that accelerates out from under the
  * hand feels broken rather than smooth.
  */
-const PAN_AT = 3.2;
+const PAN_AT = SCENES[2].end;
 /* Runs with the moments scene - see SCENES - and coasts to rest past it. */
 const PAN_OVER = 4.4;
 /*
@@ -423,7 +431,7 @@ const TRAVEL_RATE = 1;
 const PAN_SETTLE = 1;
 /*
  * And so how far it travels in all, in screens of height, coast included: the
- * travel comes to rest at playhead 7.6 with every card exactly where
+ * travel comes to rest at playhead 7.6 + WHERE_SPAN with every card exactly where
  * communityMoments.js says. The moments are placed in these same units.
  */
 const PAN_TRAVEL = TRAVEL_RATE * (PAN_OVER - PAN_SETTLE / 2);
@@ -527,36 +535,12 @@ const ABOUT_ARRIVED_AT = JOIN_AT + 0.1;
 const HEADER_DARK_OVER = 0.05;
 
 /*
- * The last beat. Crossing this mark changes the heading, and as the new words
- * show, the clients on the rows turn into where our members have gone, one by
- * one along each row, while the rows carry on - see ArcTicker.
- *
- * Only the crossing is on the scroll. The heading rolls over letter by letter
- * on a clock from there, like a row of slot reels (see SlotTitle), and the
- * logos start turning over TITLE_CHANGE_MS * TITLE_SWAP_SHARE in, as the first
- * of the new letters are landing. At the same moment the heading drops, also
- * on a clock, from above the band to below it - see .arcTitleDropped.
- *
- * All of it - the letters, the drop and the logos - waits SPILL_DELAY_MS after
- * the crossing, either way round, so the change lands a beat after the scroll
- * that asked for it rather than on it.
- *
- * Kept short end to end - under a second from the crossing to the last logo
- * in - so a reader scrolling on does not carry the band away mid-change: the
- * delay, the roll (SlotTitle's stepMs and rollMs where it is used), the drop
- * (.arcTitle) and ArcTicker's SWAP_SWEEP and SWAP_MS.
+ * Where We Work, under the band: its own heading and two rows of the
+ * employers' logos in their own colours, waiting just under the fold below the
+ * band and going up with it - see --where-exit and .whereWeWork. Its rows only
+ * run until it is well off the top of the screen.
  */
-const SPILL_AT = BAND_SCROLL_AT + 0.25;
-/*
- * Sooner on a phone, just after the band sets off up the screen: there the
- * band is gone in less scroll and fades on its way out (see .arcHolder in lite
- * mode), and turning over at SPILL_AT left the new logos only half there by
- * the time they had landed.
- */
-const SPILL_AT_NARROW = BAND_SCROLL_AT + 0.05;
-const SPILL_DELAY_MS = 60;
-const TITLE_CHANGE_MS = 320;
-const TITLE_SWAP_SHARE = 0.45;
+const WHERE_GONE_AT = BAND_SCROLL_AT + 1.6;
 /* How far past the top of the screen to carry the band before it is certainly
    gone. */
 const ARC_EXIT_CLEAR = 48;
@@ -613,13 +597,9 @@ function useNarrow() {
  */
 const CLIENTS_OUTER = clients.filter((_, index) => index % 2 === 0);
 const CLIENTS_INNER = clients.filter((_, index) => index % 2 === 1);
-/* And what each row turns into, split the same way, so a row's slot k carries
-   whereWeWork[2k] on the outer row and whereWeWork[2k + 1] on the inner. */
-const WHERE_OUTER = whereWeWork.filter((_, index) => index % 2 === 0);
-const WHERE_INNER = whereWeWork.filter((_, index) => index % 2 === 1);
-/* Which way the outer row turns over: the top row goes left to right, the
-   bottom right to left. */
-const OUTER_ROW_ORDER = 'ltr';
+/* Where We Work's two rows, split the same way. */
+const WHERE_TOP = whereWeWork.filter((_, index) => index % 2 === 0);
+const WHERE_BOTTOM = whereWeWork.filter((_, index) => index % 2 === 1);
 
 /*
  * The white sheet rises while the arc is still growing, and the page turns
@@ -770,6 +750,8 @@ const VAR_TARGETS = {
   '--wipe-fade': ['arcHolder'],
   '--flat': ['arcTitle', 'browseProjects'],
   '--title-exit': ['arcTitle', 'browseProjects'],
+  '--where-exit': ['whereWeWork'],
+  '--band-land': ['whereWeWork'],
   // Lite mode only: how far the band is through leaving, which it fades by.
   '--arc-leave': ['arcHolder'],
   '--grid-sub': ['gridSheet'],
@@ -1394,24 +1376,37 @@ function StillScenes() {
     const communityStarBoxRef = useRef(null);
     const communityBodyRef = useRef(null);
     const arcTitleRef = useRef(null);
-    /* What a logo pulled off the band can land on: the heading, and the
+    /* What a logo pulled off the band can land on: the heading, Where We
+       Work's heading, and the
        community panel as it comes up - the star as its own shape rather than
        its box. The panel only once it has first blurred in: before that it is
        there but unseen, and a logo would come to rest on nothing. There is no
        floor; see LogoToss. */
     const missionShown = useCallback(() => revealedRef.current.missionIn, []);
+    /* Where We Work's heading, while it is shown; and its two rows, whose
+       logos can be pulled off as the band's can. */
+    const whereTitleRef = useRef(null);
+    const whereTopRowRef = useRef(null);
+    const whereBottomRowRef = useRef(null);
+    const whereShown = useCallback(
+      () => revealedRef.current.browse && !revealedRef.current.whereGone,
+      [],
+    );
     const tossObstacles = useMemo(
       () => [
         arcTitleRef,
+        { ref: whereTitleRef, enabled: whereShown },
         { ref: communityStarRef, outline: star, enabled: missionShown },
         { ref: communityBodyRef, enabled: missionShown },
       ],
-      [missionShown],
+      [missionShown, whereShown],
     );
     const grabLogo = useCallback((taken) => tossRef.current?.grab(taken) ?? false, []);
     const refillRows = useCallback(() => {
       outerRowRef.current?.unblankAll();
       innerRowRef.current?.unblankAll();
+      whereTopRowRef.current?.unblankAll();
+      whereBottomRowRef.current?.unblankAll();
     }, []);
 
     /*
@@ -1459,15 +1454,13 @@ function StillScenes() {
       ctaHidden: false,
       missionIn: false,
       browse: false,
-      spill: false,
+      whereGone: false,
       titleGone: false,
       toss: false,
       bandGone: false,
     };
     const revealedRef = useRef(initialFlags);
     const [revealed, setRevealed] = useState(initialFlags);
-    /* revealed.spill, SPILL_DELAY_MS late - see SPILL_AT. */
-    const [spillShown, setSpillShown] = useState(initialFlags.spill);
     /*
      * Which stats have had their highlight - see .statMark. Once the label's
      * bar has drawn off, the stat is marked as done and comes back in from
@@ -1480,12 +1473,6 @@ function StillScenes() {
         setStatsFlashed((was) => (was[key] ? was : { ...was, [key]: true }));
       }
     };
-
-    useEffect(() => {
-      const timer = window.setTimeout(() => setSpillShown(revealed.spill), SPILL_DELAY_MS);
-
-      return () => window.clearTimeout(timer);
-    }, [revealed.spill]);
 
     /* Writes the whole stage from the playhead. Called from the scroll. */
     const render = useCallback(() => {
@@ -1631,10 +1618,8 @@ function StillScenes() {
         browse: crossed(flags.browse, playhead, FLATTEN_AT + FLATTEN_OVER, 0.02),
         /* Back into the blur it came out of. */
         titleGone: crossed(flags.titleGone, playhead, TITLE_GONE_AT, 0.02),
-        /* What turns the heading and the rows over to where our members
-           work. Everything past this point runs on ArcTicker's own clock,
-           which is why it is a flag and not a value. */
-        spill: crossed(flags.spill, playhead, narrowRef.current ? SPILL_AT_NARROW : SPILL_AT, 0.02),
+        /* Where We Work off the top: its rows stop running. */
+        whereGone: crossed(flags.whereGone, playhead, WHERE_GONE_AT, 0.02),
         /* Carried as it is: it waits on the wipes' clock, which is only
            brought up to date further down - see the end of the wipes. */
         toss: flags.toss,
@@ -1820,13 +1805,20 @@ function StillScenes() {
       setStageVar('--arc-rise', `${(arcSettle + bandShift).toFixed(2)}px`);
 
       /*
-       * The heading moves with the band, by exactly as much - but stops a
-       * screen later than the band does. Once it has dropped below the band
-       * (see .arcTitleDropped) it is the last thing up, and stopping it where
-       * the band stops would leave it hanging in the top of the screen.
+       * The heading moves with the band, by exactly as much, and stops a
+       * little after it - it sits above the band, so it is off the top first.
        */
-      const titleShift = drop - Math.min(riseMax + stageHeight, scrolled);
+      const titleShift = drop - Math.min(riseMax + stageHeight * 0.25, scrolled);
       setStageVar('--title-exit', `${(-titleShift).toFixed(2)}px`);
+      /*
+       * Where We Work, under the band, goes up with it by as much again, and
+       * is carried on for two more screens, since it is the last of the three
+       * to leave. It waits under the band's bottom edge where the band lands -
+       * --band-land, see .whereWeWork - so this is only ever the rise.
+       */
+      const whereRise = Math.min(riseMax + stageHeight * 2, scrolled);
+      setStageVar('--where-exit', `${whereRise.toFixed(2)}px`);
+      setStageVar('--band-land', `${(bandLandY + halfBand).toFixed(2)}px`);
       /*
        * Scene five: how far the frame has travelled up, in pixels of the stage.
        *
@@ -2640,11 +2632,6 @@ function StillScenes() {
                   className={styles.tickerFade}
                   pathRef={arcPathRef}
                   items={CLIENTS_OUTER}
-                  nextItems={WHERE_OUTER}
-                  nextScales={whereWeWorkRowScale}
-                  swapped={spillShown}
-                  swapDelay={isLite ? 0 : TITLE_CHANGE_MS * TITLE_SWAP_SHARE}
-                  swapOrder={OUTER_ROW_ORDER}
                   handleRef={outerRowRef}
                   draggable={revealed.toss && !isLite}
                   onGrab={grabLogo}
@@ -2664,11 +2651,6 @@ function StillScenes() {
                   className={styles.tickerFade}
                   pathRef={arcPathRef}
                   items={CLIENTS_INNER}
-                  nextItems={WHERE_INNER}
-                  nextScales={whereWeWorkRowScale}
-                  swapped={spillShown}
-                  swapDelay={isLite ? 0 : TITLE_CHANGE_MS * TITLE_SWAP_SHARE}
-                  swapOrder={OUTER_ROW_ORDER === 'ltr' ? 'rtl' : 'ltr'}
                   handleRef={innerRowRef}
                   draggable={revealed.toss && !isLite}
                   onGrab={grabLogo}
@@ -2776,13 +2758,49 @@ function StillScenes() {
           {!prefersReducedMotion && (
             <h2
               ref={arcTitleRef}
-              aria-label={spillShown ? HEADING_TO : HEADING_FROM}
               className={`${styles.overlayTitle} ${styles.arcTitle} ${
                 revealed.clients && !revealed.titleGone ? styles.revealed : ''
-              } ${spillShown ? styles.arcTitleDropped : ''}`}
+              }`}
             >
-              <SlotTitle from={HEADING_FROM} to={HEADING_TO} changed={spillShown} stepMs={25} rollMs={320} />
+              {HEADING_FROM}
             </h2>
+          )}
+
+          {/* Where We Work, its own section under the clients band: waits
+              under the fold below it and goes up with it - see .whereWeWork. */}
+          {!prefersReducedMotion && (
+            <section
+              className={`${styles.whereWeWork} ${
+                revealed.browse && !revealed.whereGone ? styles.revealed : ''
+              }`}
+              aria-labelledby="where-we-work-title"
+            >
+              <h2 ref={whereTitleRef} id="where-we-work-title" className={`${styles.overlayTitle} ${styles.whereWeWorkTitle}`}>
+                {HEADING_TO}
+              </h2>
+              <LogoMarquee
+                styles={styles}
+                items={WHERE_TOP}
+                handleRef={whereTopRowRef}
+                draggable={revealed.toss && !isLite}
+                onGrab={grabLogo}
+                onPrime={primeInk}
+                direction={1}
+                scales={whereWeWorkRowScale}
+                running={revealed.browse && !revealed.whereGone}
+              />
+              <LogoMarquee
+                styles={styles}
+                items={WHERE_BOTTOM}
+                handleRef={whereBottomRowRef}
+                draggable={revealed.toss && !isLite}
+                onGrab={grabLogo}
+                onPrime={primeInk}
+                direction={-1}
+                scales={whereWeWorkRowScale}
+                running={revealed.browse && !revealed.whereGone}
+              />
+            </section>
           )}
 
           {/* Over the band's right-hand end, a way on to the projects: in once

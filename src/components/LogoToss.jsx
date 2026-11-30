@@ -7,8 +7,9 @@ import { clamp } from './motion';
 /*
  * Logos pulled off the band in scene three, one at a time, into a small world
  * of their own: picked up under the cursor, swung about on it, and let go to
- * fall. There is no floor and there are no walls. What there is to land on is
- * whatever is on the page - the heading, the community panel as it comes up -
+ * fall - off the band, or off Where We Work's rows under it (see LogoMarquee).
+ * There is no floor and there are no walls. What there is to land on is
+ * whatever is on the page - the headings, the community panel as it comes up -
  * and a logo that falls past all of it, or is thrown, and leaves the screen by
  * any edge is gone: taken out of the world and handed back to the row it came
  * off, which fills its gap in again.
@@ -288,8 +289,8 @@ export default function LogoToss({
     const bodiesOf = () => logos.map((logo) => logo.body);
     const obstacles = (obstacleRefs ?? []).map(() => null);
     const offsets = (obstacleRefs ?? []).map(() => ({ x: 0, y: 0 }));
-    /* The size each obstacle's body was cut at, so a change of size - the
-       heading turning into a longer word - cuts a new one. */
+    /* The size each obstacle's body was cut at, so a change of size cuts a
+       new one. */
     const sizes = (obstacleRefs ?? []).map(() => null);
     let frames = 0;
     let watching = 0;

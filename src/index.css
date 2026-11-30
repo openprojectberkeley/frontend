@@ -48,11 +48,23 @@ html {
  * Pinned to the window rather than the document, so the ramp stays put while
  * the page scrolls over it. A fixed layer rather than background-attachment,
  * which mobile Safari ignores.
+ *
+ * Its height is the large viewport's, the window with the browser's toolbar
+ * tucked away, not inset: 0. A fixed box pinned at both ends follows the
+ * toolbar as it slides in and out while scrolling, and every step of that
+ * resized the layer and repainted the ramp and both grain tiles across the
+ * whole screen. At one fixed height nothing is redrawn: while the toolbar is
+ * out it only covers the layer's foot. vh is that same height on iOS Safari
+ * and Chrome, and stands in where lvh is not understood.
  */
 body::before {
   content: '';
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100lvh;
   z-index: -1;
   background: var(--page-backdrop);
   background-blend-mode: var(--page-backdrop-blend);
