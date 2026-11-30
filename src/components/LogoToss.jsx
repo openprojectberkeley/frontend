@@ -457,9 +457,38 @@ export default function LogoToss({
       group.appendChild(node);
       draw(logo);
       hold(logo, event);
+      wake();
 
       return true;
     };
+
+    /*
+     * The loop runs only while there is something in the world. Empty, it
+     * stops: with nothing to land on them, measuring the obstacles every
+     * frame - five boxes and a computed style, each one a forced restyle of
+     * the stage - and stepping the engine were most of what the page did
+     * while it sat between the wipes and the heading going.
+     *
+     * The obstacles' bodies are thrown away as it stops, and cut again where
+     * their elements are when it starts: carried across the scroll in one
+     * step, a body picks up the whole distance as its velocity and flings
+     * whatever it touches.
+     */
+    function wake() {
+      if (frame !== null || retired) return;
+
+      last = null;
+      frame = window.requestAnimationFrame(tick);
+    }
+
+    function rest() {
+      obstacles.forEach((obstacle, index) => {
+        if (!obstacle) return;
+
+        Composite.remove(engine.world, obstacle);
+        obstacles[index] = null;
+      });
+    }
 
     worldRef.current = { grab };
 
@@ -631,6 +660,7 @@ export default function LogoToss({
     const tick = (now) => {
       const elapsed = last === null ? 0 : now - last;
 
+      frame = null;
       last = now;
 
       /* The end: the obstacles go, and everything falls. */
@@ -738,6 +768,13 @@ export default function LogoToss({
         }
       }
 
+      /* Nothing left in it: the loop waits for the next grab - see wake. */
+      if (!logos.length) {
+        rest();
+
+        return;
+      }
+
       frame = window.requestAnimationFrame(tick);
     };
 
@@ -747,7 +784,7 @@ export default function LogoToss({
       if (retired) return;
 
       retired = true;
-      window.cancelAnimationFrame(frame);
+      if (frame !== null) window.cancelAnimationFrame(frame);
       release();
 
       if (render) {
@@ -769,7 +806,7 @@ export default function LogoToss({
       onClearedRef.current?.();
     }
 
-    frame = window.requestAnimationFrame(tick);
+    /* No loop yet: the first grab starts it - see wake. */
 
     return retire;
     // logoClassName is a constant class name; the rest start a new world.

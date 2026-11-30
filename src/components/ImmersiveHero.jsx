@@ -1100,10 +1100,16 @@ function HomeJoin({ shown }) {
  * What is typed is only the visible copy; a reader gets both lines whole.
  * Under reduced motion there is no typing: the first line stands, with the
  * cursor still.
+ *
+ * While it is gone it stops where it is, and carries on from there when it
+ * comes back. Every letter is a render and a change to the page's text, and
+ * typing on unseen behind the scroll was most of the home page's renders.
  */
 function Tagline({ gone, still, fixed = false }) {
   const [text, setText] = useState(still ? TAGLINES[0] : '');
   const [typing, setTyping] = useState(false);
+  /* Which line, how much of it, and which way - null until typing starts. */
+  const placeRef = useRef(null);
 
   useEffect(() => {
     if (still) {
@@ -1111,35 +1117,48 @@ function Tagline({ gone, still, fixed = false }) {
       return undefined;
     }
 
+    if (gone) {
+      return undefined;
+    }
+
     let timer = null;
-    let line = 0;
-    let length = 0;
-    let deleting = false;
+    const resuming = placeRef.current !== null;
+    const place = placeRef.current || { line: 0, length: 0, deleting: false };
+
+    placeRef.current = place;
 
     const step = () => {
-      const full = TAGLINES[line];
+      const full = TAGLINES[place.line];
 
-      if (!deleting && length < full.length) {
-        length += 1;
-        setText(full.slice(0, length));
+      if (!place.deleting && place.length < full.length) {
+        place.length += 1;
+        setText(full.slice(0, place.length));
         setTyping(true);
         timer = window.setTimeout(step, TAGLINE_TYPE_MS);
-      } else if (!deleting) {
-        deleting = true;
+      } else if (!place.deleting) {
+        place.deleting = true;
         setTyping(false);
         timer = window.setTimeout(step, TAGLINE_HOLD_MS);
-      } else if (length > 0) {
-        length -= 1;
-        setText(full.slice(0, length));
+      } else if (place.length > 0) {
+        place.length -= 1;
+        setText(full.slice(0, place.length));
         setTyping(true);
         timer = window.setTimeout(step, TAGLINE_DELETE_MS);
       } else {
-        deleting = false;
-        line = (line + 1) % TAGLINES.length;
+        place.deleting = false;
+        place.line = (place.line + 1) % TAGLINES.length;
         setTyping(false);
         timer = window.setTimeout(step, TAGLINE_GAP_MS);
       }
     };
+
+    /* Back from being gone: on from where it stopped, after a beat. */
+    if (resuming) {
+      setTyping(false);
+      timer = window.setTimeout(step, TAGLINE_GAP_MS);
+
+      return () => window.clearTimeout(timer);
+    }
 
     /* Waits for the opening's clock to start, if there is an opening. */
     const begin = () => {
@@ -1157,7 +1176,7 @@ function Tagline({ gone, still, fixed = false }) {
     begin();
 
     return () => window.clearTimeout(timer);
-  }, [still]);
+  }, [still, gone]);
 
   return (
     <p
@@ -1887,6 +1906,22 @@ function NativeScenes() {
         }
       };
 
+      /*
+       * A switch for the stylesheet, written only when it flips. These are
+       * what hold the decorative loops still while nothing of them can be
+       * seen - see .stage[data-bubbles-still] and the rules beside it. A
+       * looping animation Chrome judges invisible is not handed to the
+       * compositor: it runs on the main thread instead, and restyles its
+       * element every frame for as long as the page is open. The About
+       * stars alone were a hundred elements restyled on every frame of the
+       * scroll, and every read of the layout in a frame paid for them again.
+       */
+      const setFlag = (element, name, on) => {
+        if (element && element.hasAttribute(name) !== on) {
+          element.toggleAttribute(name, on);
+        }
+      };
+
       // --- scene 1: zoom into the disc, the other two shapes leave -------------
       const t = clamp01(playhead / ZOOM_END);
 
@@ -2015,7 +2050,12 @@ function NativeScenes() {
       /* The three shapes' own drift - see .markDisc - dies away over the
          first sliver of scroll, so the disc the zoom turns about is still by
          the time the zoom is visible, and comes back at the top. */
-      setStageVar('--part-drift', (1 - smoothstep(clamp01(t / 0.12))).toFixed(3));
+      const partDrift = 1 - smoothstep(clamp01(t / 0.12));
+
+      setStageVar('--part-drift', partDrift.toFixed(3));
+      /* At nil the drift moves nothing, and on SVG shapes it is never the
+         compositor's to run - so it stops. */
+      setFlag(stage, 'data-drift-still', partDrift <= 0);
 
       // The word and the scroll cue step aside early, while the zoom is still
       // gentle enough that nothing is visibly stretched on the way out.
@@ -2030,6 +2070,8 @@ function NativeScenes() {
         const cueOpacity = 1 - clamp01(t / 0.2);
         cueRef.current.style.opacity = cueOpacity.toFixed(3);
         cueRef.current.style.pointerEvents = cueOpacity < 0.05 ? 'none' : 'auto';
+        /* Faded right out: its bob and echoes stop - see .scrollCue[data-still]. */
+        setFlag(cueRef.current, 'data-still', cueOpacity <= 0);
       }
 
       // --- scene 2: the bubbles rise ------------------------------------------
@@ -2213,6 +2255,9 @@ function NativeScenes() {
       const aboutWipeEased = 1 - (1 - aboutWipe) * (1 - aboutWipe);
 
       setStageVar('--about-wipe', aboutWipeEased.toFixed(4));
+      /* Until the black starts up, the copy's stars are clipped away below
+         the stage, so they hold still - see .about[data-stars-still]. */
+      setFlag(aboutRef.current, 'data-stars-still', aboutWipe <= 0);
 
       const joinRise = clamp01((playhead - JOIN_AT) / JOIN_RISE_OVER);
 
@@ -2533,6 +2578,13 @@ function NativeScenes() {
       const sheet = smoothstep(clamp01((playhead - SHEET_AT) / SHEET_OVER));
 
       setStageVar('--sheet', sheet.toFixed(4));
+
+      /*
+       * The bubbles' float, only while one of them can be seen: from the rise
+       * starting (before it, --bubble-gate holds them at nil) until they have
+       * all gone off the top or the sheet has covered them.
+       */
+      setFlag(stage, 'data-bubbles-still', rise <= 0 || rise >= 1 || sheet >= 1);
 
       /*
        * The stars are a third of everything in the stage, and every variable

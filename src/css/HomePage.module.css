@@ -56,6 +56,13 @@
   animation: scrollCueEcho 1.2s ease-out infinite 0.3s;
 }
 
+/* Faded right out by the home hero's scroll: the bob and echoes stop, rather
+   than restyling every frame for something no one can see. */
+.scrollCue[data-still] .scrollCueMain,
+.scrollCue[data-still] .scrollCueEcho {
+  animation-play-state: paused;
+}
+
 @keyframes scrollCueBob {
   0%,
   100% {

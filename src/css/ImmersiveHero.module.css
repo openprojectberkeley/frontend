@@ -636,6 +636,16 @@
   animation: partDriftArc 11s ease-in-out -6s infinite alternate;
 }
 
+/* Held where they are once --part-drift is nil and they move nothing: an SVG
+   shape's animation is never the compositor's, so left running it restyles
+   every frame - see setFlag in ImmersiveHero. */
+.stage[data-drift-still] .markDisc,
+.stage[data-drift-still] .markShadow,
+.stage[data-drift-still] .markBar,
+.stage[data-drift-still] .markArc {
+  animation-play-state: paused;
+}
+
 @keyframes partDriftDisc {
   0% {
     translate: calc(var(--part-drift, 1) * -20px) calc(var(--part-drift, 1) * 25px);
@@ -956,6 +966,17 @@
 }
 
 /*
+ * The About copy's stars, held still while they are clipped away below the
+ * stage - until the black starts up behind the call to apply. Chrome does not
+ * give an animation it judges invisible to the compositor, so these hundred
+ * turned on the main thread through the whole scroll, every frame. Paused,
+ * each picks up from the angle it stopped at, which no one saw it stop at.
+ */
+.about[data-stars-still] .starSpin {
+  animation-play-state: paused;
+}
+
+/*
  * A phone does without the finest layer, which is also the most crowded of the
  * three: thirty squares of two pixels each spread over a screen that narrow is
  * a grain over the picture rather than a sky behind it, and it is the layer
@@ -1009,6 +1030,13 @@
   inset: 0;
   pointer-events: none;
   animation: floatOrbit 19s ease-in-out -4s infinite;
+}
+
+/* Outside the stretch of the rise where any bubble can be seen, the float and
+   the rocket's stop - see setFlag in ImmersiveHero. */
+.stage[data-bubbles-still] .bubbleCircle,
+.stage[data-bubbles-still] .floatSlow {
+  animation-play-state: paused;
 }
 
 .bubbleCircle::after {
