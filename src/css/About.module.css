@@ -201,6 +201,14 @@
     text-wrap: pretty;
 }
 
+/* The intro's highlighted mission, in the star's yellow, swept in once the
+   paragraph has finished typing - see About. Doubled to outrank the marker's
+   own transition, whichever stylesheet comes last. */
+.introMark.introMark {
+    --hl: #F9C12C;
+    transition-delay: var(--mark-at, 0ms), calc(var(--mark-at, 0ms) + 150ms);
+}
+
 /*
  * The club's structure - see ClubPipeline: three stages across, each a card
  * edged in its value's colour, with an arrow in the gap before each one after
@@ -263,9 +271,9 @@
  */
 .pipelineShape {
     position: absolute;
-    top: -1.75rem;
-    right: -1rem;
-    width: clamp(4.5rem, 7vw, 6rem);
+    top: -2.75rem;
+    right: -1.5rem;
+    width: clamp(6.25rem, 10vw, 8.5rem);
     pointer-events: none;
 }
 
@@ -285,7 +293,7 @@
     color: #FAF3E0;
     text-wrap: balance;
     /* Clear of the mascot. */
-    padding-right: clamp(3rem, 5vw, 4.5rem);
+    padding-right: clamp(4.25rem, 7vw, 6.25rem);
 }
 
 .pipelineBody {
@@ -293,6 +301,39 @@
     font-size: 1rem;
     line-height: 1.55;
     color: rgba(250, 243, 224, 0.78);
+}
+
+/*
+ * A stage's link - Projects' Browse Projects - at the foot of its card, under
+ * the line however long the line is: no fill or border, just the words and an
+ * arrow, which steps along under the pointer.
+ */
+.pipelineLink {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: auto;
+    padding: 0.5rem 0 0;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+    color: #FAF3E0;
+    text-decoration: none;
+}
+
+.pipelineLinkArrow {
+    transition: translate 200ms ease;
+}
+
+.pipelineLink:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 0.3em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .pipelineLink:hover .pipelineLinkArrow {
+        translate: 0.25em 0;
+    }
 }
 
 /* In one after another, the arrow just ahead of the card it points to. */
@@ -364,6 +405,52 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+/*
+ * A track: its words over its glyph, which tumbles behind them, large and
+ * centred in the track, with no frame of its own. The words start a little
+ * under the glyph's middle - padding-top is a share of the track's width, as
+ * the glyph's size is - so they cover its lower part. The glyph is drawn
+ * small and scaled up with its pixels kept square - see trackGlyphScene's
+ * PIXEL - and fades in once it has drawn its first frame.
+ */
+.track {
+    --glyph: 80%;
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding-top: 46%;
+}
+
+.trackGlyphCanvas {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 0;
+    display: block;
+    width: var(--glyph);
+    aspect-ratio: 1;
+    translate: -50% 0;
+    image-rendering: pixelated;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 500ms ease calc(var(--step, 0) * 150ms);
+}
+
+.glyphReady .trackGlyphCanvas {
+    opacity: 1;
+}
+
+/* The words, lifted over the glyph, with a soft halo of the sky behind
+   them so they still read where they cross its pale green. */
+.track > .revealItem {
+    position: relative;
+    z-index: 1;
+    text-shadow:
+        0 0 2px rgba(11, 14, 26, 0.95),
+        0 0 10px rgba(11, 14, 26, 0.85);
 }
 
 .revealTitle {
@@ -458,7 +545,8 @@
    caught by the site-wide rule in index.css. */
 :global(html.op-lite) .pipelineArrow,
 :global(html.op-lite) .pipelineCard,
-:global(html.op-lite) .revealPhoto {
+:global(html.op-lite) .revealPhoto,
+:global(html.op-lite) .trackGlyphCanvas {
     filter: none;
     transition: none;
 }

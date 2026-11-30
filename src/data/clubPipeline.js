@@ -14,11 +14,24 @@ import bigLittle from '../images/community/thumb/big_little_10-17-26.jpg';
 import socialNight from '../images/community/thumb/squid_game_4-17-26.jpg';
 import midsems from '../images/community/thumb/midsems_fa26_10-15-26.jpg';
 import midsemsGroup from '../images/community/thumb/midsems_fa26_10-15-26_1.jpg';
-import speakerPanel from '../images/community/thumb/speaker_panel_ibm.jpg';
+import speakerPanel from '../images/community/thumb/ibm_speaker_panel_10-20-26.jpg';
 import banquet from '../images/community/thumb/banquet_5-5-26_1.jpg';
 
 export const INTRO =
   "Open Project was founded at UC Berkeley in Spring 2023 by students who felt that building real things in tech shouldn't depend on clearing a gatekeeping application. We set out to make an open space where anyone curious about tech can learn the fundamentals, join a team working on something they care about, and grow into the industry alongside friends. Everything we run serves that same goal: an open community for creators working on the projects most meaningful to them.";
+
+/*
+ * Phrases of the intro marked as it types in - see About: the two squiggled
+ * under, and the mission it ends on highlighted. Found by their words.
+ */
+export const INTRO_MARKS = [
+  { text: 'open space', kind: 'squiggle' },
+  { text: 'fundamentals', kind: 'squiggle' },
+  {
+    text: 'an open community for creators working on the projects most meaningful to them',
+    kind: 'highlight',
+  },
+];
 
 export const clubPipeline = [
   {
@@ -36,6 +49,7 @@ export const clubPipeline = [
     image: triangle,
     body:
       'Build in teams of 5–10 on passion and client projects, matched to what you care about most.',
+    link: { label: 'Browse Projects', to: '/projects' },
   },
   {
     key: 'professional',
@@ -51,16 +65,22 @@ export const projectTracks = [
   {
     key: 'clients',
     title: 'Industry Track',
+    glyph: 'gear',
+    glyphLabel: 'A turning gear',
     body: 'Build for real organisations and open-source communities outside Berkeley.',
   },
   {
     key: 'startup',
     title: 'Startup Track',
+    glyph: 'bulb',
+    glyphLabel: 'A turning lightbulb',
     body: 'Work alongside early-stage founders to take an idea toward a first product.',
   },
   {
     key: 'research',
     title: 'Research Track',
+    glyph: 'book',
+    glyphLabel: 'A turning book with a pencil on it',
     body: 'Support faculty and student research with engineering and data work.',
   },
 ];

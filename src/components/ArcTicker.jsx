@@ -39,11 +39,11 @@ const BITMAP_MAX_HEIGHT = 320;
  * cut into SWAP_STEPS visible steps, so a logo only rewrites its mask a handful
  * of times.
  */
-const SWAP_MS = 350;
+const SWAP_MS = 220;
 /* A logo put back on the row after being picked up off it (see draggable)
    fades back into its place over this long, rather than appearing. */
 const RETURN_MS = 450;
-const SWAP_SWEEP = 650;
+const SWAP_SWEEP = 320;
 const SWAP_BLOCK = 8;
 const SWAP_STEPS = 8;
 const SWAP_SEEDS = 6;

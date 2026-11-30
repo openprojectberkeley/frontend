@@ -1142,7 +1142,82 @@
   transition:
     opacity 700ms ease,
     filter 700ms ease,
-    translate 560ms cubic-bezier(0.65, 0, 0.35, 1);
+    translate 380ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/*
+ * The way on to the projects page, over the band's right-hand end: no fill,
+ * just the words and an arrow, faint on the paper and darkening under the
+ * pointer.
+ *
+ * Its foot sits on the band's top edge less a little air: the heading's own
+ * line, without the heading's 1.5em of clearance - see .arcTitle - so it
+ * rides --flat and --title-exit with it and goes up the screen exactly as the
+ * band does. Not dropped with the heading when that turns to Where We Work.
+ */
+.browseProjects {
+  position: absolute;
+  right: calc(6vw + var(--margin-from-screen));
+  top: calc(50% + var(--arc-size) * (-0.057 - var(--flat, 0) * 0.081));
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.35em 0;
+  font-family: 'Paper Mono', monospace;
+  font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+  letter-spacing: 0.02em;
+  color: rgba(26, 26, 26, 0.5);
+  text-decoration: none;
+  white-space: nowrap;
+  transform: translateY(calc(-100% - 0.75rem - var(--title-exit, 0px)));
+  opacity: 0;
+  filter: blur(4px);
+  pointer-events: none;
+  transition: opacity 700ms ease, filter 700ms ease, color 200ms ease;
+}
+
+/* On a phone the heading is as wide as the room beside it, so the words go
+   under it instead, smaller, in the gap between it and the band, and out to
+   the edge. */
+@media (max-width: 760px) {
+  .browseProjects {
+    right: 1rem;
+    padding: 0;
+    font-size: 0.8rem;
+    transform: translateY(calc(-100% - 0.45rem - var(--title-exit, 0px)));
+  }
+}
+
+.browseProjects.revealed {
+  opacity: 1;
+  filter: blur(0);
+  pointer-events: auto;
+}
+
+.browseArrow {
+  transition: translate 200ms ease;
+}
+
+.browseProjects:focus-visible {
+  color: #1A1A1A;
+  outline: 2px solid currentColor;
+  outline-offset: 0.3em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .browseProjects:hover {
+    color: #1A1A1A;
+  }
+
+  .browseProjects:hover .browseArrow {
+    translate: 0.25em 0;
+  }
+}
+
+:global(html.op-lite) .browseProjects {
+  filter: none;
+  transition: none;
 }
 
 /*
@@ -1680,6 +1755,83 @@
   line-height: 1;
 }
 
+/*
+ * The stat coming in behind a highlight, as the projects page's .flash does:
+ * once its circle starts to blur in, a bar of the mission's yellow sweeps in
+ * over the words while they are still hidden, then draws off to the right and
+ * leaves them in their own white. The number first, the label a beat after.
+ * Nothing is left highlighted. On the way back out it just goes with its
+ * circle.
+ */
+.statMark {
+  --flash-in: 380ms;
+  --flash-out: 420ms;
+  --flash-delay: 250ms;
+
+  padding: 0 0.1em;
+  margin: 0 -0.1em;
+  background-image: linear-gradient(#F9C12C, #F9C12C);
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
+}
+
+.statMarkLate {
+  --flash-delay: 400ms;
+}
+
+.revealed .statMark {
+  animation:
+    statWipeIn var(--flash-in) var(--ease-out) var(--flash-delay) both,
+    statWipeOut var(--flash-out) var(--ease-out)
+      calc(var(--flash-delay) + var(--flash-in) * 0.65) forwards,
+    statInk calc(var(--flash-delay) + var(--flash-in) * 0.65) steps(1, end) both;
+}
+
+/* Played once: after that, the stat comes back with its circle and no bar. */
+.statFlashed .statMark {
+  animation: none;
+}
+
+@keyframes statWipeIn {
+  from {
+    background-position: left center;
+    background-size: 0% 100%;
+  }
+
+  to {
+    background-position: left center;
+    background-size: 100% 100%;
+  }
+}
+
+@keyframes statWipeOut {
+  from {
+    background-position: right center;
+    background-size: 100% 100%;
+  }
+
+  to {
+    background-position: right center;
+    background-size: 0% 100%;
+  }
+}
+
+/* Hidden until the bar covers them, then there for good. */
+@keyframes statInk {
+  from {
+    -webkit-text-fill-color: transparent;
+  }
+
+  to {
+    -webkit-text-fill-color: currentcolor;
+  }
+}
+
+:global(html.op-lite) .revealed .statMark {
+  animation: none;
+}
+
 .statLabel {
   display: block;
   font-family: 'Paper Mono', monospace;
@@ -1717,6 +1869,14 @@
   transform-origin: 0 0;
   transform: scale(calc(var(--mark-ss, 1) / var(--zoom, 1))) translate(-50%, -50%);
   pointer-events: none;
+  /* Out quickly, on the way back up into the zoom, so it is not left
+     hanging over a disc that is already shrinking away; in at the shared
+     pace. */
+  transition-duration: 200ms;
+}
+
+.discStat.revealed {
+  transition-duration: 700ms;
 }
 
 /* The disc is the bigger of the two circles, so its stat is set larger. */
@@ -2080,6 +2240,24 @@
 
 .missionIn .missionLine {
   transition-delay: calc(180ms + var(--line, 0) * 140ms);
+}
+
+/* A plain run of a mission line: its full text holding the room, invisible,
+   and the scramble typed over it - see MissionLines. An inline-block, so the
+   box the typed text is set in is a whole line tall, as that text is: on a
+   plain inline box it started at the top of the letters instead, and the
+   typed words sat half the leading below the rest of the line. */
+.missionPlain {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+}
+
+.missionPlainLive {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
 }
 
 /*

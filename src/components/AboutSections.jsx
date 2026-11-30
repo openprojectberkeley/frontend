@@ -4,6 +4,7 @@ import styles from '../css/About.module.css';
 import applyStyles from '../css/Apply.module.css';
 import { ScrambleRuns } from './ScrambleText';
 import useInViewOnce from './useInViewOnce';
+import TrackGlyph from './TrackGlyph';
 import { events, projectTracks, socials } from '../data/clubPipeline';
 
 /*
@@ -105,15 +106,21 @@ export function ProjectTracks() {
       </SectionHeading>
       <div className={styles.tracks}>
         {projectTracks.map((track, index) => (
-          <RevealItem
+          <TrackGlyph
             key={track.key}
-            item={track}
-            at={itemAt(index)}
-            play={seen}
-            instant={instant}
-            colour={TRACKS_COLOUR}
+            kind={track.glyph}
+            label={track.glyphLabel}
             className={styles.track}
-          />
+            style={{ '--step': index }}
+          >
+            <RevealItem
+              item={track}
+              at={itemAt(index)}
+              play={seen}
+              instant={instant}
+              colour={TRACKS_COLOUR}
+            />
+          </TrackGlyph>
         ))}
       </div>
     </section>

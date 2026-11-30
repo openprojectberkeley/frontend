@@ -59,10 +59,11 @@
  *     clip-poster.jpg
  *
  * The travel moves at the page's own rate - one screen of height per screen
- * of scrolling at z 1 - and comes to rest at playhead 7.2; see ImmersiveHero.
+ * of scrolling at z 1 - and comes to rest at playhead 7.6; see ImmersiveHero.
  * A card's top is at `stagger - 100 * travel * z` vh once the frame has gone
- * `travel` screens. The cards start breaking up at about 3.25 screens in, so
- * the last of them should have come in by about 2.95.
+ * `travel` screens. The cards start breaking up at about 3.65 screens in, so
+ * the last of them should have come in by about 2.95, leaving it time to be
+ * seen whole.
  *
  * The strip plays in date order, oldest first. The pictures are listed by
  * `date`, and the slots - stagger, lane, z - are listed by when each one comes
@@ -129,6 +130,7 @@ import big_little_10_17_26 from '../images/community/thumb/big_little_10-17-26.j
 import big_little_10_17_26_1 from '../images/community/thumb/big_little_10-17-26_1.jpg';
 import big_little_10_17_26_2 from '../images/community/thumb/big_little_10-17-26_2.jpg';
 import big_little_10_17_26_3 from '../images/community/thumb/big_little_10-17-26_3.jpg';
+import ibm_speaker_panel_10_20_26 from '../images/community/thumb/ibm_speaker_panel_10-20-26.jpg';
 
 import big_little_3_1_26 from '../images/community/videos/big_little_3-1-26.mp4';
 import big_little_3_1_26_poster from '../images/community/videos/big_little_3-1-26-poster.jpg';
@@ -172,23 +174,24 @@ export const communityMoments = [
   // { video: squid_game_4_17_26_2, poster: squid_game_4_17_26_2_poster, date: '4-17-26', caption: 'squid game social', stagger: 265, lane: 5, z: 0.74 },
   { image: rockettes_sf_5_2_26, date: '5-2-26', caption: 'sf scavenger hunt', stagger: 295, lane: 33, z: 0.9 },
   // { video: rockettes_sf_5_2_26_1, poster: rockettes_sf_5_2_26_1_poster, date: '5-2-26', caption: 'rockettes sf scavenger hunt', stagger: 284, lane: 35, z: 0.76 },
-  { image: midsems_fa26_10_15_26, date: '10-15-26', caption: 'midsems fa26', stagger: 341, lane: 72, z: 1.06 },
+  { image: midsems_fa26_10_15_26, date: '10-15-26', caption: 'midsems fa26', stagger: 258, lane: 100, z: 0.72 },
   // { image: banquet_5_5_26, date: '5-5-26', caption: 'banquet sp26', stagger: 285, lane: 20, z: 0.7 },
-  { image: banquet_5_5_26_1, date: '5-5-26', caption: 'banquet sp26', stagger: 310, lane: 0, z: 0.87 },
+  { image: banquet_5_5_26_1, date: '5-5-26', caption: 'banquet sp26', stagger: 341, lane: 72, z: 1.06 },
   // { image: banquet_5_5_26_2, date: '5-5-26', caption: 'banquet sp26', stagger: 430, lane: 46, z: 1.16 },
   // { image: banquet_5_5_26_3, date: '5-5-26', caption: 'banquet fa26, chessblitz', stagger: 353, lane: 50, z: 0.86 },
   // { image: banquet_5_5_26_4, date: '5-5-26', caption: 'banquet sp26', stagger: 370, lane: 8, z: 0.9 },
-  { image: banquet_5_5_26_5, date: '5-5-26', caption: 'banquet sp26', stagger: 240, lane: 100, z: 0.55 },
+  { image: banquet_5_5_26_5, date: '5-5-26', caption: 'banquet sp26', stagger: 310, lane: 0, z: 0.87 },
   // { image: banquet_5_5_26_6, date: '5-5-26', caption: 'banquet sp26', stagger: 330, lane: 42, z: 0.74 },
-  { image: retreat_9_26_26, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 421, lane: 49, z: 1.17 },
+  { image: retreat_9_26_26, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 240, lane: 100, z: 0.55 },
   // { image: retreat_9_26_26_1, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 432, lane: 14, z: 1.02 },
   // { image: retreat_9_26_26_2, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 417, lane: 28, z: 0.92 },
   // { image: retreat_9_26_26_3, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 395, lane: 50, z: 0.81 },
-  { image: retreat_9_26_26_4, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 302, lane: 81, z: 0.71 },
+  { image: retreat_9_26_26_4, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 421, lane: 49, z: 1.17 },
   // { image: retreat_9_26_26_5, date: '9-26-26', caption: 'yosemite retreat fa26', stagger: 512, lane: 10, z: 1.1 },
-  { image: big_little_10_17_26, date: '10-17-26', caption: 'big/little reveal fa26', stagger: 413, lane: 0, z: 1.07 },
+  { image: big_little_10_17_26, date: '10-17-26', caption: 'big/little reveal fa26', stagger: 302, lane: 81, z: 0.71 },
   // { image: big_little_10_17_26_1, date: '10-17-26', caption: 'big/little reveal fa26', stagger: 475, lane: 33, z: 0.96 },
   // { image: big_little_10_17_26_2, date: '10-17-26', caption: 'big/little reveal fa26', stagger: 440, lane: 52, z: 0.84 },
   // { image: big_little_10_17_26_3, date: '10-17-26', caption: 'big/little reveal fa26', stagger: 385, lane: 16, z: 0.7 },
+  { image: ibm_speaker_panel_10_20_26, date: '10-20-26', caption: 'ibm speaker panel fa26', stagger: 413, lane: 0, z: 1.07 },
 ];
 //Verity Verity Verity Verity Verity Verity Verify my verity or is it just verity, does peter bring clarity? Im unsure, the world is a dark and unusual place but then i discovered verity and it all became a little bit brighter

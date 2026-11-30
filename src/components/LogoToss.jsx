@@ -87,6 +87,8 @@ const DEBUG_WALL = SHOW_HITBOXES
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const entryRef = (entry) => (entry && 'current' in entry ? entry : (entry?.ref ?? null));
 const entryOutline = (entry) => (entry && 'current' in entry ? null : (entry?.outline ?? null));
+/* An entry can say when it counts at all: `enabled`, asked every frame. */
+const entryEnabled = (entry) => !(entry && !('current' in entry) && entry.enabled && !entry.enabled());
 
 /*
  * Where the ink is inside a picture, as fractions of it, and whether it is
@@ -466,7 +468,7 @@ export default function LogoToss({
       return (obstacleRefs ?? []).map((entry) => {
         const element = entryRef(entry)?.current;
 
-        if (!element) return null;
+        if (!element || !entryEnabled(entry)) return null;
 
         const box = element.getBoundingClientRect();
 

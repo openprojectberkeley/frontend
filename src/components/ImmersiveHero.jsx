@@ -79,13 +79,14 @@ const SCENES = [
   { name: 'the community rises', end: 4.0 },
   /* And the frame is still coasting to a stop as the about sheet comes up:
      scene six opens on scene five finishing, like every scene before it. The
-     travel would halt at 7.2, after the timeline has ended, but the moments
-     have gone from the stage by then. */
-  { name: 'the moments pass', end: 6.6 },
+     travel would halt at 7.6, after the timeline has ended, but the moments
+     have gone from the stage by then. Long enough that the last card in is
+     well up the screen, bottom edge and all, before the strip breaks up. */
+  { name: 'the moments pass', end: 7.0 },
   /* Ends the moment the call to apply comes to rest in the middle, so the
      very next scroll lets go of it and brings the footer up - there is
      nothing after it to wait for. See JOIN_AT. */
-  { name: 'join us comes up', end: 7.0 },
+  { name: 'join us comes up', end: 7.4 },
 ];
 
 const TIMELINE_END = SCENES[SCENES.length - 1].end;
@@ -112,7 +113,7 @@ const NARROW_SCROLL = [
   { to: 2.15, weight: 0.3 },
   { to: 3.2, weight: 0.75 },
   { to: 4.0, weight: 0.85 },
-  { to: 6.6, weight: 0.85 },
+  { to: SCENES[SCENES.length - 2].end, weight: 0.85 },
   { to: TIMELINE_END, weight: 1 },
 ];
 
@@ -390,7 +391,8 @@ const TITLE_GONE_AT = BAND_SCROLL_AT + 1.1;
  * hand feels broken rather than smooth.
  */
 const PAN_AT = 3.2;
-const PAN_OVER = 4.0;
+/* Runs with the moments scene - see SCENES - and coasts to rest past it. */
+const PAN_OVER = 4.4;
 /*
  * When the mission panel's star and lines blur in, a beat after it starts up
  * the screen - by then its top is a little under four fifths of the way down.
@@ -421,7 +423,7 @@ const TRAVEL_RATE = 1;
 const PAN_SETTLE = 1;
 /*
  * And so how far it travels in all, in screens of height, coast included: the
- * travel comes to rest at playhead 7.2 with every card exactly where
+ * travel comes to rest at playhead 7.6 with every card exactly where
  * communityMoments.js says. The moments are placed in these same units.
  */
 const PAN_TRAVEL = TRAVEL_RATE * (PAN_OVER - PAN_SETTLE / 2);
@@ -538,6 +540,11 @@ const HEADER_DARK_OVER = 0.05;
  * All of it - the letters, the drop and the logos - waits SPILL_DELAY_MS after
  * the crossing, either way round, so the change lands a beat after the scroll
  * that asked for it rather than on it.
+ *
+ * Kept short end to end - under a second from the crossing to the last logo
+ * in - so a reader scrolling on does not carry the band away mid-change: the
+ * delay, the roll (SlotTitle's stepMs and rollMs where it is used), the drop
+ * (.arcTitle) and ArcTicker's SWAP_SWEEP and SWAP_MS.
  */
 const SPILL_AT = BAND_SCROLL_AT + 0.25;
 /*
@@ -547,8 +554,8 @@ const SPILL_AT = BAND_SCROLL_AT + 0.25;
  * the time they had landed.
  */
 const SPILL_AT_NARROW = BAND_SCROLL_AT + 0.05;
-const SPILL_DELAY_MS = 160;
-const TITLE_CHANGE_MS = 460;
+const SPILL_DELAY_MS = 60;
+const TITLE_CHANGE_MS = 320;
 const TITLE_SWAP_SHARE = 0.45;
 /* How far past the top of the screen to carry the band before it is certainly
    gone. */
@@ -761,8 +768,8 @@ const VAR_TARGETS = {
   '--ink': ['arcHolder'],
   '--band-fade': ['arcHolder'],
   '--wipe-fade': ['arcHolder'],
-  '--flat': ['arcTitle'],
-  '--title-exit': ['arcTitle'],
+  '--flat': ['arcTitle', 'browseProjects'],
+  '--title-exit': ['arcTitle', 'browseProjects'],
   // Lite mode only: how far the band is through leaving, which it fades by.
   '--arc-leave': ['arcHolder'],
   '--grid-sub': ['gridSheet'],
@@ -958,35 +965,96 @@ const MISSION_LINES_OK = Object.values(MISSION_LINES).every(
   (lines) => lines.map(unmark).join(' ') === MISSION,
 );
 
-function MissionLine({ line }) {
-  return line.split(MARKED).map((part, index) => {
+/*
+ * The plain words of each line type themselves in with the scramble at their
+ * leading edge, a line at a time, as the panel blurs in; the two marked
+ * phrases blur in with their lines as they always did. Each run's full text,
+ * invisible, holds its room, so nothing on the line moves as letters arrive.
+ * Typed once and left typed - the panel stays in once it is in.
+ */
+const MISSION_TYPE_FROM_MS = 120;
+const MISSION_TYPE_STEP_MS = 160;
+const MISSION_TYPE_MS = 650;
+
+function MissionLine({ line, index, plainRef }) {
+  return line.split(MARKED).map((part, partIndex) => {
     if (part.startsWith('[')) {
       return (
-        <span key={index} className={styles.missionHighlight}>
+        <span key={partIndex} className={styles.missionHighlight}>
           {part.slice(1, -1)}
         </span>
       );
     }
     if (part.startsWith('{')) {
       return (
-        <span key={index} className={styles.missionSquiggle}>
+        <span key={partIndex} className={styles.missionSquiggle}>
           {part.slice(1, -1)}
         </span>
       );
     }
-    return part;
+    if (!part) return null;
+
+    return (
+      <span key={partIndex} className={styles.missionPlain}>
+        <span className={styles.scrambleSizer}>{part}</span>
+        <span ref={(node) => plainRef(node, part, index)} className={styles.missionPlainLive} />
+      </span>
+    );
   });
 }
 
 /* Each line blurs in after the one above it - see .missionLine. */
-function MissionLines() {
+function MissionLines({ typed }) {
+  /* Every plain run on the page, keyed by its node: its text and its line. */
+  const runsRef = useRef(new Map());
+  const doneRef = useRef(false);
+  const plainRef = useCallback((node, text, line) => {
+    if (!node) return;
+    runsRef.current.set(node, { text, line });
+    node.textContent = doneRef.current ? text : '';
+  }, []);
+
+  useEffect(() => {
+    const runs = [...runsRef.current.entries()].filter(([node]) => node.isConnected);
+    const write = (progressOf) =>
+      runs.forEach(([node, { text, line }]) => {
+        node.textContent = scramble('', text, progressOf(line));
+      });
+
+    if (doneRef.current || !typed) return undefined;
+    if (isLite) {
+      doneRef.current = true;
+      write(() => 1);
+      return undefined;
+    }
+
+    const start = performance.now();
+    let frame = window.requestAnimationFrame(function step(now) {
+      const progressOf = (line) =>
+        clamp01((now - start - MISSION_TYPE_FROM_MS - line * MISSION_TYPE_STEP_MS) / MISSION_TYPE_MS);
+      const lines = Math.max(...runs.map(([, run]) => run.line), 0);
+
+      write(progressOf);
+      if (progressOf(lines) >= 1) {
+        doneRef.current = true;
+        frame = null;
+      } else {
+        frame = window.requestAnimationFrame(step);
+      }
+    });
+
+    return () => {
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
+  }, [typed]);
+
   if (!MISSION_LINES_OK) return <MissionSentence />;
 
   return Object.entries(MISSION_LINES).map(([size, lines]) => (
     <span key={size} className={size === 'wide' ? styles.missionWide : styles.missionNarrow}>
       {lines.map((line, index) => (
         <span key={line} className={styles.missionLine} style={{ '--line': index }}>
-          <MissionLine line={line} />
+          <MissionLine line={line} index={index} plainRef={plainRef} />
         </span>
       ))}
     </span>
@@ -1132,8 +1200,12 @@ function Tagline({ gone, still }) {
 function CircleStat({ stat }) {
   return (
     <span className={styles.circleStat}>
-      <span className={styles.statValue}>{stat.value}</span>{' '}
-      <span className={styles.statLabel}>{stat.label}</span>
+      <span className={styles.statValue}>
+        <span className={styles.statMark}>{stat.value}</span>
+      </span>{' '}
+      <span className={styles.statLabel}>
+        <span className={`${styles.statMark} ${styles.statMarkLate}`}>{stat.label}</span>
+      </span>
     </span>
   );
 }
@@ -1346,10 +1418,17 @@ function StillScenes() {
     const arcTitleRef = useRef(null);
     /* What a logo pulled off the band can land on: the heading, and the
        community panel as it comes up - the star as its own shape rather than
-       its box. There is no floor; see LogoToss. */
+       its box. The panel only once it has first blurred in: before that it is
+       there but unseen, and a logo would come to rest on nothing. There is no
+       floor; see LogoToss. */
+    const missionShown = useCallback(() => revealedRef.current.missionIn, []);
     const tossObstacles = useMemo(
-      () => [arcTitleRef, { ref: communityStarRef, outline: star }, communityBodyRef],
-      [],
+      () => [
+        arcTitleRef,
+        { ref: communityStarRef, outline: star, enabled: missionShown },
+        { ref: communityBodyRef, enabled: missionShown },
+      ],
+      [missionShown],
     );
     const grabLogo = useCallback((taken) => tossRef.current?.grab(taken) ?? false, []);
     const refillRows = useCallback(() => {
@@ -1388,6 +1467,11 @@ function StillScenes() {
      *
      * The ref is what applyPlayhead tests, so the thresholds are checked every
      * frame while the state is only set when one is actually crossed.
+     *
+     * The bubble's stat, the mission panel and the call to apply come in once
+     * and stay: scrolling back up past one
+     * leaves it showing rather than taking it out to bring it in all over
+     * again. The rest are switches the page has to be able to throw back.
      */
     const initialFlags = {
       disc: false,
@@ -1399,6 +1483,7 @@ function StillScenes() {
     aboutArrived: false,
       ctaHidden: false,
       missionIn: false,
+      browse: false,
       spill: false,
       titleGone: false,
       toss: false,
@@ -1408,6 +1493,18 @@ function StillScenes() {
     const [revealed, setRevealed] = useState(initialFlags);
     /* revealed.spill, SPILL_DELAY_MS late - see SPILL_AT. */
     const [spillShown, setSpillShown] = useState(initialFlags.spill);
+    /*
+     * Which stats have had their highlight - see .statMark. Once the label's
+     * bar has drawn off, the stat is marked as done and comes back in from
+     * then on with a plain blur: scrolling up past it and down again does not
+     * play the highlight over.
+     */
+    const [statsFlashed, setStatsFlashed] = useState({ disc: false, projects: false });
+    const statFlashEnd = (key) => (event) => {
+      if (event.target.classList.contains(styles.statMarkLate) && event.animationName.includes('statWipeOut')) {
+        setStatsFlashed((was) => (was[key] ? was : { ...was, [key]: true }));
+      }
+    };
 
     useEffect(() => {
       const timer = window.setTimeout(() => setSpillShown(revealed.spill), SPILL_DELAY_MS);
@@ -1530,8 +1627,10 @@ function StillScenes() {
 
       const flags = revealedRef.current;
       const next = {
+        /* Not kept: the disc's words are sized against the zoom, and going
+           back into it they would sit full size over the little mark. */
         disc: crossed(flags.disc, playhead, DISC_REVEAL_AT),
-        projects: crossed(flags.projects, playhead, PROJECTS_REVEAL_AT),
+        projects: flags.projects || crossed(flags.projects, playhead, PROJECTS_REVEAL_AT),
         markFloat: crossed(flags.markFloat, playhead, MARK_FLOAT_AT),
         /* Deliberately bandless: the heading's edge is 2.4 on the way up as
            well as on the way down, so the two cannot be a dead band apart. */
@@ -1540,15 +1639,19 @@ function StillScenes() {
         /* Scene six's black at the top of the screen, which hands the header
            back its dark self. */
         headerDark: crossed(flags.headerDark, playhead, HEADER_DARK_AT, 0.02),
-        aboutArrived: crossed(flags.aboutArrived, playhead, ABOUT_ARRIVED_AT, 0.02),
+        aboutArrived:
+          flags.aboutArrived || crossed(flags.aboutArrived, playhead, ABOUT_ARRIVED_AT, 0.02),
         /* A narrow band, because the threshold itself is close enough to nil
            that the default one would sit below zero and never let go. */
         ctaHidden: crossed(flags.ctaHidden, playhead, CTA_HIDE_AT, 0.02),
-        missionIn: crossed(
+        missionIn: flags.missionIn || crossed(
           flags.missionIn,
           playhead,
           narrowRef.current ? MISSION_IN_AT_NARROW : MISSION_IN_AT,
         ),
+        /* The band's Browse Projects, once the band has finished straightening:
+           over the bowl's arm it would float on nothing. */
+        browse: crossed(flags.browse, playhead, FLATTEN_AT + FLATTEN_OVER, 0.02),
         /* Back into the blur it came out of. */
         titleGone: crossed(flags.titleGone, playhead, TITLE_GONE_AT, 0.02),
         /* What turns the heading and the rows over to where our members
@@ -2514,7 +2617,12 @@ function StillScenes() {
                 >
                   {/* Inside the circle itself, so it floats as part of it. */}
                   {bubble.content === 'projects' && (
-                    <span className={`${styles.bubbleStat} ${revealed.projects ? styles.revealed : ''}`}>
+                    <span
+                      className={`${styles.bubbleStat} ${revealed.projects ? styles.revealed : ''} ${
+                        statsFlashed.projects ? styles.statFlashed : ''
+                      }`}
+                      onAnimationEnd={statFlashEnd('projects')}
+                    >
                       <CircleStat stat={BUBBLE_STAT} />
                     </span>
                   )}
@@ -2653,7 +2761,7 @@ function StillScenes() {
               </span>
               <div className={styles.communityText}>
                 <p ref={communityBodyRef} className={styles.communityBody}>
-                  <MissionLines />
+                  <MissionLines typed={revealed.missionIn} />
                 </p>
               </div>
             </div>
@@ -2700,8 +2808,24 @@ function StillScenes() {
                 revealed.clients && !revealed.titleGone ? styles.revealed : ''
               } ${spillShown ? styles.arcTitleDropped : ''}`}
             >
-              <SlotTitle from={HEADING_FROM} to={HEADING_TO} changed={spillShown} />
+              <SlotTitle from={HEADING_FROM} to={HEADING_TO} changed={spillShown} stepMs={25} rollMs={320} />
             </h2>
+          )}
+
+          {/* Over the band's right-hand end, a way on to the projects: in once
+              the band is flat, out with the heading, and carried up with the
+              band as the heading is - see .browseProjects. */}
+          {!prefersReducedMotion && (
+            <Link
+              to="/projects"
+              className={`${styles.browseProjects} ${
+                revealed.browse && !revealed.titleGone ? styles.revealed : ''
+              }`}
+              tabIndex={revealed.browse && !revealed.titleGone ? undefined : -1}
+            >
+              Browse Projects
+              <span className={styles.browseArrow} aria-hidden="true">→</span>
+            </Link>
           )}
 
           {/* The logos pulled off the band, over it and over the panel that
@@ -2766,7 +2890,10 @@ function StillScenes() {
                       // Hidden from the heading it is inside: its words are
                       // read out beside the disc's anchor instead.
                       <span
-                        className={`${styles.discStat} ${revealed.disc ? styles.revealed : ''}`}
+                        className={`${styles.discStat} ${revealed.disc ? styles.revealed : ''} ${
+                          statsFlashed.disc ? styles.statFlashed : ''
+                        }`}
+                        onAnimationEnd={statFlashEnd('disc')}
                         style={{ left: `${DISC_CENTRE_X * 100}%`, top: `${DISC_CENTRE_Y * 100}%` }}
                         aria-hidden="true"
                       >
