@@ -14,13 +14,18 @@
  * gives the same one, rendering over the snapshot otherwise. A component that
  * starts reading a new width in its first render adds it here.
  */
+import { isStillHero } from './liteMode';
+
 const WIDTHS = [600, 760, 900, 1200];
 
 export function snapshotLayout() {
   if (typeof window === 'undefined') return '';
 
   const band = WIDTHS.filter((width) => window.innerWidth > width).length;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The hero's still version, which a phone in lite mode gets too - see
+  // isStillHero - is a different tree from the scroll story.
+  const reduced =
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches || isStillHero;
 
   return `${band}${reduced ? 'r' : ''}`;
 }

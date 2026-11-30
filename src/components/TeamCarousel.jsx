@@ -373,12 +373,19 @@ export default function TeamCarousel() {
     };
 
     measure();
-    const observer = new ResizeObserver(measure);
+    // On the next frame: the new fit re-renders, and resizing what is observed
+    // from inside the observer's own callback is a ResizeObserver loop.
+    let pending = 0;
+    const observer = new ResizeObserver(() => {
+      window.cancelAnimationFrame(pending);
+      pending = window.requestAnimationFrame(measure);
+    });
     observer.observe(back);
     window.addEventListener('resize', measure);
 
     return () => {
       observer.disconnect();
+      window.cancelAnimationFrame(pending);
       window.removeEventListener('resize', measure);
     };
   }, []);
@@ -571,8 +578,6 @@ export default function TeamCarousel() {
       className={styles.teamCarousel}
       aria-roledescription="carousel"
       aria-label="Open Project teams by semester"
-      // Its own swipe turns the semesters; see AnimatedRoutes.
-      data-no-page-swipe
       tabIndex={0}
       onKeyDown={onKeyDown}
     >

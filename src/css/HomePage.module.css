@@ -91,12 +91,13 @@
   }
 }
 
-/* Lite mode: the cue holds still, as for reduced motion - the bob and its
-   echoes otherwise run for the whole visit, under a drop-shadow that
-   repaints with them, cue shown or not. See liteMode.js. */
-:global(html.op-lite) .scrollCueMain,
-:global(html.op-lite) .scrollCueEcho1,
-:global(html.op-lite) .scrollCueEcho2 {
+/* Lite mode on a slow machine: the cue holds still, as for reduced motion -
+   the bob and its echoes otherwise run for the whole visit, cue shown or not.
+   A phone (op-still) has no scroll story to pay for and keeps them. See
+   liteMode.js. */
+:global(html.op-lite:not(.op-still)) .scrollCueMain,
+:global(html.op-lite:not(.op-still)) .scrollCueEcho1,
+:global(html.op-lite:not(.op-still)) .scrollCueEcho2 {
   animation: none;
 }
 

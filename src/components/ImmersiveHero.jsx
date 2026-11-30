@@ -14,11 +14,11 @@ import useScrollCue from './useScrollCue';
 import LogoArc, { arcMiddle, arcOutline, arcPath, STROKE_WIDTH } from './LogoArc';
 import { clearHeaderTone, setHeaderTone } from './headerTone';
 import screenHeight from './screenHeight';
-import { isLite } from './liteMode';
+import { isLite, isStillHero } from './liteMode';
 import { clamp01 } from './motion';
 import ArcTicker from './ArcTicker';
 import LogoMarquee from './LogoMarquee';
-import MomentStrip from './MomentStrip';
+import MomentStrip, { HIGHLIGHT_TINTS } from './MomentStrip';
 import IdleReel from './IdleReel';
 import useSkyBlob from './useSkyBlob';
 import useStarLight from './useStarLight';
@@ -992,7 +992,7 @@ function MissionLine({ line, index, plainRef }) {
 }
 
 /* Each line blurs in after the one above it - see .missionLine. */
-function MissionLines({ typed }) {
+function MissionLines({ typed, play = false }) {
   /* Every plain run on the page, keyed by its node: its text and its line. */
   const runsRef = useRef(new Map());
   const doneRef = useRef(false);
@@ -1010,7 +1010,9 @@ function MissionLines({ typed }) {
       });
 
     if (doneRef.current || !typed) return undefined;
-    if (isLite) {
+    // Lite mode sets it at once - but not for the phone scenes, `play`, where
+    // the typing is part of what is kept of the story.
+    if (isLite && !play) {
       doneRef.current = true;
       write(() => 1);
       return undefined;
@@ -1034,7 +1036,7 @@ function MissionLines({ typed }) {
     return () => {
       if (frame !== null) window.cancelAnimationFrame(frame);
     };
-  }, [typed]);
+  }, [typed, play]);
 
   if (!MISSION_LINES_OK) return <MissionSentence />;
 
@@ -1099,7 +1101,7 @@ function HomeJoin({ shown }) {
  * Under reduced motion there is no typing: the first line stands, with the
  * cursor still.
  */
-function Tagline({ gone, still }) {
+function Tagline({ gone, still, fixed = false }) {
   const [text, setText] = useState(still ? TAGLINES[0] : '');
   const [typing, setTyping] = useState(false);
 
@@ -1158,7 +1160,11 @@ function Tagline({ gone, still }) {
   }, [still]);
 
   return (
-    <p className={`${styles.tagline} ${styles.introLate} ${gone ? styles.ctaGone : ''}`}>
+    <p
+      className={`${styles.tagline} ${fixed ? styles.taglineFixed : ''} ${styles.introLate} ${
+        gone ? styles.ctaGone : ''
+      }`}
+    >
       <span className={styles.srOnly}>{TAGLINES.join(' ')}</span>
       <span aria-hidden="true">
         {text}
@@ -1297,6 +1303,350 @@ function StillScenes() {
     return away / (away + (1 - t) ** out);
   };
 
+/*
+ * The hero's scenes on a phone or tablet - see isStillHero - as a page that
+ * scrolls the browser's own way, rather than a stage the scroll plays.
+ *
+ * The scroll story positions everything from script, every frame, against the
+ * scroll; a phone's browser stops running that script in step with the scroll
+ * while its toolbar slides, and the whole stage stuttered on every change of
+ * direction. Here nothing is placed by script. Each scene is laid out in the
+ * page and scrolls with it, so it can only ever move with the reader's thumb;
+ * what moves on its own does so on the browser's animation clock, not the
+ * scroll's - the same floats, spins, marquees and stat flashes as the story,
+ * and each scene's entrance played as it comes up into the window (see
+ * useReveals) in the story's own terms: the disc growing out of the mark,
+ * the bubbles rising, the band swinging in and settling flat on the paper,
+ * the mission typed, the moments coming up at their own depths.
+ *
+ * The same words, logos, pictures and numbers as the story and as
+ * StillScenes.
+ */
+
+/*
+ * Marks each [data-reveal] inside `rootRef` with data-shown as it comes up
+ * into the window, which is what the stylesheet plays its entrance on - see
+ * .native. Once only: a thing that has come in stays in, and is never taken
+ * away and played again - see DESIGN.md. An attribute rather than state:
+ * nothing re-renders.
+ */
+function useReveals(rootRef) {
+  useEffect(() => {
+    const root = rootRef.current;
+
+    if (!root) return undefined;
+
+    const targets = [...root.querySelectorAll('[data-reveal]')];
+
+    if (typeof IntersectionObserver === 'undefined') {
+      targets.forEach((target) => target.setAttribute('data-shown', ''));
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+
+          entry.target.setAttribute('data-shown', '');
+          observer.unobserve(entry.target);
+        });
+      },
+      // A little way up from the bottom edge, so an entrance is seen to play.
+      { rootMargin: '0px 0px -12% 0px' },
+    );
+
+    targets.forEach((target) => observer.observe(target));
+
+    return () => observer.disconnect();
+  }, [rootRef]);
+}
+
+/* The same, as state, for the one scene React has to know about: the mission,
+   which is typed out by MissionLines. Once only, too. */
+function useArrived(ref) {
+  const [arrived, setArrived] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setArrived(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+
+        setArrived(true);
+        observer.disconnect();
+      },
+      { rootMargin: '0px 0px -20% 0px' },
+    );
+
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, [ref]);
+
+  return arrived;
+}
+
+/*
+ * The header in ink while the paper is behind it, as the story turns it on
+ * its sheet: the class the header's colours go by, and its washes, the dark
+ * one off and the pale one on - see headerTone. Watched over the strip of the
+ * window the header covers, so it turns as the paper's edge passes under it.
+ */
+function usePaperHeader(paperRef) {
+  useEffect(() => {
+    const paper = paperRef.current;
+    const root = document.documentElement;
+
+    if (!paper || typeof IntersectionObserver === 'undefined') return undefined;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        root.classList.toggle('op-light', entry.isIntersecting);
+
+        if (entry.isIntersecting) setHeaderTone(0, 1);
+        else clearHeaderTone();
+      },
+      { rootMargin: '0px 0px -92% 0px' },
+    );
+
+    observer.observe(paper);
+
+    return () => {
+      observer.disconnect();
+      root.classList.remove('op-light');
+      clearHeaderTone();
+    };
+  }, [paperRef]);
+}
+
+/*
+ * A picture fades in once it has loaded rather than appearing in a card that
+ * is already on the screen - see .nativeMomentCard img. The load event marks
+ * it; this catches one the browser already had, which may have finished
+ * before the event was listened for.
+ */
+function markLoaded(image) {
+  if (image && image.complete && image.naturalWidth > 0) image.setAttribute('data-loaded', '');
+}
+
+/* Scene two's squares for the phone scenes' bubbles: scattered once, from a
+   seed, so the pre-render and the page agree. */
+const NATIVE_STARS = (() => {
+  const random = scatter(STAR_SEED + 101);
+
+  return Array.from({ length: 34 }, () => ({
+    left: random() * 100,
+    top: random() * 100,
+    size: 0.45 + random() * 0.75,
+    opacity: 0.35 + random() * 0.6,
+    spin: 40 + random() * 50,
+    delay: -random() * 60,
+  }));
+})();
+
+/* Where each bubble sits down its scene, by its place in BUBBLES: the front
+   one, with the members on it, high, close under the disc; the rest around
+   it, the lowest under the paper's top edge as it comes over them. */
+const NATIVE_BUBBLE_TOPS = [30, 10, 4, 62, 84, 22];
+
+function NativeScenes() {
+  const rootRef = useRef(null);
+  const communityRef = useRef(null);
+  const paperRef = useRef(null);
+  const missionIn = useArrived(communityRef);
+
+  useReveals(rootRef);
+  usePaperHeader(paperRef);
+
+  return (
+    <div ref={rootRef} className={styles.native}>
+      {/* Scene one's end: the disc the mark is zoomed into, grown from the
+          mark's own size as it comes up, the acceptance rate flashed onto it. */}
+      <section className={styles.nativeDisc} data-reveal="">
+        <span className={styles.nativeDiscCircle} aria-hidden="true">
+          <span className={styles.nativeDiscFloat} />
+        </span>
+        <span className={styles.nativeDiscStat}>
+          <CircleStat stat={DISC_STAT} />
+        </span>
+        <span className={styles.nativeDiscArt} aria-hidden="true">
+          <img src={speechbubble} alt="" />
+        </span>
+      </section>
+
+      {/* Scene two: the bubbles rising through the stars, the members on the
+          front one, the rocket hanging off it. */}
+      <section className={styles.nativeBubbles}>
+        <span className={styles.nativeStars} aria-hidden="true">
+          {NATIVE_STARS.map((dot, index) => (
+            <span
+              key={index}
+              className={styles.nativeStar}
+              style={{
+                left: `${dot.left.toFixed(2)}%`,
+                top: `${dot.top.toFixed(2)}%`,
+                '--size': `${dot.size.toFixed(2)}vmin`,
+                opacity: dot.opacity.toFixed(2),
+                animationDuration: `${dot.spin.toFixed(1)}s`,
+                animationDelay: `${dot.delay.toFixed(1)}s`,
+              }}
+            />
+          ))}
+        </span>
+
+        {BUBBLES.map((bubble, index) => (
+          <span
+            key={index}
+            className={`${styles.nativeBubble} ${bubble.content ? styles.nativeBubbleRise : ''}`}
+            data-reveal=""
+            aria-hidden={bubble.content ? undefined : 'true'}
+            style={{
+              '--size': `${bubble.size}vmin`,
+              '--delay': `${(index % 3) * 120}ms`,
+              left: `${bubble.left}%`,
+              top: `${NATIVE_BUBBLE_TOPS[index % NATIVE_BUBBLE_TOPS.length]}%`,
+              zIndex: bubble.layer,
+            }}
+          >
+            <span
+              className={`${styles.nativeBubbleFloat} ${bubble.layer === 2 ? styles.nativeBubbleFront : ''}`}
+              style={{
+                opacity: bubble.opacity,
+                animationDelay: `${-4 - index * 3}s`,
+                '--bubble-gradient': `linear-gradient(180deg, ${BUBBLE_COLOURS[bubble.colour].from} 0%, ${BUBBLE_COLOURS[bubble.colour].to} 100%)`,
+              }}
+            >
+              {bubble.content === 'projects' && (
+                <span className={styles.nativeBubbleStat}>
+                  <CircleStat stat={BUBBLE_STAT} />
+                </span>
+              )}
+            </span>
+            {bubble.content === 'projects' && (
+              <span className={styles.nativeBubbleArt} aria-hidden="true">
+                <img src={triangle} alt="" />
+              </span>
+            )}
+          </span>
+        ))}
+      </section>
+
+      {/* Scene three on: the paper the story turns to, ruled, carrying the
+          clients' band, Where We Work, the mission and the moments. */}
+      <div ref={paperRef} className={styles.nativePaper}>
+        <span className={`${styles.grid} ${styles.nativeGrid}`} aria-hidden="true" />
+
+        <section className={styles.nativeClients} data-reveal="" aria-labelledby="native-clients-title">
+          <h2 id="native-clients-title" className={`${styles.overlayTitle} ${styles.nativeHeading}`}>
+            {HEADING_FROM}
+          </h2>
+          {/* The two rows of the arc's logos, in ink on the paper as the band
+              turns them, running against each other. */}
+          <div className={styles.nativeBand} aria-hidden="true">
+            <LogoMarquee styles={styles} items={CLIENTS_OUTER} direction={1} />
+            <LogoMarquee styles={styles} items={CLIENTS_INNER} direction={-1} />
+          </div>
+          <Link to="/projects" className={styles.nativeBrowse}>
+            Browse Projects
+            <span className={styles.browseArrow} aria-hidden="true">→</span>
+          </Link>
+        </section>
+
+        <section className={styles.nativeWhere} data-reveal="" aria-labelledby="native-where-title">
+          <h2 id="native-where-title" className={`${styles.overlayTitle} ${styles.nativeHeading}`}>
+            {HEADING_TO}
+          </h2>
+          <div className={styles.nativeWhereRows}>
+            <LogoMarquee styles={styles} items={WHERE_TOP} direction={1} scales={whereWeWorkRowScale} />
+            <LogoMarquee styles={styles} items={WHERE_BOTTOM} direction={-1} scales={whereWeWorkRowScale} />
+          </div>
+        </section>
+
+        <section
+          ref={communityRef}
+          className={`${styles.nativeCommunity} ${missionIn ? styles.missionIn : ''}`}
+          data-reveal=""
+        >
+          <span className={styles.nativeStarBox} aria-hidden="true">
+            <img className={styles.communityStarShadow} src={star} alt="" />
+            <img className={styles.communityStar} src={star} alt="" />
+          </span>
+          <div className={styles.communityText}>
+            <p className={styles.communityBody} aria-hidden="true">
+              <MissionLines typed={missionIn} play />
+            </p>
+            <p className={styles.srOnly}>
+              <MissionSentence />
+            </p>
+            <span className={styles.missionMore}>
+              <Link to="/about" className={styles.missionMoreLink}>
+                Learn More
+                <span className={styles.browseArrow} aria-hidden="true">→</span>
+              </Link>
+            </span>
+          </div>
+        </section>
+
+        {/* Scene five: the moments, each across the page at its own lane and
+            as large as it is near, coming up from its own depth as it
+            arrives - the nearer, the further it travels. */}
+        <ul className={styles.nativeMoments}>
+          {communityMoments.map((moment, index) => (
+            <li
+              key={moment.video || moment.image || index}
+              className={styles.nativeMoment}
+              data-reveal=""
+              style={{
+                '--z': moment.z,
+                '--lane': moment.lane / 100,
+                zIndex: Math.round(moment.z * 100),
+              }}
+            >
+              <figure className={styles.nativeMomentCard}>
+                <img
+                  ref={markLoaded}
+                  src={moment.image || moment.poster}
+                  alt={moment.caption}
+                  loading="lazy"
+                  decoding="async"
+                  onLoad={(event) => event.currentTarget.setAttribute('data-loaded', '')}
+                />
+                <span
+                  className={styles.nativeMomentDate}
+                  style={{ '--moment-accent': HIGHLIGHT_TINTS[index % HIGHLIGHT_TINTS.length] }}
+                >
+                  {moment.date}
+                </span>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Scene six's black bowed up into the paper's foot: the paper's two
+          corners carried on below its edge, with the page's own backdrop
+          showing between them as the dome. Drawn rather than cut out of the
+          paper with a mask, which in Safari took the logo rows with it. */}
+      <svg
+        className={styles.nativeDusk}
+        viewBox="0 0 100 10"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M0 0H100V10A50 10 0 0 0 0 10Z" fill="#FFFDF8" />
+      </svg>
+    </div>
+  );
+}
+
   /*
    * Where `element` sits inside `ancestor`, in layout coordinates.
    *
@@ -1326,7 +1676,14 @@ function StillScenes() {
   }
 
   export default function ImmersiveHero() {
-    const prefersReducedMotion = useReducedMotion();
+    /*
+     * No scroll story: for a reader who has asked for reduced motion, and on
+     * a phone or tablet - see isStillHero. Every branch below that says
+     * reduced motion means the hero without its story; reducedMotion alone
+     * tells the two apart, for what still moves on a phone - see NativeScenes.
+     */
+    const reducedMotion = useReducedMotion();
+    const prefersReducedMotion = reducedMotion || isStillHero;
     /*
      * Phone-narrow or not. The logos on the clients band are bigger on a
      * phone - see TICKER_LOGO_HEIGHT_NARROW - and the timeline plays over less
@@ -2878,7 +3235,11 @@ function StillScenes() {
                   {/* The mark's float is on this wrapper rather than the
                       <svg>, so the disc's stat inside it floats as part of
                       the mark - see .markFloat. */}
-                  <span className={`${styles.markFloat} ${revealed.markFloat ? styles.markFloating : ''}`}>
+                  <span
+                    className={`${styles.markFloat} ${revealed.markFloat ? styles.markFloating : ''} ${
+                      isStillHero && !reducedMotion ? styles.nativeMarkFloat : ''
+                    }`}
+                  >
                     <LogoMark
                       className={styles.mark}
                       discClassName={styles.markDisc}
@@ -2949,7 +3310,14 @@ function StillScenes() {
 
           {/* Just above the scroll cue, and over the reel and the pointer's
               blob - see .tagline. Leaves with the button. */}
-          <Tagline gone={revealed.ctaHidden} still={prefersReducedMotion || isLite} />
+          {/* Without the story, held to the window's foot as the cue is, so it
+              stays above a phone's toolbar, and gone with the cue on the first
+              scroll - see .taglineFixed. */}
+          <Tagline
+            gone={revealed.ctaHidden || (prefersReducedMotion && !atTop)}
+            still={reducedMotion || (isLite && !isStillHero)}
+            fixed={prefersReducedMotion}
+          />
 
           <button
             ref={cueRef}
@@ -2958,9 +3326,11 @@ function StillScenes() {
             aria-label="Scroll down"
             // The shared rule fades the cue over 0.3s, which would lag a value
             // the playhead rewrites every frame.
+            // Without the story, nothing rewrites it every frame: the shared
+            // fade plays as it comes and goes.
             style={
               prefersReducedMotion
-                ? { transition: 'none', opacity: atTop ? 1 : 0, pointerEvents: atTop ? 'auto' : 'none' }
+                ? { opacity: atTop ? 1 : 0, pointerEvents: atTop ? 'auto' : 'none' }
                 : { transition: 'none' }
             }
             onClick={scrollToPlayheadOne}
@@ -2972,7 +3342,9 @@ function StillScenes() {
         </div>
       </section>
 
-      {prefersReducedMotion && <StillScenes />}
+      {/* No scroll story: the scenes as a page - still under reduced motion,
+          and on a phone moving on their own clock instead of the scroll's. */}
+      {prefersReducedMotion && (reducedMotion ? <StillScenes /> : <NativeScenes />)}
 
       {/*
         Scene six's stars, after the section rather than in its stage: see

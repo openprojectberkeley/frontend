@@ -752,28 +752,16 @@
   }
 }
 
-/* Lite mode: the figures stop rocking and spinning, and the reveals are
-   there once in view, with no blur or fade and no stagger - see liteMode.js.
-   The timeline's numbers and dots are shown as for reduced motion: they are
-   hidden until their animation runs, so it is the animation that goes. */
-:global(html.op-lite) .shapeSquare,
-:global(html.op-lite) .shapeTriangle,
-:global(html.op-lite) .circleFloat {
+/* Lite mode on a slow machine: the figures stop rocking and spinning - a
+   phone (op-still) keeps them. The reveals keep their blur and fade
+   everywhere: nothing simply appears - see DESIGN.md and liteMode.js. The
+   timeline's numbers and dots are shown as for reduced motion: they are
+   hidden until their animation runs, so it is the animation that goes, and
+   they are there before they come into view. */
+:global(html.op-lite:not(.op-still)) .shapeSquare,
+:global(html.op-lite:not(.op-still)) .shapeTriangle,
+:global(html.op-lite:not(.op-still)) .circleFloat {
   animation: none;
-}
-
-:global(html.op-lite) .speechBubble {
-  transition: none;
-}
-
-:global(html.op-lite) .speechBubble {
-  transition: none;
-}
-
-:global(html.op-lite) .stepFigure,
-:global(html.op-lite) .faqItem {
-  filter: none;
-  transition: none;
 }
 
 :global(html.op-lite) .inView .eventDot,

@@ -240,8 +240,9 @@
     }
 }
 
-/* Lite mode: the bubble stays put - see liteMode.js. */
-:global(html.op-lite) .learnMore {
+/* Lite mode on a slow machine: the bubble stays put - a phone (op-still)
+   keeps its bob. See liteMode.js. */
+:global(html.op-lite:not(.op-still)) .learnMore {
     animation: none;
     transform: translateX(-50%);
 }

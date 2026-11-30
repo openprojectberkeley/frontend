@@ -543,15 +543,9 @@
     }
 }
 
-/* Lite mode: the portraits and their links are simply there once in view,
-   with no fade, focus or scale - see liteMode.js. The columns no longer
-   drift, so they need no layer of their own either. */
-:global(html.op-lite) .gridImage {
-    filter: none;
-    transform: none;
-    transition: none;
-}
-
+/* Lite mode keeps the portraits' fade, focus and scale in - nothing simply
+   appears, see DESIGN.md - but the columns no longer drift, so they need no
+   layer of their own. */
 :global(html.op-lite) .name a {
     transition: color 150ms ease;
 }

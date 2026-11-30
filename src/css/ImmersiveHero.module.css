@@ -232,6 +232,17 @@
   transition: opacity 500ms ease, filter 500ms ease;
 }
 
+/*
+ * Without the story - reduced motion, or a phone - the tagline is held to the
+ * window's foot just above the scroll cue, fixed as the cue is, rather than to
+ * the stage's: the stage is the large viewport tall, and in Safari at the top
+ * of the page its foot is under the toolbar. The cue's own offset, plus the
+ * cue.
+ */
+.taglineFixed {
+  position: fixed;
+}
+
 /* A block the height of a capital, after the last letter. It blinks while the
    line waits and holds steady while letters are going on or coming off, the
    way a real one does. */
@@ -1216,11 +1227,6 @@
   }
 }
 
-:global(html.op-lite) .browseProjects {
-  filter: none;
-  transition: none;
-}
-
 /*
  * Where We Work: its own section under the clients band. It waits with its top
  * a little under the band's bottom edge where the band lands (--band-land,
@@ -1261,21 +1267,54 @@
   color: #000;
 }
 
-/* A row of logos drifting sideways - see LogoMarquee. Faded out at both ends
-   of the screen, as the clients' rows are on the paper. */
+/*
+ * A row of logos drifting sideways - see LogoMarquee. Faded out at both ends
+ * of the screen, as the clients' rows are on the paper: by the paper's own
+ * colour laid over each end rather than a mask, as a mask over moving layers
+ * is another thing Safari draws wrongly - see DESIGN.md. The rows only ever
+ * sit on the paper.
+ */
 .marqueeRow {
+  position: relative;
   width: 100%;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+.marqueeRow::before,
+.marqueeRow::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 12%;
+  pointer-events: none;
+}
+
+.marqueeRow::before {
+  left: 0;
+  background-image: linear-gradient(90deg, #FFFDF8, rgba(255, 253, 248, 0));
+}
+
+.marqueeRow::after {
+  right: 0;
+  background-image: linear-gradient(270deg, #FFFDF8, rgba(255, 253, 248, 0));
 }
 
 .marqueeTrack {
   --logo-height: clamp(1.75rem, 2.6vw, 2.5rem);
+  position: relative;
   display: flex;
   align-items: center;
   width: max-content;
-  /* The track is the list twice: moving it half its length is one lap. */
+}
+
+/* Every group moves one copy's length, --loop, so together they make one lap
+   of the list. */
+.marqueeGroup {
+  display: flex;
+  flex: none;
+  align-items: center;
   animation: marqueeRight 60s linear infinite;
 }
 
@@ -1322,7 +1361,7 @@
 
 @keyframes marqueeRight {
   from {
-    transform: translateX(-50%);
+    transform: translateX(calc(-1 * var(--loop, 0px)));
   }
   to {
     transform: translateX(0);
@@ -1334,7 +1373,7 @@
     transform: translateX(0);
   }
   to {
-    transform: translateX(-50%);
+    transform: translateX(calc(-1 * var(--loop, 0px)));
   }
 }
 
@@ -1346,11 +1385,6 @@
   .marqueeLogo {
     margin-right: 2rem;
   }
-}
-
-:global(html.op-lite) .whereWeWork {
-  filter: none;
-  transition: none;
 }
 
 /*
@@ -1944,10 +1978,6 @@
   }
 }
 
-:global(html.op-lite) .revealed .statMark {
-  animation: none;
-}
-
 .statLabel {
   display: block;
   font-family: 'Paper Mono', monospace;
@@ -2376,11 +2406,6 @@
   .missionMoreLink:hover .browseArrow {
     translate: 0.25em 0;
   }
-}
-
-:global(html.op-lite) .missionMore {
-  filter: none;
-  transition: none;
 }
 
 /*
@@ -3094,6 +3119,16 @@
   padding-bottom: clamp(3rem, 8vh, 6rem);
 }
 
+/* On a phone the astronaut hangs below the button - see .homeJoinAstronaut -
+   out of the block's own height, so the page ended under it. Room for all of
+   it, less the bit tucked up under the button, its float, and some page
+   after. */
+@media (max-width: 760px) {
+  .aboutInner {
+    padding-bottom: calc(min(62vw, 260px) * 1.1 - 1.75rem + clamp(3rem, 8vh, 5rem));
+  }
+}
+
 /*
  * Reduced motion: the hero's scenes as an ordinary page - see StillScenes.
  * Each scene is a picture beside its words, alternating sides, then the logos
@@ -3335,13 +3370,16 @@
 }
 
 /* On a phone there is no room beside the countdown, which takes the width:
-   under the button instead, a little right of the middle. */
+   under the button instead, out to the right with its edge just inside the
+   screen's, and up under the button's lower edge a little - it is behind the
+   block. */
 @media (max-width: 760px) {
   .homeJoinAstronaut {
-    left: 50%;
+    left: auto;
+    right: calc(0.5rem - var(--margin-from-screen));
     top: 100%;
     width: min(62vw, 260px);
-    translate: -35% 1.5rem;
+    translate: 0 -1.75rem;
   }
 }
 
@@ -3680,87 +3718,38 @@
 /*
  * Lite mode - phones, tablets and slow machines; see liteMode.js.
  *
- * The decorative loops stop: the floats, the mark's drift, the stars' spin,
- * the astronaut's and the tagline's cursor run forever
- * whether or not anyone is looking at them. The reveals
- * that blurred in fade in, filter being the dearer half of them. The band's
+ * On a slow machine the decorative loops stop: the floats, the mark's drift,
+ * the stars' spin, the astronaut's and the tagline's cursor run forever
+ * whether or not anyone is looking at them, on top of the scroll story. Not
+ * on a phone or tablet (html.op-still), which has no story to run - see
+ * isStillHero - and keeps them. The reveals keep their blur and fade
+ * everywhere: nothing on the site simply appears - see DESIGN.md. The band's
  * paper shadow goes, as it repainted the whole band on every frame of the ink
  * filling it. And the band fades out as it leaves with the heading
  * (--arc-leave).
  */
-:global(html.op-lite) .markFloat,
-:global(html.op-lite) .starSpin,
-:global(html.op-lite) .bubbleCircle,
-:global(html.op-lite) .drift1,
-:global(html.op-lite) .drift2,
-:global(html.op-lite) .drift3,
-:global(html.op-lite) .drift4,
-:global(html.op-lite) .drift5,
-:global(html.op-lite) .floatSlow,
-:global(html.op-lite) .floatSlower,
-:global(html.op-lite) .markDisc,
-:global(html.op-lite) .markShadow,
-:global(html.op-lite) .markBar,
-:global(html.op-lite) .markArc,
-:global(html.op-lite) .taglineCursor,
-:global(html.op-lite) .homeJoinAstronaut img {
+:global(html.op-lite:not(.op-still)) .markFloat,
+:global(html.op-lite:not(.op-still)) .starSpin,
+:global(html.op-lite:not(.op-still)) .bubbleCircle,
+:global(html.op-lite:not(.op-still)) .drift1,
+:global(html.op-lite:not(.op-still)) .drift2,
+:global(html.op-lite:not(.op-still)) .drift3,
+:global(html.op-lite:not(.op-still)) .drift4,
+:global(html.op-lite:not(.op-still)) .drift5,
+:global(html.op-lite:not(.op-still)) .floatSlow,
+:global(html.op-lite:not(.op-still)) .floatSlower,
+:global(html.op-lite:not(.op-still)) .markDisc,
+:global(html.op-lite:not(.op-still)) .markShadow,
+:global(html.op-lite:not(.op-still)) .markBar,
+:global(html.op-lite:not(.op-still)) .markArc,
+:global(html.op-lite:not(.op-still)) .taglineCursor,
+:global(html.op-lite:not(.op-still)) .homeJoinAstronaut img {
   animation: none;
 }
 
 /* Still, so there is nothing for these to be a layer for. */
-:global(html.op-lite) .homeJoinAstronaut img {
+:global(html.op-lite:not(.op-still)) .homeJoinAstronaut img {
   will-change: auto;
-}
-
-:global(html.op-lite) .cta,
-:global(html.op-lite) .ctaGone,
-:global(html.op-lite) .discCopy,
-:global(html.op-lite) .overlayCopy,
-:global(html.op-lite) .discStat,
-:global(html.op-lite) .bubbleStat,
-:global(html.op-lite) .arcTitle,
-:global(html.op-lite) .aboutTitle,
-:global(html.op-lite) .momentImage,
-:global(html.op-lite) .momentBlank,
-:global(html.op-lite) .titleAside {
-  filter: none;
-}
-
-/*
- * The reveals are not fades in lite mode either: the copy, the pictures, the
- * mission's lines and the buttons are simply there once their scene is, and
- * gone once it is not. Their staggers and waits go with the fades - the
- * buttons after the typed lines waited on typing that lite does not do.
- */
-:global(html.op-lite) .cta,
-:global(html.op-lite) .ctaGone,
-:global(html.op-lite) .homeJoinCta,
-:global(html.op-lite) .countdown,
-:global(html.op-lite) .joinCta,
-:global(html.op-lite) .discCopy,
-:global(html.op-lite) .overlayCopy,
-:global(html.op-lite) .discStat,
-:global(html.op-lite) .bubbleStat,
-:global(html.op-lite) .aboutTitle,
-:global(html.op-lite) .discImage,
-:global(html.op-lite) .bubbleImage,
-:global(html.op-lite) .communityStarBox,
-:global(html.op-lite) .missionLine,
-:global(html.op-lite) .momentImage,
-:global(html.op-lite) .momentBlank,
-:global(html.op-lite) .momentDate,
-:global(html.op-lite) .homeJoinAstronaut {
-  transition: none;
-}
-
-:global(html.op-lite) .communityStarBox,
-:global(html.op-lite) .missionLine,
-:global(html.op-lite) .countdown {
-  filter: none;
-}
-
-:global(html.op-lite) .moment[data-dissolve] .momentDate {
-  transition: none;
 }
 
 :global(html.op-lite) .arcHolder {
@@ -3772,25 +3761,536 @@
 }
 
 /*
- * The one-shot choreography is not played in lite mode either: the marked
- * phrases are marked as they come in, and the heading's fade in and out is
- * cut.
+ * The hero's scenes on a phone or tablet - see NativeScenes. A page the
+ * browser scrolls its own way, so everything here is laid out in it and
+ * moves with it; what moves besides runs on the animation clock - floats,
+ * spins, marquees, flashes - and each scene's entrance is a transition played
+ * as it comes up into the window, on data-shown (see useReveals).
+ *
+ * Its own classes rather than the story's, where lite mode would otherwise
+ * hold the story's still: these are what is left of the story on a phone, so
+ * they keep moving. Only transform and opacity animate, which the browser
+ * can carry without the page's script.
  */
-:global(html.op-lite) .slotReel,
-:global(html.op-lite) .slotStrip {
-  transition: none;
+.native {
+  position: relative;
+  z-index: 1;
+  overflow-x: hidden;
+  overflow-x: clip;
+  color: #FFFFFF;
 }
 
-:global(html.op-lite) .arcTitle {
-  transition: none;
+/* The stat flash the story plays as a stat is revealed, played here as its
+   scene comes in. --native-lag holds it back until the shape it sits on has
+   arrived. */
+.native [data-shown] .statMark {
+  animation:
+    statWipeIn var(--flash-in) var(--ease-out) calc(var(--flash-delay) + var(--native-lag, 0ms)) both,
+    statWipeOut var(--flash-out) var(--ease-out)
+      calc(var(--flash-delay) + var(--native-lag, 0ms) + var(--flash-in) * 0.65) forwards,
+    statInk calc(var(--flash-delay) + var(--native-lag, 0ms) + var(--flash-in) * 0.65) steps(1, end) both;
 }
 
-:global(html.op-lite) .slotStrip {
-  will-change: auto;
+/* The title screen's mark floats, as it does once the story's zoom starts. */
+.lockup .markFloat.nativeMarkFloat {
+  animation: floatOrbitRest 23s ease-in-out infinite;
+  animation-play-state: running;
 }
 
-:global(html.op-lite) .missionHighlight,
-:global(html.op-lite) .missionIn .missionHighlight,
-:global(html.op-lite) .highlight {
-  transition: none;
+/* --- Scene one's end: the disc ------------------------------------------- */
+
+/* As tall as the disc and a little more, so it follows the title screen and
+   is followed by the bubbles closely. */
+.nativeDisc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: calc(min(72vw, 54vh) + 8vh);
+  padding: 0 var(--margin-from-screen);
+}
+
+/* Grown from about the mark's own size to most of the screen, as the story's
+   zoom carries it, on the house curve. */
+/* Left of the middle, leaving its lower right to the speech bubbles - see
+   .nativeDisc's --disc-x, which the stat is centred on too. */
+.nativeDisc {
+  --disc-x: 40%;
+}
+
+.nativeDiscCircle {
+  position: absolute;
+  left: var(--disc-x);
+  top: 50%;
+  width: min(72vw, 54vh);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  transform: scale(0.16);
+  opacity: 0;
+  transition:
+    transform 1400ms var(--ease-out),
+    opacity 450ms ease;
+}
+
+.nativeDisc[data-shown] .nativeDiscCircle {
+  transform: none;
+  opacity: 1;
+}
+
+/* The disc and its paper shadow - the same gradient taken down to about half,
+   set a little low - drifting together. */
+.nativeDiscFloat {
+  position: absolute;
+  inset: 0;
+  animation: floatOrbitSoft 21s ease-in-out -5s infinite;
+}
+
+.nativeDiscFloat::before,
+.nativeDiscFloat::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.nativeDiscFloat::before {
+  background-image: linear-gradient(180deg, #321058 0%, #2F6658 100%);
+  transform: translateY(4%);
+}
+
+.nativeDiscFloat::after {
+  background-image: linear-gradient(180deg, #6E1FC2 0%, #68E2C3 100%);
+}
+
+.nativeDiscStat {
+  --native-lag: 900ms;
+  position: absolute;
+  left: var(--disc-x);
+  top: 50%;
+  z-index: 2;
+  translate: -50% -50%;
+  opacity: 0;
+  transition: opacity 600ms ease 700ms;
+}
+
+.nativeDisc[data-shown] .nativeDiscStat {
+  opacity: 1;
+}
+
+/* The speech bubbles, large, at the stat's lower right and a little under
+   its corner, in after the disc. */
+.nativeDiscArt {
+  position: absolute;
+  left: calc(var(--disc-x) + 6vw);
+  top: calc(50% + 2rem);
+  z-index: 1;
+  width: min(60vw, 22rem);
+  opacity: 0;
+  transform: translate(14%, 12%) scale(0.85);
+  transition:
+    transform 1200ms var(--ease-out) 500ms,
+    opacity 600ms ease 500ms;
+  pointer-events: none;
+}
+
+.nativeDisc[data-shown] .nativeDiscArt {
+  opacity: 1;
+  transform: none;
+}
+
+.nativeDiscArt img,
+.nativeBubbleArt img {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: floatOrbit 27s ease-in-out -8s infinite;
+  user-select: none;
+}
+
+/* --- Scene two: the bubbles ---------------------------------------------- */
+
+.nativeBubbles {
+  position: relative;
+  height: 70vh;
+}
+
+/* Scene two's squares, turning, fading out towards the top as the story's
+   field does. */
+.nativeStars {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 30%, #000 80%, transparent 100%);
+  pointer-events: none;
+}
+
+.nativeStar {
+  position: absolute;
+  width: max(2px, var(--size, 0.6vmin));
+  height: max(2px, var(--size, 0.6vmin));
+  background-color: #FFFDF8;
+  animation: starTurn 60s linear infinite;
+}
+
+/* Each bubble fades in where it is and floats there; the front one, with
+   the members on it, rises into its place as it does in the story. */
+.nativeBubble {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  translate: -50% -50%;
+  transform: scale(0.9);
+  opacity: 0;
+  transition:
+    transform 900ms var(--ease-out) var(--delay, 0ms),
+    opacity 900ms ease var(--delay, 0ms);
+}
+
+.nativeBubbleRise {
+  transform: translateY(16vh);
+  transition:
+    transform 1500ms var(--ease-out),
+    opacity 700ms ease;
+}
+
+.nativeBubble[data-shown] {
+  transform: none;
+  opacity: 1;
+}
+
+.nativeBubbleFloat {
+  position: absolute;
+  inset: 0;
+  animation: floatOrbit 19s ease-in-out infinite;
+}
+
+.nativeBubbleFloat::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-image: var(--bubble-gradient);
+}
+
+/* The front bubble's shadow: the same circle, darker, set a little low. */
+.nativeBubbleFront::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-image: var(--bubble-gradient);
+  filter: brightness(0.45);
+  transform: translateY(5.5%);
+}
+
+.nativeBubbleStat {
+  --native-lag: 1100ms;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity 600ms ease 900ms;
+}
+
+.nativeBubble[data-shown] .nativeBubbleStat {
+  opacity: 1;
+}
+
+/* Sized to the bubble rather than the screen, so it sits inside it. */
+.nativeBubbleStat .statValue {
+  font-size: calc(var(--size) * 0.27);
+}
+
+.nativeBubbleStat .statLabel {
+  font-size: max(0.85rem, calc(var(--size) * 0.075));
+}
+
+/* The rocket, hanging off the front bubble's lower left. */
+.nativeBubbleArt {
+  position: absolute;
+  right: 58%;
+  top: 62%;
+  width: min(40vw, 13rem);
+  pointer-events: none;
+}
+
+.nativeBubbleArt img {
+  animation-duration: 31s;
+  animation-delay: -17s;
+}
+
+/* --- Scene three on: the paper ------------------------------------------- */
+
+/*
+ * The sheet the story turns to, bowed at the top as it comes up. Nothing
+ * clips or masks it: Safari drew the moving logo rows inside a masked or
+ * rounded-clipped box wrongly - a row gone, or both - so the grid takes the
+ * paper's rounded top itself, and scene six's black at its foot is drawn
+ * after it - see .nativeDusk.
+ */
+/* Brought up over the foot of the bubbles' scene, as the story's sheet comes
+   up over the last of them. */
+.nativePaper {
+  position: relative;
+  z-index: 3;
+  margin-top: -8vh;
+  padding: 10vh var(--margin-from-screen) 14vh;
+  background-color: #FFFDF8;
+  color: #1A1A1A;
+  border-radius: 50% 50% 0 0 / 3.5vh 3.5vh 0 0;
+}
+
+.nativeGrid {
+  z-index: 0;
+  border-radius: inherit;
+}
+
+/* The paper's corners carried on past its edge, the page's backdrop between
+   them: the black of scene six coming up into the paper with a bowed top. */
+.nativeDusk {
+  display: block;
+  width: 100%;
+  height: 5vh;
+}
+
+.nativePaper > section,
+.nativePaper > ul {
+  position: relative;
+  z-index: 1;
+}
+
+.nativeHeading {
+  color: #1A1A1A;
+  text-align: center;
+  font-size: clamp(2.4rem, 11vw, 3.6rem);
+  opacity: 0;
+  transform: translateY(3vh);
+  transition:
+    transform 900ms var(--ease-out),
+    opacity 600ms ease;
+}
+
+[data-shown] > .nativeHeading {
+  opacity: 1;
+  transform: none;
+}
+
+/* The clients: the arc's two rows of logos, in ink on the paper - the white
+   logos taken to black - level, each sliding in from its own side as Where
+   We Work's do. */
+.nativeClients {
+  display: grid;
+  justify-items: center;
+  padding-bottom: 10vh;
+}
+
+.nativeBand {
+  display: grid;
+  gap: 1.6rem;
+  width: 100%;
+  margin: 1vh 0 4vh;
+}
+
+.nativeBand .marqueeTrack {
+  --logo-height: 2.1rem;
+}
+
+.nativeBand .marqueeGroup {
+  animation-duration: 45s;
+}
+
+.nativeBand .marqueeLogo {
+  filter: brightness(0);
+  opacity: 0.88;
+}
+
+.nativeBrowse {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.35em 0;
+  font-family: 'Paper Mono', monospace;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  color: rgba(26, 26, 26, 0.6);
+  text-decoration: none;
+  opacity: 0;
+  transform: translateY(1rem);
+  transition:
+    transform 800ms var(--ease-out) 900ms,
+    opacity 600ms ease 900ms;
+}
+
+.nativeClients[data-shown] .nativeBrowse {
+  opacity: 1;
+  transform: none;
+}
+
+/* Where We Work: the heading, then each row sliding in from its own side. */
+.nativeWhere {
+  display: grid;
+  justify-items: center;
+  gap: 1.6rem;
+  padding: 4vh 0 12vh;
+}
+
+.nativeBand .marqueeRow,
+.nativeWhereRows .marqueeRow {
+  width: calc(100% + 2 * var(--margin-from-screen));
+  margin: 0 calc(-1 * var(--margin-from-screen));
+}
+
+/*
+ * Each group of rows fades in as a whole. Nothing moves the rows themselves:
+ * each is masked at its ends with a moving track inside, and Safari lost rows
+ * outright when that was slid as well.
+ */
+.nativeBand,
+.nativeWhereRows {
+  opacity: 0;
+  transition: opacity 900ms ease 300ms;
+}
+
+.nativeWhereRows {
+  display: grid;
+  gap: 1.6rem;
+  width: 100%;
+}
+
+.nativeClients[data-shown] .nativeBand,
+.nativeWhere[data-shown] .nativeWhereRows {
+  opacity: 1;
+}
+
+/* The mission: the star coming up and floating, the lines typed beside it. */
+.nativeCommunity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2vh 0 12vh;
+}
+
+.nativeStarBox {
+  position: relative;
+  width: min(52vw, 16rem);
+  margin-bottom: 1.75rem;
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    scale 1300ms var(--ease-out),
+    opacity 600ms ease;
+}
+
+.nativeCommunity[data-shown] .nativeStarBox {
+  opacity: 1;
+  scale: 1;
+}
+
+.nativeStarBox img {
+  animation: floatOrbitSoft 19s ease-in-out -6s infinite;
+}
+
+/* The moments: each card across the page at its own lane and as large as it
+   is near, overlapping the one before as the strip's cards cross, and coming
+   up as it arrives from further the nearer it is - the strip's depth, played
+   as each one comes into the window rather than scrubbed by the scroll. The
+   list item, which never moves, is what is watched; the card inside it is
+   what rises. Watching the card itself, pushed down by its own entrance,
+   only caught it well up the screen, and it shot up the rest of the way. */
+.nativeMoments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nativeMoment {
+  --w: min(46vw, 15rem);
+  position: relative;
+  width: calc(var(--w) * var(--z, 1));
+  margin-left: calc((100% - var(--w) * var(--z, 1)) * var(--lane, 0));
+  margin-top: calc(var(--w) * -0.1);
+}
+
+.nativeMoment:first-child {
+  margin-top: 0;
+}
+
+/*
+ * Played as keyframe animations rather than transitions. A transition runs
+ * from the style the card had a moment before; scrolled past fast enough,
+ * Safari had no such moment to run from and put a card straight at its end,
+ * in place and opaque. An animation names where it starts, so it plays from
+ * there however late or fast it is asked for.
+ */
+.nativeMomentCard {
+  position: relative;
+  margin: 0;
+  opacity: 0;
+}
+
+.nativeMoment[data-shown] .nativeMomentCard {
+  animation:
+    nativeMomentRise 1400ms var(--ease-out) both,
+    nativeFadeIn 900ms ease both;
+}
+
+@keyframes nativeMomentRise {
+  from {
+    transform: translateY(calc(8vh * var(--z, 1))) scale(0.96);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes nativeFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* The picture's place, in the paper's shade, until the picture fades in. */
+.nativeMomentCard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  bottom: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  background-color: #EDE7DA;
+  box-shadow: 0 0.6rem 1.4rem rgba(26, 18, 4, 0.14);
+}
+
+.nativeMomentCard img {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+  opacity: 0;
+}
+
+.nativeMomentCard img[data-loaded] {
+  animation: nativeFadeIn 400ms ease both;
+}
+
+.nativeMomentDate {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 0.15em 0.45em;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: #FFFDF8;
+  background: var(--moment-accent, #5EC8FF);
+  transform: translate(-0.4rem, 40%);
 }

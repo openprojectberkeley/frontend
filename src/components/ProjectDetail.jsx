@@ -208,15 +208,27 @@ export default function ProjectDetail({ project, projects, semester, sectionRef 
   // The words' box follows the height of the words to come, and the images take
   // the rest. Also catches a new width and the fonts arriving.
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(() => {
+    // Written on the next frame: changing the layout from inside the
+    // observer's own callback is a ResizeObserver loop.
+    let frame = 0;
+    const fit = () => {
+      if (!measureRef.current || !textRef.current) return;
+
       const { height } = measureRef.current.getBoundingClientRect();
 
       textRef.current.style.setProperty('--words-height', `${Math.ceil(height)}px`);
+    };
+    const observer = new ResizeObserver(() => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(fit);
     });
 
     observer.observe(measureRef.current);
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   // Longer old words run on over the images until they have scrambled away, rather

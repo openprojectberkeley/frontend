@@ -1,4 +1,4 @@
-import { useLocation, useNavigate, useRoutes } from 'react-router-dom';
+import { useLocation, useRoutes } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import HomePage from './HomePage';
@@ -56,19 +56,8 @@ const slideVariants = {
   }),
 };
 
-const SWIPE_THRESHOLD = 60;
-const SWIPE_MAX_VERTICAL = 80;
-
-/*
- * Anything that takes a sideways swipe for itself - the about page's team
- * carousel, a Swiper - marks itself with data-no-page-swipe, and a swipe that
- * starts inside it turns its slides and not the page.
- */
-const OWN_SWIPE = '[data-no-page-swipe], .swiper';
-
 export default function AnimatedRoutes() {
   const location = useLocation();
-  const navigate = useNavigate();
   /* Lite mode changes page at once, as reduced motion does: the slide keeps
      both pages - often the whole home hero - drawing for its length. */
   const prefersReducedMotion = useReducedMotion() || isLite;
@@ -76,7 +65,6 @@ export default function AnimatedRoutes() {
 
   const prevPathRef = useRef(normalizePath(location.pathname));
   const directionRef = useRef(1);
-  const touchStartRef = useRef({ x: 0, y: 0 });
   const pageObserverRef = useRef(null);
   const [containerHeight, setContainerHeight] = useState(undefined);
 
@@ -86,40 +74,6 @@ export default function AnimatedRoutes() {
     directionRef.current = orderOf(currentPath) >= orderOf(prevPathRef.current) ? 1 : -1;
     prevPathRef.current = currentPath;
   }
-
-  const handleTouchStart = (event) => {
-    touchStartRef.current = {
-      x: event.touches[0].clientX,
-      y: event.touches[0].clientY,
-      // A pinch, or a swipe something on the page is handling itself.
-      ignore: event.touches.length > 1 || Boolean(event.target.closest?.(OWN_SWIPE)),
-    };
-  };
-
-  const handleTouchEnd = (event) => {
-    if (touchStartRef.current.ignore) {
-      return;
-    }
-
-    const deltaX = event.changedTouches[0].clientX - touchStartRef.current.x;
-    const deltaY = event.changedTouches[0].clientY - touchStartRef.current.y;
-
-    if (Math.abs(deltaX) < SWIPE_THRESHOLD || Math.abs(deltaY) > SWIPE_MAX_VERTICAL) {
-      return;
-    }
-
-    const currentIdx = ROUTE_ORDER.indexOf(currentPath);
-
-    if (currentIdx === -1) {
-      return;
-    }
-
-    if (deltaX < 0 && currentIdx < ROUTE_ORDER.length - 1) {
-      navigate(ROUTE_ORDER[currentIdx + 1]);
-    } else if (deltaX > 0 && currentIdx > 0) {
-      navigate(ROUTE_ORDER[currentIdx - 1]);
-    }
-  };
 
   const transition = prefersReducedMotion
     ? { duration: 0 }
@@ -158,8 +112,6 @@ export default function AnimatedRoutes() {
     <div
       className={styles.routeContainer}
       style={{ height: containerHeight }}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
     >
       <AnimatePresence initial={false} custom={directionRef.current}>
         <motion.div

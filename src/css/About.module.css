@@ -558,12 +558,6 @@
     }
 }
 
-/* Lite mode: simply there once reached - see liteMode.js. Reduced motion is
-   caught by the site-wide rule in index.css. */
-:global(html.op-lite) .pipelineArrow,
-:global(html.op-lite) .pipelineCard,
-:global(html.op-lite) .revealPhoto,
-:global(html.op-lite) .trackGlyphCanvas {
-    filter: none;
-    transition: none;
-}
+/* Lite mode keeps these reveals' blur and fade: nothing simply appears -
+   see DESIGN.md. Reduced motion is caught by the site-wide rule in
+   index.css. */
