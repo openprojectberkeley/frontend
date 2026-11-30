@@ -213,8 +213,8 @@ const cursorOnCard = new WeakMap();
 
 const settleCard = (card) => {
   const wiping = card.querySelector(`.${styles.wipe}`)
-    ?.getAnimations()
-    .some(({ playState }) => playState === 'running');
+    ?.getAnimations?.()
+    ?.some(({ playState }) => playState === 'running');
 
   if (wiping) return;
 
