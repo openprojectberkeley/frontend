@@ -154,6 +154,14 @@ function playheadToScroll(playhead, narrow) {
   return span.scrollFrom + (Math.max(playhead, span.from) - span.from) * span.weight;
 }
 
+/*
+ * One screen of the hero's scroll, in pixels: its pinned stage's height as laid
+ * out, which is the unit the playhead is measured in - see useScrollPlayhead.
+ */
+function screenOf(stage) {
+  return (stage && stage.getBoundingClientRect().height) || screenHeight();
+}
+
 function scrollToPlayhead(screens, narrow) {
   if (!narrow) return screens;
 
@@ -1539,11 +1547,12 @@ function StillScenes() {
          Neither moves with anything written below, only with the scroll. */
       const aboutRect = aboutRef.current?.getBoundingClientRect();
       const stageTop = stage.getBoundingClientRect().top;
-      /* A vh in pixels, for matching the stylesheet's vh. From screenHeight
-         and not innerHeight, which on a phone moves with the toolbar - and
-         which, asked for after the writes below, also made the browser
-         restyle the whole stage a second time every frame. */
-      const vh = screenHeight() / 100;
+      /* A vh in pixels, for matching the stylesheet's vh: the stage is 100vh,
+         as laid out, and is what the playhead is measured in too - see
+         useScrollPlayhead. Not innerHeight, which on a phone moves with the
+         toolbar - and which, asked for after the writes below, also made the
+         browser restyle the whole stage a second time every frame. */
+      const vh = stageHeight / 100;
 
       // The disc's centre, as a pivot inside the lockup and as a point on the
       // stage: it is both what the zoom turns about and what has to land on the
@@ -2350,7 +2359,7 @@ function StillScenes() {
       return scrollToPlayhead(screens, narrowRef.current);
     }, []);
 
-    useScrollPlayhead(sectionRef, applyPlayhead, !prefersReducedMotion, toPlayhead);
+    useScrollPlayhead(sectionRef, applyPlayhead, !prefersReducedMotion, toPlayhead, stageRef);
 
     /*
      * Crossing the phone breakpoint - a rotation, a resize - changes how much
@@ -2379,7 +2388,7 @@ function StillScenes() {
 
       const top = window.scrollY + section.getBoundingClientRect().top;
 
-      window.scrollTo(0, top + playheadToScroll(playhead, narrow) * screenHeight());
+      window.scrollTo(0, top + playheadToScroll(playhead, narrow) * screenOf(stageRef.current));
     }, [narrow, prefersReducedMotion]);
 
     /*
@@ -2420,7 +2429,7 @@ function StillScenes() {
       const to =
         from +
         section.getBoundingClientRect().top +
-        (prefersReducedMotion ? 1 : playheadToScroll(1, narrowRef.current)) * screenHeight();
+        (prefersReducedMotion ? 1 : playheadToScroll(1, narrowRef.current)) * screenOf(stageRef.current);
 
       if (prefersReducedMotion) {
         window.scrollTo(0, to);
