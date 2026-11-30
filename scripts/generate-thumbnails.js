@@ -23,7 +23,9 @@ async function generateThumbnails() {
     for (const file of files) {
       // Skip already-generated thumbnails
       if (file.includes('.thumb.')) continue;
-      
+      // ...and the photos' smaller copies (see generate-photo-variants.js)
+      if (/-\d+w\.[^.]+$/.test(file)) continue;
+
       const ext = path.extname(file).toLowerCase();
       if (!['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) continue;
 

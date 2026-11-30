@@ -1433,8 +1433,6 @@ function StillScenes() {
     const [secondWipeSlot, setSecondWipeSlot] = useState(null);
     const momentStripRef = useRef(null);
     const starFieldRef = useRef(null);
-    const readoutValueRef = useRef(null);
-    const readoutSceneRef = useRef(null);
     /* The scroll position the last frame reported, which render() reads. */
     const playheadRef = useRef(0);
     /*
@@ -2232,19 +2230,6 @@ function StillScenes() {
        * times over would be unreadable long before it was legible.
        */
       setStageVar('--disc-drift', `${driftY.toFixed(2)}px`);
-
-      // --- the readout ---------------------------------------------------------
-      if (readoutValueRef.current) {
-        readoutValueRef.current.textContent = playhead.toFixed(3);
-      }
-
-      if (readoutSceneRef.current) {
-        const index = SCENES.findIndex((scene) => playhead < scene.end);
-        readoutSceneRef.current.textContent =
-          index === -1
-            ? `scene ${SCENES.length}/${SCENES.length} · end of timeline`
-            : `scene ${index + 1}/${SCENES.length} · ${SCENES[index].name}`;
-      }
     }, []);
 
     /*
@@ -2966,18 +2951,6 @@ function StillScenes() {
             <span className={`${homeStyles.scrollCueEcho} ${homeStyles.scrollCueEcho1}`} aria-hidden="true">⌄</span>
             <span className={`${homeStyles.scrollCueEcho} ${homeStyles.scrollCueEcho2}`} aria-hidden="true">⌄</span>
           </button>
-
-          {/*
-            Scaffolding, not furniture: a readout to point at while the rest of
-            the timeline is being built. Delete this block and its styles when the
-            sequence is finished.
-          */}
-          <div className={`${styles.readout} ${styles.introLate}`} aria-hidden="true">
-            <span ref={readoutValueRef} className={styles.readoutValue}>0.000</span>
-            <span ref={readoutSceneRef} className={styles.readoutScene}>
-              {`scene 1/${SCENES.length} · ${SCENES[0].name}`}
-            </span>
-          </div>
         </div>
       </section>
 

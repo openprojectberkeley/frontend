@@ -5,6 +5,7 @@ import reportWebVitals from './reportWebVitals';
 import { hydrate, render } from "react-dom";
 import { applyLiteClass, isLite } from './components/liteMode';
 import { endHomeIntro } from './components/homeIntro';
+import { snapshotLayout } from './components/snapshotLayout';
 
 applyLiteClass();
 // No opening in lite mode. index.html already leaves it out; this is for the
@@ -27,10 +28,16 @@ const currentRoute = normalizePath(window.location.pathname);
 const snapshotLite = rootElement
   ?.querySelector('[data-snapshot-route]')
   ?.getAttribute('data-snapshot-lite');
+// Likewise a snapshot taken at another width or motion preference: hydrate
+// would keep its layout - see snapshotLayout.js.
+const snapshotLayoutKey = rootElement
+  ?.querySelector('[data-snapshot-route]')
+  ?.getAttribute('data-snapshot-layout');
 const shouldHydrate =
   rootElement.hasChildNodes() &&
   normalizePath(snapshotRoute) === currentRoute &&
-  snapshotLite === (isLite ? '1' : '0');
+  snapshotLite === (isLite ? '1' : '0') &&
+  snapshotLayoutKey === snapshotLayout();
 
 if (shouldHydrate) {
   hydrate(<App />, rootElement);

@@ -3,34 +3,43 @@ import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion
 import styles from "../css/TeamCarousel.module.css";
 import { useScrambleSwap } from './ScrambleText';
 import { carouselSemesters } from '../data/teamCarousel';
-import { layerDepth, scrollAtTopExit, useFlatPhoto, useParallax } from './parallaxLayers';
+import { layerDepth, layerSources, photoSource, scrollAtTopExit, useFlatPhoto, useParallax } from './parallaxLayers';
 
 /*
  * Each semester's photo comes as a stack of parallax layers - layer1 the
  * background, each higher layer a cut-out that sits in front of the one
  * before - in images/about/<semester>/carousel_<code>/. The pages load the
- * WebP copies; the PNGs beside them are the sources. Beside the folder is
- * carousel.jpg, the flat photo they were cut from, at the same size - what
- * lite mode and reduced motion get (see parallaxLayers). The semesters, and
+ * WebP copies; the PNGs are the sources. Beside the folder is carousel.jpg,
+ * the flat photo they were cut from, at the same size - what lite mode, so
+ * every phone, and reduced motion get (see parallaxLayers). Each comes with
+ * smaller copies beside it, for phones (see photoSource). The semesters, and
  * how each one's photo sits, are in data/teamCarousel.js.
  */
-const layerFiles = require.context('../images/about', true, /carousel_\w+\/layer\d+\.webp$/);
-const flatFiles = require.context('../images/about', true, /^\.\/\w+\/carousel\.jpg$/);
-const layersFor = (semester) => layerFiles
-  .keys()
-  .filter((key) => key.startsWith(`./${semester}/`))
-  .sort((x, y) => Number(x.match(/layer(\d+)/)[1]) - Number(y.match(/layer(\d+)/)[1]))
-  .map((key) => layerFiles(key));
+const layerFiles = require.context(
+  '../images/about',
+  true,
+  /carousel_\w+\/(layer\d+(-\d+w)?\.webp|variants\.json)$/,
+);
+const flatFiles = require.context('../images/about', true, /^\.\/\w+\/(carousel(-\d+w)?\.jpg|variants\.json)$/);
+const layersFor = (semester) => layerSources(layerFiles, `./${semester}/`);
+
+/*
+ * How wide a photo is drawn, for the srcset: the card is the screen's width,
+ * and the layers - and the flat photo, drawn as one - are 6% bigger again,
+ * more for a shifted or zoomed photo (see .carouselLayer's --layer-scale):
+ * 110vw covers them all.
+ */
+const PHOTO_SIZES = '110vw';
 
 // "Spring 2026" -> images/about/spring2026/.
 const semesters = carouselSemesters.map((semester) => {
   const folder = semester.label.toLowerCase().replace(/\s+/g, '');
-  const flat = flatFiles.keys().find((key) => key === `./${folder}/carousel.jpg`);
+  const flat = `./${folder}/carousel.jpg`;
 
   return {
     ...semester,
     layers: layersFor(folder),
-    flat: flat ? flatFiles(flat) : null,
+    flat: flatFiles.keys().includes(flat) ? photoSource(flatFiles, flat) : null,
   };
 });
 
@@ -518,9 +527,11 @@ export default function TeamCarousel() {
     const count = flat ? 1 : semester.layers.length;
     const back = flat ? 1 : backCount(semester);
     const sources = flat ? [semester.flat] : semester.layers;
-    const layer = (src, depth) => (
+    const layer = ({ src, srcSet }, depth) => (
       <img
         key={src}
+        sizes={srcSet ? PHOTO_SIZES : undefined}
+        srcSet={srcSet}
         src={src}
         alt=""
         className={styles.carouselLayer}

@@ -4,6 +4,7 @@ import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import AnimatedRoutes from './components/AnimatedRoutes';
 import { isLite } from './components/liteMode';
+import { snapshotLayout } from './components/snapshotLayout';
 
 function SnapshotRouteMarker() {
   const location = useLocation();
@@ -12,6 +13,7 @@ function SnapshotRouteMarker() {
     <div
       data-snapshot-route={location.pathname}
       data-snapshot-lite={isLite ? '1' : '0'}
+      data-snapshot-layout={snapshotLayout()}
       style={{ display: 'none' }}
       aria-hidden="true"
     />

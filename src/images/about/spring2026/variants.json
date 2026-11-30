@@ -1,0 +1,10 @@
+{
+  "carousel.jpg": {
+    "width": 2000,
+    "height": 1040,
+    "widths": [
+      1000,
+      1400
+    ]
+  }
+}

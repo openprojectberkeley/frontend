@@ -1,0 +1,19 @@
+{
+  "banner.jpg": {
+    "width": 2400,
+    "height": 1000,
+    "widths": [
+      1000,
+      1400,
+      2000
+    ]
+  },
+  "carousel.jpg": {
+    "width": 2000,
+    "height": 1333,
+    "widths": [
+      1000,
+      1400
+    ]
+  }
+}

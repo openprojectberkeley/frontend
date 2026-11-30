@@ -34,6 +34,52 @@ export const layerDepth = (depth, count) =>
   count > 1 ? PARALLAX_BACK + (1 - PARALLAX_BACK) * (depth / (count - 1)) : 0;
 
 /*
+ * A photo - a layer, or a flat photo - as an <img>'s { src, srcSet }, for
+ * `key`, its key in `files`, a require.context that also holds the smaller
+ * copies beside it and their folder's variants.json: <name>-<width>w.<ext>,
+ * for phones, and the full size's own width - see
+ * scripts/generate-photo-variants.js. A photo without them gets the full size
+ * alone, srcSet undefined.
+ *
+ * Every copy is the one photo at one scale, so whichever the browser picks,
+ * a photo's layers still line up, and the flat photo is framed as they are:
+ * they are sized by the frame, not by their pixels.
+ */
+export function photoSource(files, key) {
+  const keys = files.keys();
+  const src = files(key);
+  const slash = key.lastIndexOf('/');
+  const name = key.slice(slash + 1);
+  const infoKey = `${key.slice(0, slash)}/variants.json`;
+  const info = keys.includes(infoKey) ? files(infoKey)[name] : null;
+  const smaller = (info?.widths ?? [])
+    .map((width) => [key.replace(/(\.\w+)$/, `-${width}w$1`), width])
+    .filter(([variant]) => keys.includes(variant));
+
+  return {
+    src,
+    srcSet: smaller.length
+      ? [...smaller.map(([variant, width]) => `${files(variant)} ${width}w`), `${src} ${info.width}w`].join(', ')
+      : undefined,
+  };
+}
+
+/*
+ * A photo's layers, back to front, as photoSources, from `files`, a
+ * require.context over the photo's folder - or over a tree of them, `folder`
+ * the start of the keys wanted, as './fall2026/'.
+ */
+export function layerSources(files, folder = './') {
+  const number = (key) => Number(key.match(/layer(\d+)\.webp$/)[1]);
+
+  return files
+    .keys()
+    .filter((key) => key.startsWith(folder) && /\/layer\d+\.webp$/.test(key))
+    .sort((a, b) => number(a) - number(b))
+    .map((key) => photoSource(files, key));
+}
+
+/*
  * Where a frame's centre sits from the window's, -1 with it a frame below the
  * window to 1 with it gone off the top, for the frame's top `top` from the
  * window's top and its height `height`.

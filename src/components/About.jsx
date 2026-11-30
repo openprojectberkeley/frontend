@@ -8,19 +8,29 @@ import { ScrambleRuns } from './ScrambleText';
 import useInViewOnce from './useInViewOnce';
 import { INTRO, INTRO_MARKS } from '../data/clubPipeline';
 import StarField, { useStarParallax } from './StarField';
-import { layerDepth, useFlatPhoto, useParallax } from './parallaxLayers';
-import bannerFlat from '../images/about/fall2026/banner.jpg';
-import bannerRoom from '../images/about/fall2026/banner_fa26/layer1.webp';
-import bannerPeople from '../images/about/fall2026/banner_fa26/layer2.webp';
-import bannerSeats from '../images/about/fall2026/banner_fa26/layer3.webp';
+import { layerDepth, layerSources, photoSource, useFlatPhoto, useParallax } from './parallaxLayers';
 
 /*
  * The cover's photo as parallax layers, back to front - the empty lecture
- * hall, the club, the rows of seats in front of them - and banner.jpg beside
- * them, the flat photo they were cut from, framed the same, for lite mode and
- * reduced motion (see parallaxLayers).
+ * hall, the club, the rows of seats in front of them - and banner.jpg, the
+ * flat photo they were cut from, framed the same, for lite mode (so every
+ * phone) and reduced motion (see parallaxLayers). Each comes with smaller
+ * copies beside it, for phones (see photoSource).
  */
-const BANNER_LAYERS = [bannerRoom, bannerPeople, bannerSeats];
+const BANNER_LAYERS = layerSources(
+  require.context('../images/about/fall2026/banner_fa26', false, /^\.\/(layer\d+(-\d+w)?\.webp|variants\.json)$/),
+);
+const BANNER_FLAT = photoSource(
+  require.context('../images/about/fall2026', false, /^\.\/(banner(-\d+w)?\.jpg|variants\.json)$/),
+  './banner.jpg',
+);
+
+/*
+ * How wide the photo is drawn, for the srcset: the banner's width, or on a
+ * phone the 220px it is held at least times the photo's 2.4:1 - 528px - and
+ * 6% bigger again (see .aboutBannerLayer).
+ */
+const BANNER_SIZES = '(max-width: 528px) 560px, 106vw';
 /*
  * The intro is typed in with the scramble once the section is reached: long,
  * so slower than the apply page's lines, with a short scrambling edge.
@@ -71,7 +81,7 @@ function AboutBanner() {
   const bannerRef = useRef(null);
   const flat = useFlatPhoto();
   const parallax = useParallax(bannerRef, flat);
-  const sources = flat ? [bannerFlat] : BANNER_LAYERS;
+  const sources = flat ? [BANNER_FLAT] : BANNER_LAYERS;
 
   return (
     <div
@@ -81,9 +91,11 @@ function AboutBanner() {
       onPointerLeave={parallax.onPointerLeave}
     >
       <div className={styles.aboutBannerPhoto} role="img" aria-label={BANNER_ALT}>
-        {sources.map((src, depth) => (
+        {sources.map(({ src, srcSet }, depth) => (
           <img
             key={src}
+            sizes={srcSet ? BANNER_SIZES : undefined}
+            srcSet={srcSet}
             src={src}
             alt=""
             className={styles.aboutBannerLayer}

@@ -210,7 +210,7 @@
  * growing and shrinking as it is typed only ever moves its ends.
  *
  * Over the idle reel and the pointer's blob canvas, which are both at z-index
- * 0, and under the readout. Leaves with the button - the component gives it
+ * 0. Leaves with the button - the component gives it
  * .ctaGone at the same moment - on the same blur-and-fade, so no opacity is
  * set here for .ctaGone to have to beat.
  */
@@ -449,7 +449,7 @@
   animation-name: introFade;
 }
 
-/* Last of all: the scroll cue and the readout. Backwards only, so once in,
+/* Last of all: the scroll cue and the tagline. Backwards only, so once in,
    the cue's own opacity - written off the playhead - is its own again. */
 :global(html.op-intro) .introLate {
   animation: introFade 500ms ease-out 1900ms backwards;
@@ -1901,8 +1901,8 @@
  * off both sides rather than meeting the edges in a visible corner.
  *
  * It sits above everything belonging to the dark scene - the bubbles, the mark
- * - and below everything that carries on into the light: the arc, its heading
- * and the readout.
+ * - and below everything that carries on into the light: the arc and its
+ * heading.
  *
  * Two elements are cut to this shape and travel on it, not one: the paper
  * itself, and the grid printed on it. The grid cannot be the paper's own child
@@ -2851,46 +2851,6 @@
   will-change: transform;
 }
 
-/*
- * Scaffolding. A readout of the scroll position so the timeline can be talked
- * about by number while the rest of it is built. Delete with the block in
- * ImmersiveHero that renders it.
- */
-.readout {
-  position: absolute;
-  right: clamp(0.75rem, 2vw, 1.5rem);
-  bottom: clamp(0.75rem, 2vw, 1.5rem);
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 6px;
-  background-color: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
-  color: rgba(255, 255, 255, 0.75);
-  font-size: 12px;
-  line-height: 1.3;
-  user-select: none;
-  pointer-events: none;
-}
-
-.readoutValue {
-  font-size: 18px;
-  font-weight: 700;
-  /* The digits change every frame, so they get a fixed box each and the number
-     stops jittering sideways as it counts. */
-  font-variant-numeric: tabular-nums;
-  color: #5EC8FF;
-}
-
-.readoutScene {
-  opacity: 0.7;
-  white-space: nowrap;
-}
-
 .srOnly {
   position: absolute;
   width: 1px;
@@ -2939,7 +2899,7 @@
  *
  * At 9: over everything the stage paints, moments included, whose layers run
  * to 8 - the stage is sticky with no z-index of its own, so its children stack
- * against this directly - and under the scaffolding readout at 10.
+ * against this directly.
  */
 .about {
   position: relative;
@@ -3688,12 +3648,6 @@
      logos are seen whole, then gone by four fifths, so none of it is left to
      slide out past the header. */
   opacity: clamp(0, calc((0.8 - var(--arc-leave, 0)) / 0.4), 1);
-}
-
-:global(html.op-lite) .readout {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  background-color: rgba(0, 0, 0, 0.8);
 }
 
 /*

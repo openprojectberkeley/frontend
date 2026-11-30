@@ -1,0 +1,34 @@
+{
+  "layer1.webp": {
+    "width": 1728,
+    "height": 726,
+    "widths": [
+      1000,
+      1400
+    ]
+  },
+  "layer2.webp": {
+    "width": 1728,
+    "height": 726,
+    "widths": [
+      1000,
+      1400
+    ]
+  },
+  "layer3.webp": {
+    "width": 1728,
+    "height": 726,
+    "widths": [
+      1000,
+      1400
+    ]
+  },
+  "layer4.webp": {
+    "width": 1728,
+    "height": 726,
+    "widths": [
+      1000,
+      1400
+    ]
+  }
+}
