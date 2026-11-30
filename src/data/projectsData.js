@@ -24,12 +24,6 @@ export const sectionInfo = {
   }
 };
 
-export const projectTypes = [
-  "Full-Stack Applications: web and mobile software products",
-  "Data & Analytics: AI chatbots, machine learning pipelines, dashboards",
-  "Systems & Internal Tools: APIs, backend design, automation"
-];
-
 /*
  * What goes in a project, in the files in ./projects.
  *

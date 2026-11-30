@@ -278,7 +278,17 @@
     display: inline-block;
     padding: 0 0.15em;
     margin: 0 -0.15em;
-    visibility: hidden;
+}
+
+/*
+ * Held back as see-through letters rather than hidden: still there to the
+ * browser's find-in-page, which skips hidden text - so anyone on the page can
+ * be found before their card has been scrolled to, and finding them brings
+ * the card in, which plays the wipe. Everything inside too, for the links.
+ */
+.flash,
+.flash * {
+    -webkit-text-fill-color: transparent;
 }
 
 .flashLater {
@@ -292,11 +302,11 @@
     content: '';
     background: var(--hl, #F9C12C);
     clip-path: inset(0 100% 0 0);
-    visibility: visible;
 }
 
-.inView .flash {
-    animation: flashTextIn 1ms linear calc(var(--flash-at) + var(--flash-in) * 0.65) both;
+.inView .flash,
+.inView .flash * {
+    animation: flashTextIn 1ms step-start calc(var(--flash-at) + var(--flash-in) * 0.65) forwards;
 }
 
 .inView .flash::before {
@@ -337,12 +347,8 @@
 }
 
 @keyframes flashTextIn {
-    from {
-        visibility: hidden;
-    }
-
     to {
-        visibility: visible;
+        -webkit-text-fill-color: currentcolor;
     }
 }
 
@@ -356,10 +362,12 @@
     }
 
     /* Shown at once: the flash's keyframes would otherwise still hold the
-       name hidden until they had played. */
+       name see-through until they had played. */
     .flash,
-    .inView .flash {
-        visibility: visible;
+    .flash *,
+    .inView .flash,
+    .inView .flash * {
+        -webkit-text-fill-color: currentcolor;
         animation: none;
     }
 
@@ -555,8 +563,10 @@
 /* Lite mode: the names and titles are there as the card comes in, with no
    bar wiping across them - as for reduced motion. */
 :global(html.op-lite) .flash,
-:global(html.op-lite) .inView .flash {
-    visibility: visible;
+:global(html.op-lite) .flash *,
+:global(html.op-lite) .inView .flash,
+:global(html.op-lite) .inView .flash * {
+    -webkit-text-fill-color: currentcolor;
     animation: none;
 }
 

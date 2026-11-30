@@ -31,30 +31,6 @@
   color: #FAF3E0;
 }
 
-.projectTypesList {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
-}
-
-.projectTypesList li {
-  font-size: clamp(0.875rem, 2vw, 1rem);
-  color: rgba(255, 255, 255, 0.85);
-  position: relative;
-  padding-left: 16px;
-}
-
-.projectTypesList li::before {
-  content: "•";
-  position: absolute;
-  left: 0;
-  color: white;
-}
-
 /* The list on the left and, staying in view beside it as it scrolls, the project
    picked on the right, half each. Too narrow for that, the project goes above. */
 .projectsLayout {

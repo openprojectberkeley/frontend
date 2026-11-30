@@ -14,7 +14,7 @@ import { FixedStarField } from './StarField';
 import ProjectDetail, { CoffeeChatBadge, ProjectDifficulty, ScrambleSwap } from './ProjectDetail';
 import ProjectFilters, { NO_FILTERS, matchesFilters } from './ProjectFilters';
 import { ScrambleRuns } from './ScrambleText';
-import { projectAnchor, projectsBySemester, sectionInfo, projectTypes, sectionOrder, logosFirst, inPageOrder, hasSections } from '../data/projectsData';
+import { projectAnchor, projectsBySemester, sectionInfo, sectionOrder, logosFirst, inPageOrder, hasSections } from '../data/projectsData';
 import { CURRENT_SEMESTER } from '../data/site';
 
 /* Rows that come into view together start a beat apart. */
@@ -341,11 +341,6 @@ export default function Projects() {
           <h1 className={styles.pageTitle}>
             <ScrambleSwap text={`${semester} Projects`} instant={reducedMotion} />
           </h1>
-          <ul className={styles.projectTypesList}>
-            {projectTypes.map((type, index) => (
-              <li key={index}>{type}</li>
-            ))}
-          </ul>
         </header>
       </div>
 
