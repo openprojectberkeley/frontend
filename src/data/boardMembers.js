@@ -3,7 +3,7 @@ import placeholder from "../images/about/person-placeholder.svg";
 // Exec
 import mia from "../images/about/fall2026/mia.thumb.jpg";
 import jenny from "../images/about/fall2026/jenny.thumb.jpg";
-import anupriya from "../images/about/spring2025/anupriya.thumb.jpg";
+import anupriya from "../images/about/fall2026/anupriya.thumb.jpg";
 import anupriya_hover from "../images/about/fall2026/anupriya_hover.thumb.jpg";
 import chad from "../images/about/fall2026/chad.thumb.jpg";
 import christopher from "../images/about/fall2026/christopher.thumb.jpg";
