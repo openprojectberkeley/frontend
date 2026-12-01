@@ -8,6 +8,7 @@ import anupriya_hover from "../images/about/fall2026/anupriya_hover.thumb.jpg";
 import chad from "../images/about/fall2026/chad.thumb.jpg";
 import christopher from "../images/about/fall2026/christopher.thumb.jpg";
 import ganesh from "../images/about/fall2026/ganesh.thumb.jpg";
+import ganesh_hover from "../images/about/fall2026/ganesh_hover.thumb.jpg";
 import ashleyl from "../images/about/spring2026/ashleyl.thumb.jpg";
 import annie from "../images/about/fall2026/annie.thumb.jpg";
 import ashleyi from "../images/about/fall2026/ashleyi.thumb.jpg";
@@ -189,6 +190,7 @@ export const board = [
         name: "Ganesh Karayi",
         title: "VP of Projects",
         image: ganesh,
+        hoverImage: ganesh_hover,
         major: "Applied Math, Data Science",
         year: "Junior",
         link: "https://www.linkedin.com/in/ganesh-karayi/"
