@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/static/css/main.be9c16c2.css",
-    "main.js": "/static/js/main.07f05b0c.js",
+    "main.js": "/static/js/main.3e40c396.js",
     "static/js/880.d043afb2.chunk.js": "/static/js/880.d043afb2.chunk.js",
     "static/js/453.655fe70d.chunk.js": "/static/js/453.655fe70d.chunk.js",
     "static/js/408.f5a09b94.chunk.js": "/static/js/408.f5a09b94.chunk.js",
@@ -116,6 +116,7 @@
     "static/media/squid_game_4-17-26_2-poster.jpg": "/static/media/squid_game_4-17-26_2-poster.1b798dd172313c15dfbe.jpg",
     "static/media/neoquest.jpg": "/static/media/neoquest.1a21e7b6576c0f0bba97.jpg",
     "static/media/PaperMono-Variable.woff2": "/static/media/PaperMono-Variable.0ff7d548a49a4216b601.woff2",
+    "static/media/ashleyi_hover.thumb.jpg": "/static/media/ashleyi_hover.thumb.6c937ecd1c16a3ccdaf8.jpg",
     "static/media/bday_4-11-26_1.jpg": "/static/media/bday_4-11-26_1.79026a17b3e7e7e37d92.jpg",
     "static/media/trinket.jpg": "/static/media/trinket.e60e3537b7d97eaf3023.jpg",
     "static/media/linkedin.png": "/static/media/linkedin.5a45cc9951ec3b0a4b25.png",
@@ -305,13 +306,13 @@
     "static/media/coffee-cup.svg": "/static/media/coffee-cup.24bc7d101a2cfd03492ea26967fa87c3.svg",
     "static/media/person-placeholder.svg": "/static/media/person-placeholder.56faf8e558c7bfedbad966a4aa2ebf29.svg",
     "main.be9c16c2.css.map": "/static/css/main.be9c16c2.css.map",
-    "main.07f05b0c.js.map": "/static/js/main.07f05b0c.js.map",
+    "main.3e40c396.js.map": "/static/js/main.3e40c396.js.map",
     "880.d043afb2.chunk.js.map": "/static/js/880.d043afb2.chunk.js.map",
     "453.655fe70d.chunk.js.map": "/static/js/453.655fe70d.chunk.js.map",
     "408.f5a09b94.chunk.js.map": "/static/js/408.f5a09b94.chunk.js.map"
   },
   "entrypoints": [
     "static/css/main.be9c16c2.css",
-    "static/js/main.07f05b0c.js"
+    "static/js/main.3e40c396.js"
   ]
 }
