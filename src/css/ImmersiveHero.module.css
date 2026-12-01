@@ -2195,6 +2195,16 @@
 }
 
 /*
+ * Where the drift is on the scroll timeline instead (see scrubGrid in
+ * ImmersiveHero): the layer itself steps up a whole device pixel at a time and
+ * drops back a cell each time it has risen one, so it runs a cell further down
+ * than its box to have ruling to rise into.
+ */
+.grid[data-scrubbed] {
+  bottom: calc(-1 * var(--cell));
+}
+
+/*
  * The tagline printed on the paper, small and so faint it is only just there,
  * running the whole width: "Experience for all." starts on the page's left
  * margin and the phrases repeat out past both edges - see PAPER_TAGLINE_*.

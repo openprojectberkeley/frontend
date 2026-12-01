@@ -477,6 +477,12 @@ const ABOUT_COPY_LEAD = 0.12;
 const ABOUT_COPY_AT = ABOUT_AT - ABOUT_COPY_LEAD;
 const ABOUT_OVERLAP = TIMELINE_END - ABOUT_COPY_AT;
 const ABOUT_WIPE_OVER = 0.5;
+/* The black's travel, eased out, so it leads from the first frame. */
+const aboutWipeAt = (playhead) => {
+  const wipe = clamp01((playhead - ABOUT_COPY_AT) / ABOUT_WIPE_OVER);
+
+  return 1 - (1 - wipe) * (1 - wipe);
+};
 /*
  * The call to apply rides the stage rather than the page, so it can outrun
  * the scroll: it sets off from JOIN_RISE_FROM of a screen below the middle a
@@ -716,6 +722,785 @@ const BUBBLES = [
 ];
 
 /*
+ * Scene two's numbers at a playhead, for render and for the scroll timeline
+ * below alike, so the two cannot come to disagree.
+ */
+const easeBoth = (t) => t * t * (3 - 2 * t);
+/* How far through the bubbles' rise, linear. */
+const riseAt = (playhead) => clamp01((playhead - ZOOM_END) / (BUBBLE_RISE_END - ZOOM_END));
+/* The stars fading up over the opening of the scene. */
+const starsInAt = (playhead) => easeBoth(clamp01((playhead - STARS_AT) / STARS_OVER));
+/* The white sheet rising over the dark - which is also the stars' end. */
+const sheetAt = (playhead) => easeBoth(clamp01((playhead - SHEET_AT) / SHEET_OVER));
+
+/*
+ * Scene two on the browser's own scroll timeline, where there is one.
+ *
+ * The page goes on scrolling as a page; what moves with it - the stars, the
+ * bubbles, the rocket, the swirl, the field's fade - is handed to the browser
+ * as keyframes against a timeline of the section's scroll, and the browser
+ * moves them on its compositor, in step with the scroll itself. Written from
+ * render, every frame, they could only move as often as the page's script
+ * got a frame: on a busy or slow machine the scroll went on and they stayed
+ * behind it, which was the lag. And as custom properties, every one written
+ * restyled the seventy stars and the flock under it.
+ *
+ * The keyframes are the same numbers render works out, sampled at playheads
+ * and placed where those playheads fall in the scroll - so on a narrow window,
+ * whose scenes take less scroll stretch by stretch (NARROW_SCROLL), each
+ * stretch's edge is a keyframe of its own and the motion keeps its rate
+ * change exactly where render has it.
+ *
+ * Without ViewTimeline (Firefox, older Safari), render writes the properties
+ * as it always did and the stylesheet reads them.
+ */
+const SCROLL_DRIVEN = typeof window !== 'undefined' && typeof window.ViewTimeline === 'function';
+
+/* The properties the timeline carries instead of render, where it can. */
+const SCROLL_DRIVEN_VARS = new Set(
+  SCROLL_DRIVEN
+    ? [
+        '--rise',
+        '--bubble-gate',
+        '--stars',
+        '--zoom',
+        '--zoom-dx',
+        '--zoom-dy',
+        '--word-opacity',
+        '--disc-drift',
+        '--travel',
+        '--community-pre',
+        '--moments-lift',
+        '--arc',
+        '--arc-grow',
+        '--arc-rise',
+        '--arc-leave',
+        '--title-exit',
+        '--where-exit',
+        '--about-wipe',
+        '--join-rise',
+      ]
+    : [],
+);
+
+/*
+ * Playheads to keyframe at between `from` and `to`: both ends, every
+ * stretch edge between them on a narrow window, any `extra` inside, and every
+ * `step` for a curve, which is followed in straight lines that close.
+ */
+function scrubPoints(from, to, narrow, { step = 0, extra = [] } = {}) {
+  const points = new Set([from, to]);
+
+  if (narrow) {
+    NARROW_SPANS.forEach(({ to: edge }) => {
+      if (edge > from && edge < to) points.add(edge);
+    });
+  }
+
+  extra.forEach((point) => {
+    if (point > from && point < to) points.add(point);
+  });
+
+  if (step) {
+    for (let point = from + step; point < to - step / 2; point += step) points.add(point);
+  }
+
+  return [...points].sort((a, b) => a - b);
+}
+
+/*
+ * Plays `frameAt(playhead)` against the section's scroll: one keyframe per
+ * point, each at the share of the pinned scroll its playhead sits at. Held at
+ * either end outside them, as render's clamps hold.
+ */
+function scrub(element, timeline, narrow, points, frameAt, end = TIMELINE_END) {
+  const total = playheadToScroll(TIMELINE_END, narrow);
+  /*
+   * Keyframed from end to end of the timeline. A first keyframe later than 0,
+   * or a last one short of 1, has the gap filled from the element's own
+   * stylesheet value - which, with render no longer writing the properties,
+   * is the scene's starting pose, and the flock would sink back to it.
+   *
+   * `end` carries one past the end of the pinned scroll, for a move render
+   * goes on with after the stage has let go: the range runs on by as much.
+   */
+  const span = playheadToScroll(end, narrow);
+  const ends = [0, ...points.filter((point) => point > 0 && point < end), end];
+  const keyframes = ends.map((playhead) => ({
+    offset: clamp01(playheadToScroll(playhead, narrow) / span),
+    ...frameAt(playhead),
+  }));
+
+  return element.animate(keyframes, {
+    timeline,
+    rangeStart: 'contain 0%',
+    rangeEnd: span > total ? `contain ${((span / total) * 100).toFixed(5)}%` : 'contain 100%',
+    fill: 'both',
+    easing: 'linear',
+  });
+}
+
+/* The rise as a number for a calc(), short enough to read in DevTools. */
+const riseText = (playhead) => riseAt(playhead).toFixed(5);
+
+/* Scene two's elements in `stage`, onto `timeline`. Returns the animations. */
+function scrubSceneTwo(stage, timeline, narrow) {
+  const rise = scrubPoints(ZOOM_END, BUBBLE_RISE_END, narrow, {
+    extra: [ZOOM_END + GATE_RISE * (BUBBLE_RISE_END - ZOOM_END)],
+  });
+  /* The swirl's fade tops out at a tenth of the way less a little - see .swirl. */
+  const swirl = scrubPoints(ZOOM_END, BUBBLE_RISE_END, narrow, {
+    extra: [ZOOM_END + 0.085 * (BUBBLE_RISE_END - ZOOM_END)],
+  });
+  const field = scrubPoints(STARS_AT, SHEET_AT + SHEET_OVER, narrow, {
+    step: 0.02,
+    extra: [STARS_AT + STARS_OVER, SHEET_AT],
+  });
+  const all = (key) => Array.from(stage.querySelectorAll(`.${CSS.escape(styles[key])}`));
+  const animations = [];
+
+  all('star').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, rise, (playhead) => ({
+        transform: `translate(-50%, -50%) translateY(calc(var(--pad, 20vh) - ${riseText(playhead)} * var(--speed, 120vh)))`,
+      })),
+    );
+  });
+
+  all('bubble').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, rise, (playhead) => ({
+        transform: `translate(-50%, -50%) translateY(calc(var(--pad, 20vh) - ${riseText(playhead)} * var(--speed, 200vh)))`,
+        opacity: clamp01(riseAt(playhead) / GATE_RISE).toFixed(4),
+      })),
+    );
+  });
+
+  /* Its opacity stays the stylesheet's: it fades with its copy - see .bubbleImage. */
+  all('bubbleImage').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, rise, (playhead) => ({
+        transform: `translate(0, -50%) translateY(calc(${riseText(playhead)} * var(--speed, 200vh) * 0.12))`,
+      })),
+    );
+  });
+
+  all('swirl').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, swirl, (playhead) => ({
+        transform: `translateX(-50%) translateY(${(riseAt(playhead) * -90).toFixed(4)}vh)`,
+        opacity: Math.min(riseAt(playhead) * 10, 0.85).toFixed(4),
+      })),
+    );
+  });
+
+  all('starField').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, field, (playhead) => ({
+        opacity: (starsInAt(playhead) * (1 - sheetAt(playhead))).toFixed(4),
+      })),
+    );
+  });
+
+  return animations;
+}
+
+/*
+ * Scene five on the scroll timeline - see SCROLL_DRIVEN: the mission panel
+ * coming up and the moments passing, and scene six's lift carrying the
+ * moments out of the copy's way.
+ *
+ * On the `translate` property rather than `transform`. Each element's
+ * transform already holds what is its own - the panel's centring, a card's
+ * stagger, depth and drift against the pointer - and `translate` is applied
+ * outside all of it, a plain shift on the screen, which is just what
+ * --community-pre, --travel and --moments-lift added in there. So the
+ * stylesheet's transforms stay as they are, with those three at their
+ * defaults of nothing.
+ *
+ * In vh, which is the stage's own height, so nothing here needs measuring.
+ * Run on to where the travel's coast ends, a fifth of a screen past the end
+ * of the timeline, as render's travel does.
+ */
+const PAN_END = PAN_AT + PAN_OVER;
+
+function scrubSceneFive(stage, timeline, narrow) {
+  const coastAt = PAN_END - PAN_SETTLE;
+  const travelPoints = [
+    ...scrubPoints(0, coastAt, narrow, { extra: [PAN_AT] }),
+    ...scrubPoints(coastAt, PAN_END, narrow, { step: 0.025 }).slice(1),
+  ];
+  const liftPoints = scrubPoints(ABOUT_AT, ABOUT_AT + MOMENTS_LIFT_RAMP, narrow, { step: 0.025 });
+  const momentPoints = [...new Set([...travelPoints.filter((point) => point >= PAN_AT), ...liftPoints])].sort(
+    (a, b) => a - b,
+  );
+  const vh = (screens) => `${(screens * 100).toFixed(4)}vh`;
+  const all = (key) => Array.from(stage.querySelectorAll(`.${CSS.escape(styles[key])}`));
+  const animations = [];
+
+  all('community').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, travelPoints, (playhead) => ({
+        translate: `0px ${vh(Math.max(0, PAN_AT - playhead) - panScreens(playhead))}`,
+      }), PAN_END),
+    );
+  });
+
+  /* Each card at its own depth: the travel times its z, the lift the same
+     for all of them - see .moment. */
+  all('moment').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, momentPoints, (playhead) => ({
+        translate: `0px calc(${vh(-panScreens(playhead))} * var(--z, 1) + ${vh(-momentsLift(playhead))})`,
+      }), PAN_END),
+    );
+  });
+
+  return animations;
+}
+
+/*
+ * Scene six on the scroll timeline - see SCROLL_DRIVEN: the black wiping up
+ * behind the moments, the call to apply rising to the middle, and the copy's
+ * stars - their parallax against the copy, and their cut at the black's edge.
+ *
+ * The copy is not in the stage. It is the next thing on the page and goes up
+ * with the scroll itself, so where it is on the screen is where it is on the
+ * page less the scroll - measured once, here, rather than read every frame -
+ * and the stars' two numbers follow from that. Both run on past the end of
+ * the pinned scroll, as the page does, to well beyond its foot.
+ */
+const PAGE_END = TIMELINE_END + 3;
+
+function scrubSceneSix(stage, timeline, narrow, { about }) {
+  const all = (key, root = stage) => Array.from(root.querySelectorAll(`.${CSS.escape(styles[key])}`));
+  const height = stage.clientHeight;
+  const vh = height / 100;
+  const animations = [];
+
+  all('aboutWipe').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, scrubPoints(ABOUT_COPY_AT, ABOUT_COPY_AT + ABOUT_WIPE_OVER, narrow, { step: 0.01 }), (playhead) => ({
+        transform: `translateY(${((1 - aboutWipeAt(playhead)) * 100).toFixed(4)}%)`,
+      })),
+    );
+  });
+
+  all('joinRise').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, scrubPoints(JOIN_AT, TIMELINE_END, narrow, { step: 0.005 }), (playhead) => {
+        const rise = clamp01((playhead - JOIN_AT) / JOIN_RISE_OVER);
+
+        return { transform: `translateY(${((1 - rise) ** 3 * JOIN_RISE_FROM * 100).toFixed(4)}vh)` };
+      }),
+    );
+  });
+
+  if (!about) return animations;
+
+  /* Where the copy's top is on the screen, from its place on the page. */
+  const aboutTop = about.getBoundingClientRect().top + window.scrollY;
+  const scrolledAt = (playhead) => playheadToScroll(playhead, narrow) * height;
+  const topAt = (playhead) => aboutTop - scrolledAt(playhead);
+
+  /* The stars give back a share of the copy's travel - see .aboutStar. Not in
+     lite mode, where they hold still. A straight line in the scroll, so the
+     two ends are all of it. */
+  if (!isLite) {
+    all('aboutStar', about).forEach((element) => {
+      animations.push(
+        scrub(element, timeline, narrow, [], (playhead) => ({
+          transform: `translate(-50%, -50%) translateY(calc(${topAt(playhead).toFixed(3)}px * var(--lag, 0) * -1))`,
+        }), PAGE_END),
+      );
+    });
+  }
+
+  /*
+   * And cut off at the black's top edge: .aboutWipe starts 5vh above the
+   * stage and travels its own height, and the field starts ABOUT_STARS_REACH
+   * above the copy. The stage is pinned until the end of the timeline and
+   * goes up with the page after it.
+   */
+  const pinnedUntil = scrolledAt(TIMELINE_END);
+  const clipAt = (playhead) => {
+    const stageTop = Math.min(0, pinnedUntil - scrolledAt(playhead));
+    const wipeTop = stageTop - 5 * vh + (1 - aboutWipeAt(playhead)) * (height + 5 * vh);
+
+    return wipeTop - (topAt(playhead) - ABOUT_STARS_REACH * vh);
+  };
+  /* Straight lines between the bends, a curve through the wipe, and the
+     moment the cut first comes off nothing, found exactly. */
+  const bends = scrubPoints(0, PAGE_END, narrow, {
+    extra: [ABOUT_COPY_AT, ABOUT_COPY_AT + ABOUT_WIPE_OVER, TIMELINE_END],
+  });
+  const clipPoints = [...bends, ...scrubPoints(ABOUT_COPY_AT, ABOUT_COPY_AT + ABOUT_WIPE_OVER, narrow, { step: 0.01 })]
+    .sort((a, b) => a - b);
+
+  for (let index = 1; index < clipPoints.length; index += 1) {
+    let low = clipPoints[index - 1];
+    let high = clipPoints[index];
+
+    if ((clipAt(low) > 0) !== (clipAt(high) > 0)) {
+      for (let step = 0; step < 40; step += 1) {
+        const middle = (low + high) / 2;
+
+        if ((clipAt(middle) > 0) === (clipAt(low) > 0)) low = middle;
+        else high = middle;
+      }
+      clipPoints.push((low + high) / 2);
+    }
+  }
+
+  all('aboutStars', about).forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, [...new Set(clipPoints)].sort((a, b) => a - b), (playhead) => ({
+        clipPath: `inset(${Math.max(0, clipAt(playhead)).toFixed(3)}px 0px 0px 0px round 50% 50% 0px 0px / 4vh 4vh 0px 0px)`,
+      }), PAGE_END),
+    );
+  });
+
+  return animations;
+}
+
+/*
+ * The ruling on the paper, measured off the window: the small box snapped to
+ * whole device pixels and to a multiple of four of them, so the cell - four
+ * of it - lands on the same grid and the two rulings share their lines; the
+ * rule at least two device pixels. See render's grid for the why of each.
+ */
+function gridGeometry(stageWidth, stageHeight, dpr) {
+  const vmin = Math.min(stageWidth, stageHeight) / 100;
+  const subDevice = Math.round(Math.min(42, Math.max(26, 3.2 * vmin)) * dpr);
+  const sub = Math.max(4, Math.round(subDevice / 4) * 4) / dpr;
+  const hair = Math.max(2, Math.round(Math.max(1, 0.12 * vmin) * dpr)) / dpr;
+  const cell = sub * 4;
+  const landedDrift = SHEET_OVER * GRID_RATE * stageHeight;
+
+  return {
+    sub,
+    hair,
+    cell,
+    /* The major line the tagline on the paper stands on - see render. */
+    lineIndex: Math.round(((0.15 + PAPER_TAGLINE_LINE) * stageHeight + landedDrift) / cell),
+  };
+}
+
+/*
+ * The grid's drift on the scroll timeline - see SCROLL_DRIVEN - and the line
+ * printed on it, which keeps pace.
+ *
+ * The grid is shifted as a layer rather than through its tile: render's
+ * background-position repainted the whole paper every frame, from the sheet
+ * arriving to the end. Moved by its transform it is painted once. What
+ * .grid warns against - a hairline resampled between pixels - is kept out by
+ * moving it only in whole device pixels, exactly as render rounds: the drift
+ * goes in steps of one device pixel, each step half a pixel early, which is
+ * Math.round. And, as render takes it modulo a cell, the layer is a cell
+ * taller than its box and goes back down by a cell each time it has risen
+ * one - the tile repeats, so that is a step of nothing on the glass.
+ *
+ * A wide window only. A narrow one plays the timeline over less scroll,
+ * stretch by stretch, and the drift - which is the scroll's - would then
+ * fall between keyframes mid-pixel; render draws it there as it always has.
+ */
+function scrubGrid(stage, timeline, narrow) {
+  if (narrow) return [];
+
+  const height = stage.clientHeight;
+  const dpr = window.devicePixelRatio || 1;
+  const { cell, lineIndex } = gridGeometry(stage.clientWidth, height, dpr);
+  const pixels = Math.round(cell * dpr);
+  const rate = GRID_RATE * height;
+  /* Where the drift is `distance` - a straight line in the scroll. */
+  const playheadAt = (distance) => SHEET_AT + distance / rate;
+  const half = 0.5 / dpr;
+  /* Run on, a cell at a time, to beyond the foot of the page. */
+  const cells = Math.ceil(((PAGE_END - SHEET_AT) * rate + half) / cell);
+  const end = playheadAt(cells * cell - half);
+  const span = playheadToScroll(end, narrow);
+  const total = playheadToScroll(TIMELINE_END, narrow);
+  const offset = (playhead) => clamp01(playheadToScroll(playhead, narrow) / span);
+  const options = {
+    timeline,
+    rangeStart: 'contain 0%',
+    rangeEnd: `contain ${((span / total) * 100).toFixed(5)}%`,
+    fill: 'both',
+  };
+  const steps = (count) => `steps(${count}, jump-end)`;
+  const animations = [];
+
+  stage.querySelectorAll(`.${CSS.escape(styles.grid)}`).forEach((element) => {
+    const keyframes = [{ offset: 0, transform: 'translateY(0px)' }];
+
+    for (let index = 0; index < cells; index += 1) {
+      keyframes.push(
+        { offset: offset(playheadAt(index * cell - half)), transform: 'translateY(0px)', easing: steps(pixels) },
+        { offset: offset(playheadAt((index + 1) * cell - half)), transform: `translateY(${-cell}px)` },
+      );
+    }
+
+    element.setAttribute('data-scrubbed', '');
+    animations.push(element.animate(keyframes, options));
+    animations.push({ cancel: () => element.removeAttribute('data-scrubbed') });
+  });
+
+  stage.querySelectorAll(`.${CSS.escape(styles.paperTagline)}`).forEach((element) => {
+    const top = lineIndex * cell;
+    const text = (y) => `translateY(calc(${y.toFixed(3)}px - 100%))`;
+
+    animations.push(
+      element.animate(
+        [
+          { offset: 0, transform: text(top) },
+          { offset: offset(playheadAt(-half)), transform: text(top), easing: steps(pixels * cells) },
+          { offset: 1, transform: text(top - cells * cell) },
+        ],
+        options,
+      ),
+    );
+  });
+
+  return animations;
+}
+
+/* All of the speed at the start and none at the end - see render's easeOut. */
+const easeOutCubic = (t) => 1 - (1 - t) ** 3;
+
+/*
+ * Scene three's band, its heading and Where We Work at a playhead, for render
+ * and for the scroll timeline alike. `holderWidth` is the band's box as laid
+ * out and `stageHeight` the stage's: the band's stroke, and so where it lands
+ * and how far it has to rise to be gone, are measured in them.
+ *
+ * Two journeys, one after the other: down as it straightens, on the same
+ * curve, so the line lands low on the stage with the band's bottom edge at
+ * BAND_LAND; and then, from the moment it is flat, on up and out of the top at
+ * the reader's own rate. arcSettle is what takes the circle's centre onto the
+ * line; the drop then carries that line from the middle of the stage down to
+ * where it lands. The rise is the page being scrolled - a short run-up, then
+ * one stage height per screen - and stops once the band and a little more are
+ * past the top, which is what makes it gone rather than nearly gone.
+ */
+function bandAt(playhead, { holderWidth, stageHeight, narrow }) {
+  const arcRaw = clamp01((playhead - ARC_RETURN_AT) / ARC_RETURN_OVER);
+  const arc = easeOutCubic(arcRaw);
+  const grow = easeBoth(arcRaw);
+  const flat = easeBoth(clamp01((playhead - FLATTEN_AT) / FLATTEN_OVER));
+  const arcScale = 0.25 + grow * 0.75;
+  // The arc's box is 453.6 of its own units across, however wide it is drawn.
+  const unit = (holderWidth * arcScale) / 453.6;
+  const halfBand = (STROKE_WIDTH / 2) * unit;
+  const bandLandY = stageHeight * (narrow ? BAND_LAND_NARROW : BAND_LAND) - halfBand;
+  const arcSettle = flat * ARC_CENTRE_RISE * holderWidth * arcScale;
+  const drop = flat * (bandLandY - stageHeight / 2);
+  const since = Math.max(0, playhead - BAND_SCROLL_AT);
+  const riseMax = bandLandY + halfBand + ARC_EXIT_CLEAR;
+  const scrolled =
+    stageHeight *
+    (since <= BAND_SCROLL_RAMP ? (since * since) / (2 * BAND_SCROLL_RAMP) : since - BAND_SCROLL_RAMP / 2);
+  const bandRise = Math.min(riseMax, scrolled);
+
+  return {
+    arc,
+    grow,
+    flat,
+    unit,
+    halfBand,
+    bandLandY,
+    riseMax,
+    bandRise,
+    arcRise: arcSettle + drop - bandRise,
+    /* The heading moves with the band, by exactly as much, and stops a little
+       after it - it sits above the band, so it is off the top first. */
+    titleShift: drop - Math.min(riseMax + stageHeight * 0.25, scrolled),
+    /* Where We Work, under the band, goes up with it by as much again, and is
+       carried on for two more screens, since it is the last of the three to
+       leave. */
+    whereRise: Math.min(riseMax + stageHeight * 2, scrolled),
+  };
+}
+
+/* The playhead at which the band's rise has carried it `distance` up. */
+function bandRiseAt(distance, stageHeight) {
+  const screens = distance / stageHeight;
+  const since =
+    screens <= BAND_SCROLL_RAMP / 2 ? Math.sqrt(2 * BAND_SCROLL_RAMP * screens) : screens + BAND_SCROLL_RAMP / 2;
+
+  return BAND_SCROLL_AT + since;
+}
+
+/*
+ * Scene three on the scroll timeline - see SCROLL_DRIVEN: the band coming
+ * back, growing and spinning, dropping as it straightens and rising off the
+ * top; the heading, the way on to the projects and Where We Work going up
+ * with it; and the white sheet coming up over the dark, with the grid's edge
+ * keeping to the paper's.
+ *
+ * Render keeps what cannot be handed over: the band's geometry as it
+ * straightens and the logos riding it (SVG, rewritten as it goes), the ink
+ * and its shadow (a drop-shadow filter, which the compositor will not carry),
+ * the wipes and fades on their own clock, the heading's line as the bowl
+ * opens (its `top`, which is layout), and the grid's drift.
+ *
+ * Every edge where a move changes curve or stops is a keyframe of its own:
+ * the run-up into the rise, and the three points the band, the heading and
+ * Where We Work stop rising at.
+ */
+function scrubSceneThree(stage, timeline, narrow, { holder }) {
+  if (!holder) return [];
+
+  const geometry = { holderWidth: holder.offsetWidth, stageHeight: stage.clientHeight, narrow };
+  const landed = bandAt(BAND_SCROLL_AT, geometry);
+  const stops = [
+    bandRiseAt(landed.riseMax, geometry.stageHeight),
+    bandRiseAt(landed.riseMax + geometry.stageHeight * 0.25, geometry.stageHeight),
+    bandRiseAt(landed.riseMax + geometry.stageHeight * 2, geometry.stageHeight),
+    /* Lite mode's fade starts two fifths of the way up and is done at four. */
+    bandRiseAt(landed.riseMax * 0.4, geometry.stageHeight),
+    bandRiseAt(landed.riseMax * 0.8, geometry.stageHeight),
+  ];
+  const band = [
+    ...new Set([
+      ...scrubPoints(ARC_RETURN_AT, ARC_RETURN_AT + ARC_RETURN_OVER, narrow, { step: 0.01 }),
+      ...scrubPoints(FLATTEN_AT, FLATTEN_AT + FLATTEN_OVER, narrow, { step: 0.005 }),
+      ...scrubPoints(BAND_SCROLL_AT, BAND_SCROLL_AT + BAND_SCROLL_RAMP, narrow, { step: 0.005 }),
+      ...scrubPoints(BAND_SCROLL_AT + BAND_SCROLL_RAMP, Math.max(...stops), narrow, { extra: stops }),
+    ]),
+  ].sort((a, b) => a - b);
+  /* Close together: the paper travels most of a screen and a quarter on a
+     curve, and a straight line between samples has to stay within a tenth
+     of a pixel of it. */
+  const sheet = scrubPoints(SHEET_AT, SHEET_AT + SHEET_OVER, narrow, { step: 0.005 });
+  const all = (key) => Array.from(stage.querySelectorAll(`.${CSS.escape(styles[key])}`));
+  const px = (value) => `${value.toFixed(3)}px`;
+  const animations = [];
+
+  animations.push(
+    scrub(holder, timeline, narrow, band, (playhead) => {
+      const at = bandAt(playhead, geometry);
+      const frame = {
+        transform:
+          `translate(-50%, -50%) translateX(calc(${(1 - at.arc).toFixed(5)} * 70vw)) ` +
+          `translateY(calc(${(1 - at.arc).toFixed(5)} * 72vh)) translateY(${px(at.arcRise)}) ` +
+          `scale(${(0.25 + at.grow * 0.75).toFixed(5)}) translateX(calc(var(--arc-size) * -0.0432))`,
+      };
+
+      /* In lite mode the band fades as it goes - see .arcHolder there. */
+      if (isLite) {
+        frame.opacity = clamp01((0.8 - at.bandRise / at.riseMax) / 0.4).toFixed(4);
+      }
+
+      return frame;
+    }),
+  );
+
+  /* The spin it arrives with, unwinding on the same value as the travel. */
+  all('arcSpin').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, band, (playhead) => ({
+        transform: `rotate(${(112.145 + (1 - bandAt(playhead, geometry).arc) * 430).toFixed(4)}deg)`,
+      })),
+    );
+  });
+
+  all('arcTitle').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, band, (playhead) => ({
+        transform: `translate(-50%, -50%) translateY(${px(bandAt(playhead, geometry).titleShift)})`,
+      })),
+    );
+  });
+
+  /* On `translate`, outside its transform, which on a phone sits it
+     differently above the band - see .browseProjects. */
+  all('browseProjects').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, band, (playhead) => ({
+        translate: `0px ${px(bandAt(playhead, geometry).titleShift)}`,
+      })),
+    );
+  });
+
+  all('whereWeWork').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, band, (playhead) => ({
+        transform: `translateY(${px(-bandAt(playhead, geometry).whereRise)})`,
+      })),
+    );
+  });
+
+  all('sheet').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, sheet, (playhead) => ({
+        transform: `translateY(${((1 - sheetAt(playhead)) * 118).toFixed(4)}%)`,
+      })),
+    );
+  });
+
+  /* Revealed, not carried - see .gridSheet: its edge rises with the paper's. */
+  all('gridSheet').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, sheet, (playhead) => ({
+        opacity: sheetAt(playhead).toFixed(4),
+        clipPath: `inset(${((1 - sheetAt(playhead)) * 118).toFixed(4)}% 0px 0px 0px round 50% 50% 0px 0px / 13vh 13vh 0px 0px)`,
+      })),
+    );
+  });
+
+  return animations;
+}
+
+/*
+ * Scene one's measurements, off the page as it is laid out: where the disc's
+ * centre is inside the lockup (what the zoom turns about) and on the stage
+ * (what has to land on the resting spot), and how far the zoom has to go.
+ * None of it moves with the scroll, only with the layout.
+ */
+function zoomGeometry(stage, lockup, markBox) {
+  /* markBox is an HTML wrapper around the <svg> because offsetWidth and
+     offsetLeft live on HTMLElement, and an SVGElement has neither. */
+  const markWidth = markBox.offsetWidth;
+  const markHeight = markBox.offsetHeight;
+  const stageWidth = stage.clientWidth;
+  const stageHeight = stage.clientHeight;
+  const inLockup = offsetWithin(markBox, lockup);
+  const onStage = offsetWithin(markBox, stage);
+  // Grow until the disc's radius is DISC_REST_RADIUS of the stage's height, no
+  // further: the scene ends on a disc the next one can play around, not on a
+  // wall of colour.
+  const restRadius = Math.min(DISC_REST_RADIUS * stageHeight, DISC_REST_RADIUS_MAX * stageWidth);
+  const startRadius = Math.max(1, (DISC_WIDTH * markWidth) / 2);
+
+  return {
+    stageWidth,
+    stageHeight,
+    pivotX: inLockup.x + DISC_CENTRE_X * markWidth,
+    pivotY: inLockup.y + DISC_CENTRE_Y * markHeight,
+    discX: onStage.x + DISC_CENTRE_X * markWidth,
+    discY: onStage.y + DISC_CENTRE_Y * markHeight,
+    ratio: Math.max(restRadius / startRadius, 1),
+    /*
+     * How many times over the mark is drawn, so that it already has the
+     * pixels the end of the zoom needs: the zoom's full extent, rounded up.
+     * Only moves when the window does - see .markScale.
+     */
+    supersample: Math.min(MARK_SUPERSAMPLE_MAX, Math.max(1, Math.ceil(restRadius / startRadius))),
+  };
+}
+
+/* How far through the zoom, eased at both ends. */
+const zoomEaseAt = (playhead) => easeBoth(clamp01(playhead / ZOOM_END));
+
+/*
+ * The mark joining the flow in scene two: up the stage as the bubbles rise,
+ * eased so it gathers pace into the scene rather than starting at speed.
+ */
+const discDriftAt = (playhead, stageHeight) =>
+  -easeBoth(riseAt(playhead)) * DISC_DRIFT_VH * (stageHeight / 100);
+
+/*
+ * Where the lockup is at a playhead. Geometric growth, not linear: a dolly
+ * reads as a steady approach when the scale multiplies at a constant rate
+ * rather than adding at one. Carried, on the same eased value, from where it
+ * is laid out to the spot scene one wants the disc in; then up with the drift.
+ */
+function lockupAt(playhead, geometry) {
+  const eased = zoomEaseAt(playhead);
+  const drift = discDriftAt(playhead, geometry.stageHeight);
+
+  return {
+    zoom: Math.pow(geometry.ratio, eased),
+    dx: (geometry.stageWidth * DISC_REST_X - geometry.discX) * eased,
+    dy: (geometry.stageHeight * DISC_REST_Y - geometry.discY) * eased + drift,
+    drift,
+  };
+}
+
+/*
+ * Scene one on the scroll timeline - see SCROLL_DRIVEN: the zoom and its
+ * carry, the word and the cue stepping aside, the disc's stat held at its own
+ * size inside the zoom, and the copy beside the disc riding its drift.
+ *
+ * The bar and the arc flying off, and the disc's paper shadow, stay render's:
+ * they are SVG shapes, and the browser can only move an SVG shape from the
+ * page's script whichever way it is asked to.
+ *
+ * Sampled closely through the zoom, where the scale multiplies; a straight
+ * line between samples a two-hundredth of a screen apart is within a third of
+ * a pixel of the curve at the disc's edge.
+ */
+function scrubSceneOne(stage, timeline, narrow, { lockup, markBox, cue }) {
+  if (!lockup || !markBox) return [];
+
+  const geometry = zoomGeometry(stage, lockup, markBox);
+  const zoomPoints = scrubPoints(0, ZOOM_END, narrow, { step: 0.005 });
+  const travel = [
+    ...zoomPoints,
+    ...scrubPoints(ZOOM_END, BUBBLE_RISE_END, narrow, { step: 0.02 }).slice(1),
+  ];
+  const drift = scrubPoints(ZOOM_END, BUBBLE_RISE_END, narrow, { step: 0.02 });
+  const all = (key) => Array.from(stage.querySelectorAll(`.${CSS.escape(styles[key])}`));
+  const animations = [];
+
+  animations.push(
+    scrub(lockup, timeline, narrow, travel, (playhead) => {
+      const { zoom, dx, dy } = lockupAt(playhead, geometry);
+
+      return { transform: `translate(${dx.toFixed(3)}px, ${dy.toFixed(3)}px) scale(${zoom.toFixed(5)})` };
+    }),
+  );
+
+  // The word and the cue step aside early, while the zoom is still gentle
+  // enough that nothing is visibly stretched on the way out.
+  all('wordmark').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, scrubPoints(0, ZOOM_END * 0.6, narrow), (playhead) => ({
+        opacity: (1 - clamp01(playhead / ZOOM_END / 0.6)).toFixed(4),
+      })),
+    );
+  });
+
+  if (cue) {
+    animations.push(
+      scrub(cue, timeline, narrow, scrubPoints(0, ZOOM_END * 0.2, narrow), (playhead) => ({
+        opacity: (1 - clamp01(playhead / ZOOM_END / 0.2)).toFixed(4),
+      })),
+    );
+  }
+
+  /* Undoes the zoom on the stat, so it travels as part of the disc at its own
+     size - see .discStat. */
+  all('discStat').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, zoomPoints, (playhead) => ({
+        transform: `scale(${(geometry.supersample / lockupAt(playhead, geometry).zoom).toFixed(5)}) translate(-50%, -50%)`,
+      })),
+    );
+  });
+
+  /* The copy beside the disc takes the drift and none of the zoom - see
+     .discCopy - and its picture lags it a little, as .discImage has it. */
+  all('discCopy').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, drift, (playhead) => ({
+        transform: `translateY(calc(-50% + ${discDriftAt(playhead, geometry.stageHeight).toFixed(3)}px))`,
+      })),
+    );
+  });
+
+  all('discImage').forEach((element) => {
+    animations.push(
+      scrub(element, timeline, narrow, drift, (playhead) => ({
+        transform: `translate(0, -50%) translateY(${(discDriftAt(playhead, geometry.stageHeight) * -0.12).toFixed(3)}px)`,
+      })),
+    );
+  });
+
+  return animations;
+}
+
+/*
  * The most the mark is drawn over size, against the zoom it has to survive -
  * see .markScale. A phone's zoom is about 14x; the cap keeps a tall, narrow
  * window from asking for a bitmap the size of a wall.
@@ -749,7 +1534,9 @@ const VAR_TARGETS = {
   '--rise': ['bubble', 'starField', 'swirl'],
   '--disc-drift': ['discCopy'],
   '--stars': ['starField'],
-  '--sheet': ['sheet', 'starField', 'gridSheet', 'arcHolder'],
+  /* Only the band's logos, where the scroll timeline moves the sheet, fades
+     the stars and reveals the grid - see SCROLL_DRIVEN. */
+  '--sheet': [...(SCROLL_DRIVEN ? [] : ['sheet', 'starField', 'gridSheet']), 'arcHolder'],
   '--arc': ['arcHolder'],
   '--arc-grow': ['arcHolder'],
   '--arc-rise': ['arcHolder'],
@@ -1813,6 +2600,8 @@ function NativeScenes() {
     const wipeClockRef = useRef({ at: 0, goal: 0, frame: 0, last: null, tick: null, seen: null });
     /* What render last wrote to the stage's variables - see setStageVar. */
     const stageVarsRef = useRef({ stage: null, values: {}, targets: {} });
+    /* Whether the grid's drift is on the scroll timeline - see scrubGrid. */
+    const gridScrubbedRef = useRef(false);
 
     /*
      * Each overlay crosses into view at the point in the timeline where it
@@ -1888,7 +2677,8 @@ function NativeScenes() {
       }
 
       const setStageVar = (name, value) => {
-        if (written.values[name] === value) {
+        /* Carried by the scroll timeline instead - see SCROLL_DRIVEN. */
+        if (SCROLL_DRIVEN_VARS.has(name) || written.values[name] === value) {
           return;
         }
 
@@ -1925,15 +2715,10 @@ function NativeScenes() {
       // --- scene 1: zoom into the disc, the other two shapes leave -------------
       const t = clamp01(playhead / ZOOM_END);
 
-      /*
-       * markBox is an HTML wrapper around the <svg> because offsetWidth and
-       * offsetLeft live on HTMLElement, and an SVGElement has neither.
-       */
-      const markWidth = markBox.offsetWidth;
-      const stageWidth = stage.clientWidth;
-      const stageHeight = stage.clientHeight;
       /* Up here with the other reads: after the writes below it would make the
          browser recalculate the whole stage's style mid-frame to answer it. */
+      const geometry = zoomGeometry(stage, lockup, markBox);
+      const { stageWidth, stageHeight } = geometry;
       const holderWidth = arcHolderRef.current?.offsetWidth ?? 0;
       /* Where the copy and the stage are on the screen, for its stars' clip.
          Neither moves with anything written below, only with the scroll. */
@@ -1945,35 +2730,10 @@ function NativeScenes() {
          toolbar - and which, asked for after the writes below, also made the
          browser restyle the whole stage a second time every frame. */
       const vh = stageHeight / 100;
-
-      // The disc's centre, as a pivot inside the lockup and as a point on the
-      // stage: it is both what the zoom turns about and what has to land on the
-      // resting mark.
-      const inLockup = offsetWithin(markBox, lockup);
-      const onStage = offsetWithin(markBox, stage);
-      const pivotX = inLockup.x + DISC_CENTRE_X * markWidth;
-      const pivotY = inLockup.y + DISC_CENTRE_Y * markBox.offsetHeight;
-      const discX = onStage.x + DISC_CENTRE_X * markWidth;
-      const discY = onStage.y + DISC_CENTRE_Y * markBox.offsetHeight;
-
-      // Grow until the disc's radius is DISC_REST_RADIUS of the stage's height, no
-      // further: the scene ends on a disc the next one can play around, not on a
-      // wall of colour.
-      const restRadius = Math.min(DISC_REST_RADIUS * stageHeight, DISC_REST_RADIUS_MAX * stageWidth);
-      const startRadius = Math.max(1, (DISC_WIDTH * markWidth) / 2);
-      const eased = smoothstep(t);
-      // Geometric growth, not linear: a dolly reads as a steady approach when the
-      // scale multiplies at a constant rate rather than adding at one.
-      const zoom = Math.pow(Math.max(restRadius / startRadius, 1), eased);
-
-      /*
-       * How many times over the mark is drawn, so that it already has the
-       * pixels the end of the zoom needs: the zoom's full extent, rounded up.
-       * Only moves when the window does - see .markScale.
-       */
-      const supersample = String(
-        Math.min(MARK_SUPERSAMPLE_MAX, Math.max(1, Math.ceil(restRadius / startRadius))),
-      );
+      const { pivotX, pivotY } = geometry;
+      /* The lockup's whole move - see lockupAt. */
+      const { zoom, dx: zoomDx, dy: zoomDy, drift: driftY } = lockupAt(playhead, geometry);
+      const supersample = String(geometry.supersample);
 
       if (markBox.style.getPropertyValue('--mark-ss') !== supersample) {
         markBox.style.setProperty('--mark-ss', supersample);
@@ -2037,8 +2797,7 @@ function NativeScenes() {
       /* Horizontally, from the middle of the stage to where scene one wants the
          disc, a quarter of the way across, on the same eased value the zoom
          uses. */
-      const settleX = stageWidth * DISC_REST_X - discX;
-      setStageVar('--zoom-dx', `${(settleX * eased).toFixed(2)}px`);
+      setStageVar('--zoom-dx', `${zoomDx.toFixed(2)}px`);
 
       // The bar and the arc are gone by four fifths of the way in, so the scene
       // settles on one shape rather than three.
@@ -2068,7 +2827,8 @@ function NativeScenes() {
        */
       if (cueRef.current) {
         const cueOpacity = 1 - clamp01(t / 0.2);
-        cueRef.current.style.opacity = cueOpacity.toFixed(3);
+        /* Faded by the scroll timeline instead, where there is one. */
+        if (!SCROLL_DRIVEN) cueRef.current.style.opacity = cueOpacity.toFixed(3);
         cueRef.current.style.pointerEvents = cueOpacity < 0.05 ? 'none' : 'auto';
         /* Faded right out: its bob and echoes stop - see .scrollCue[data-still]. */
         setFlag(cueRef.current, 'data-still', cueOpacity <= 0);
@@ -2077,7 +2837,7 @@ function NativeScenes() {
       // --- scene 2: the bubbles rise ------------------------------------------
       // Linear, so the bubbles keep a constant pace against the scroll and read
       // as parallax rather than as an animation that happens to be scrubbed.
-      const rise = clamp01((playhead - ZOOM_END) / (BUBBLE_RISE_END - ZOOM_END));
+      const rise = riseAt(playhead);
       setStageVar('--rise', rise.toFixed(4));
 
       /*
@@ -2104,7 +2864,7 @@ function NativeScenes() {
        * is the one thing that ends them, and they cannot outlive it however the
        * scene before is retimed.
        */
-      const starsIn = smoothstep(clamp01((playhead - STARS_AT) / STARS_OVER));
+      const starsIn = starsInAt(playhead);
 
       setStageVar('--stars', starsIn.toFixed(4));
 
@@ -2118,8 +2878,9 @@ function NativeScenes() {
        * Front-loading the movement is also what gets it into shot early: most of
        * the distance is covered in the first third of the scene.
        */
-      const arcRaw = clamp01((playhead - ARC_RETURN_AT) / ARC_RETURN_OVER);
-      const arc = easeOut(arcRaw);
+      const band = bandAt(playhead, { holderWidth, stageHeight, narrow: narrowRef.current });
+      const { arc, grow, flat, unit, halfBand, bandLandY, riseMax, bandRise } = band;
+
       setStageVar('--arc', arc.toFixed(4));
       /*
        * The growth runs on its own, gentler curve. On the eased value it would be
@@ -2128,8 +2889,6 @@ function NativeScenes() {
        * opens out at the end, which is what makes it read as approaching rather
        * than as being dropped in place.
        */
-      const grow = smoothstep(arcRaw);
-
       setStageVar('--arc-grow', grow.toFixed(4));
 
       /*
@@ -2138,7 +2897,6 @@ function NativeScenes() {
        * transform of it - which is also what carries the ticker, since it reads
        * its route off this same path every frame.
        */
-      const flat = smoothstep(clamp01((playhead - FLATTEN_AT) / FLATTEN_OVER));
       const shape = arcPath(flat);
 
       arcFlatRef.current = flat;
@@ -2146,10 +2904,6 @@ function NativeScenes() {
       /* The heading is not inside the SVG, so it cannot follow the geometry on
          its own and has to be told how far the bowl has opened out. */
       setStageVar('--flat', flat.toFixed(4));
-
-      const arcScale = 0.25 + grow * 0.75;
-      // The arc's box is 453.6 of its own units across, however wide it is drawn.
-      const unit = (holderWidth * arcScale) / 453.6;
 
       /*
        * The band's ends, for the logos left on the paper. While it is a band
@@ -2166,30 +2920,7 @@ function NativeScenes() {
       if (unit > 0) {
         edgeFadeRef.current = (stageWidth * EDGE_FADE) / unit;
       }
-      /*
-       * Two journeys, one after the other: down as it straightens, on the same
-       * curve, so the line lands low on the stage with the band's bottom edge
-       * at BAND_LAND; and then, from the moment it is flat, on up and out of
-       * the top at the reader's own rate.
-       *
-       * arcSettle is what takes the circle's centre onto the line; the drop
-       * then carries that line from the middle of the stage down to where it
-       * lands. The rise is the page being scrolled - a short run-up, then one
-       * stage height per screen - and stops once the band and a little more
-       * are past the top, which is what makes it gone rather than nearly gone.
-       */
-      const halfBand = (STROKE_WIDTH / 2) * unit;
-      const bandLandY = stageHeight * (narrowRef.current ? BAND_LAND_NARROW : BAND_LAND) - halfBand;
-      const arcSettle = flat * ARC_CENTRE_RISE * holderWidth * arcScale;
-      const drop = flat * (bandLandY - stageHeight / 2);
-      const since = Math.max(0, playhead - BAND_SCROLL_AT);
-      const riseMax = bandLandY + halfBand + ARC_EXIT_CLEAR;
-      const scrolled =
-        stageHeight *
-        (since <= BAND_SCROLL_RAMP
-          ? (since * since) / (2 * BAND_SCROLL_RAMP)
-          : since - BAND_SCROLL_RAMP / 2);
-      const bandRise = Math.min(riseMax, scrolled);
+
       /*
        * Whether the band has gone all the way off the top. The rows' loop
        * only runs while it has not: the clients' flag stays up for the rest
@@ -2203,29 +2934,19 @@ function NativeScenes() {
         revealedRef.current = { ...revealedRef.current, bandGone };
         setRevealed(revealedRef.current);
       }
-      const bandShift = drop - bandRise;
 
       /* In lite mode the band fades as it goes - see .arcHolder there. */
       if (isLite) {
         setStageVar('--arc-leave', (bandRise / riseMax).toFixed(4));
       }
 
-      setStageVar('--arc-rise', `${(arcSettle + bandShift).toFixed(2)}px`);
-
-      /*
-       * The heading moves with the band, by exactly as much, and stops a
-       * little after it - it sits above the band, so it is off the top first.
-       */
-      const titleShift = drop - Math.min(riseMax + stageHeight * 0.25, scrolled);
-      setStageVar('--title-exit', `${(-titleShift).toFixed(2)}px`);
-      /*
-       * Where We Work, under the band, goes up with it by as much again, and
-       * is carried on for two more screens, since it is the last of the three
-       * to leave. It waits under the band's bottom edge where the band lands -
-       * --band-land, see .whereWeWork - so this is only ever the rise.
-       */
-      const whereRise = Math.min(riseMax + stageHeight * 2, scrolled);
-      setStageVar('--where-exit', `${whereRise.toFixed(2)}px`);
+      /* The band's journey, the heading with it and Where We Work under it -
+         see bandAt. */
+      setStageVar('--arc-rise', `${band.arcRise.toFixed(2)}px`);
+      setStageVar('--title-exit', `${(-band.titleShift).toFixed(2)}px`);
+      /* Where We Work waits under the band's bottom edge where the band lands -
+         --band-land, see .whereWeWork - so this is only ever the rise. */
+      setStageVar('--where-exit', `${band.whereRise.toFixed(2)}px`);
       setStageVar('--band-land', `${(bandLandY + halfBand).toFixed(2)}px`);
       /*
        * Scene five: how far the frame has travelled up, in pixels of the stage.
@@ -2252,7 +2973,7 @@ function NativeScenes() {
 
       /* Scene six: the black behind the moments, and the moments lifting. */
       const aboutWipe = clamp01((playhead - ABOUT_COPY_AT) / ABOUT_WIPE_OVER);
-      const aboutWipeEased = 1 - (1 - aboutWipe) * (1 - aboutWipe);
+      const aboutWipeEased = aboutWipeAt(playhead);
 
       setStageVar('--about-wipe', aboutWipeEased.toFixed(4));
       /* Until the black starts up, the copy's stars are clipped away below
@@ -2274,14 +2995,16 @@ function NativeScenes() {
        */
       /* How far the copy's top is down the window, which the stars' parallax
          gives back a share of - see ABOUT_STARS_LAG. */
-      if (aboutRect) {
+      /* Both on the scroll timeline instead, where there is one - see
+         scrubSceneSix. */
+      if (aboutRect && !SCROLL_DRIVEN) {
         // Not in lite mode, where the stars hold still - see StarField.
         if (!isLite) {
           aboutRef.current.style.setProperty('--about-scroll', `${aboutRect.top.toFixed(1)}px`);
         }
       }
 
-      if (aboutWipeRef.current && aboutRect) {
+      if (aboutWipeRef.current && aboutRect && !SCROLL_DRIVEN) {
         const wipeTop =
           stageTop - 5 * vh + (1 - aboutWipeEased) * (stageHeight + 5 * vh);
         const fieldTop = aboutRect.top - ABOUT_STARS_REACH * vh;
@@ -2324,17 +3047,13 @@ function NativeScenes() {
        */
       {
         const dpr = window.devicePixelRatio || 1;
-        const vmin = Math.min(stageWidth, stageHeight) / 100;
-        const subDevice = Math.round(
-          Math.min(42, Math.max(26, 3.2 * vmin)) * dpr,
-        );
-        const sub = Math.max(4, Math.round(subDevice / 4) * 4) / dpr;
-        const hair = Math.max(2, Math.round(Math.max(1, 0.12 * vmin) * dpr)) / dpr;
-        const cell = sub * 4;
-        const shiftY = snapToDevice(
-          (-(Math.max(0, playhead - SHEET_AT) * GRID_RATE * stageHeight) % cell),
-          dpr,
-        );
+        const { sub, hair, cell, lineIndex } = gridGeometry(stageWidth, stageHeight, dpr);
+        /* Moved on the scroll timeline instead, where it is - see scrubGrid -
+           and the tile then stays where it is. */
+        const gridScrubbed = gridScrubbedRef.current;
+        const shiftY = gridScrubbed
+          ? 0
+          : snapToDevice((-(Math.max(0, playhead - SHEET_AT) * GRID_RATE * stageHeight) % cell), dpr);
 
         setStageVar('--grid-sub', `${sub.toFixed(3)}px`);
         setStageVar('--grid-hair', `${hair.toFixed(3)}px`);
@@ -2355,13 +3074,10 @@ function NativeScenes() {
          * is 100vh tall.
          */
         const drift = Math.max(0, playhead - SHEET_AT) * GRID_RATE * stageHeight;
-        const landedDrift = SHEET_OVER * GRID_RATE * stageHeight;
-        const lineIndex = Math.round(
-          ((0.15 + PAPER_TAGLINE_LINE) * stageHeight + landedDrift) / cell,
-        );
-        const paperTextY = snapToDevice(lineIndex * cell - drift, dpr);
 
-        setStageVar('--paper-text-y', `${paperTextY.toFixed(2)}px`);
+        if (!gridScrubbed) {
+          setStageVar('--paper-text-y', `${snapToDevice(lineIndex * cell - drift, dpr).toFixed(2)}px`);
+        }
       }
 
       /*
@@ -2575,7 +3291,7 @@ function NativeScenes() {
        * it - how far it has risen, how far the client
        * logos have faded up - reads this one number, so they cannot drift apart.
        */
-      const sheet = smoothstep(clamp01((playhead - SHEET_AT) / SHEET_OVER));
+      const sheet = sheetAt(playhead);
 
       setStageVar('--sheet', sheet.toFixed(4));
 
@@ -2617,13 +3333,9 @@ function NativeScenes() {
        * the scene over.
        *
        * Added to the centring offset rather than replacing it: scene one's
-       * placement is where scene two starts from.
+       * placement is where scene two starts from. See lockupAt.
        */
-      const driftY = -smoothstep(rise) * DISC_DRIFT_VH * (stageHeight / 100);
-      setStageVar(
-        '--zoom-dy',
-        `${((stageHeight * DISC_REST_Y - discY) * eased + driftY).toFixed(2)}px`,
-      );
+      setStageVar('--zoom-dy', `${zoomDy.toFixed(2)}px`);
 
       /*
        * The copy on the disc travels with it but is not part of it: it takes the
@@ -2769,6 +3481,78 @@ function NativeScenes() {
     }, []);
 
     useScrollPlayhead(sectionRef, applyPlayhead, !prefersReducedMotion, toPlayhead, stageRef);
+
+    /*
+     * Scene two on the section's scroll timeline - see SCROLL_DRIVEN. Laid out
+     * again when the breakpoint is crossed, since a narrow window places the
+     * playheads differently along the scroll.
+     */
+    useLayoutEffect(() => {
+      const section = sectionRef.current;
+      const stage = stageRef.current;
+
+      if (!SCROLL_DRIVEN || prefersReducedMotion || !section || !stage) return undefined;
+
+      const timeline = new window.ViewTimeline({ subject: section, axis: 'block' });
+      const animations = [
+        ...scrubSceneTwo(stage, timeline, narrow),
+        ...scrubSceneFive(stage, timeline, narrow),
+      ];
+
+      /*
+       * Scenes one and three are measured off the layout - where the disc
+       * is, how far the zoom goes, how wide the band is drawn - so their
+       * keyframes are cut again whenever that changes: the stage or the
+       * lockup resizing, which includes the title face arriving. Once a
+       * frame at most.
+       */
+      let sceneOne = [];
+      let frame = 0;
+      const cut = () => {
+        frame = 0;
+        sceneOne.forEach((animation) => animation.cancel());
+        sceneOne = [
+          ...scrubSceneOne(stage, timeline, narrow, {
+            lockup: lockupRef.current,
+            markBox: markBoxRef.current,
+            cue: cueRef.current,
+          }),
+          ...scrubSceneThree(stage, timeline, narrow, { holder: arcHolderRef.current }),
+          ...scrubSceneSix(stage, timeline, narrow, { about: aboutRef.current }),
+        ];
+        const grid = scrubGrid(stage, timeline, narrow);
+
+        gridScrubbedRef.current = grid.length > 0;
+        sceneOne.push(...grid);
+        /* The tile to rest under the layer's move, or back to where render
+           has it if the layer is not moving. */
+        render();
+      };
+      const recut = () => {
+        if (!frame) frame = window.requestAnimationFrame(cut);
+      };
+
+      cut();
+
+      const resizer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(recut);
+
+      resizer?.observe(stage);
+      if (lockupRef.current) resizer?.observe(lockupRef.current);
+      document.fonts?.ready.then(recut);
+      /* And the grid's steps are device pixels: a window moved to a screen of
+         another density resizes, though the stage need not. */
+      window.addEventListener('resize', recut);
+
+      return () => {
+        window.removeEventListener('resize', recut);
+        resizer?.disconnect();
+        if (frame) window.cancelAnimationFrame(frame);
+        frame = -1;
+        sceneOne.forEach((animation) => animation.cancel());
+        animations.forEach((animation) => animation.cancel());
+        gridScrubbedRef.current = false;
+      };
+    }, [narrow, prefersReducedMotion, render]);
 
     /*
      * Crossing the phone breakpoint - a rotation, a resize - changes how much
