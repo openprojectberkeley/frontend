@@ -12,6 +12,7 @@ import ganesh_hover from "../images/about/fall2026/ganesh_hover.thumb.jpg";
 import ashleyl from "../images/about/spring2026/ashleyl.thumb.jpg";
 import annie from "../images/about/fall2026/annie.thumb.jpg";
 import ashleyi from "../images/about/fall2026/ashleyi.thumb.jpg";
+import ashleyi_hover from "../images/about/fall2026/ashleyi_hover.thumb.jpg";
 import helena from "../images/about/fall2026/helena.thumb.jpg";
 import ryan from "../images/about/fall2026/ryan.thumb.jpg";
 import jonathan from "../images/about/fall2026/jonathan.thumb.jpg";
@@ -215,6 +216,7 @@ export const board = [
         name: "Ashley Iattoni",
         title: "VP of Design",
         image: ashleyi,
+        hoverImage: ashleyi_hover,
         major: "Cognitive Science, Data Science",
         year: "Junior",
         link: "https://www.linkedin.com/in/ashley-iattoni-9508272a9"
