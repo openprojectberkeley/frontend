@@ -90,11 +90,17 @@
 }
 
 .links a {
-    /* Holds the squiggle below, which is wider than the link and slides -
-       a box, as an inline one would not clip it. */
+    /*
+     * Holds the squiggle below, which is wider than the link and slides - a
+     * box, as an inline one would not clip it. Clipped across only: the
+     * squiggle hangs below the word, outside the box, so it takes no room and
+     * showing it moves nothing. Clipping both ways would also make Safari sit
+     * the box's bottom edge on the line's baseline instead of the text's.
+     */
     display: inline-block;
     position: relative;
-    overflow: clip;
+    overflow-x: clip;
+    overflow-y: visible;
     text-decoration: none;
     color: white;
     transition: color 420ms ease;
@@ -117,16 +123,19 @@
     /* Its own, so the squiggle sits under it in the open menu too. */
     display: inline-block;
     position: relative;
-    overflow: clip;
-    padding-bottom: 5px;
+    overflow-x: clip;
+    overflow-y: visible;
     text-decoration: none;
 }
 
+/* Hung 5px below the word, in the space under it, rather than in padding: the
+   link stays the size of its text, so the squiggle coming and going never
+   moves the link, the line it is on, or the board menu hung under it. */
 .activeLink::after {
     content: "";
     position: absolute;
     left: 0;
-    bottom: 0;
+    bottom: -5px;
     /* A wave is 30px at this height: the picture is 20 by 4, one wave long. */
     width: calc(100% + 30px);
     height: 6px;
@@ -136,15 +145,11 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .links a:hover {
-        padding-bottom: 5px;
-    }
-
     .links a:hover::after {
         content: "";
         position: absolute;
         left: 0;
-        bottom: 0;
+        bottom: -5px;
         width: calc(100% + 30px);
         height: 6px;
         background: var(--squiggle-still) 0 0 / auto 6px repeat-x;
@@ -185,14 +190,6 @@
 
 .links .aboutItem > a {
     margin-left: 0;
-}
-
-/* Hover adds 5px of padding under the link for the squiggle; taken back out
-   of its margin so the box, and the bubble hung from it, stay put. */
-@media (hover: hover) and (pointer: fine) {
-    .links .aboutItem > a:hover {
-        margin-bottom: -5px;
-    }
 }
 
 .learnMore {
@@ -322,6 +319,12 @@
     white-space: nowrap;
 }
 
+/* A row's squiggle stays inside its own padding rather than hanging into the
+   row below. */
+.links .dropdown a::after {
+    bottom: 0;
+}
+
 .links .dropdown a {
     opacity: 0.6;
     transition:
@@ -360,6 +363,9 @@
  * Needs to out-specify the 420ms colour fade `.links a` puts on every link.
  */
 .links a.openportalLink {
+    /* Never wears the squiggle, so nothing to clip; and a clipped box sits on
+       its bottom edge in Safari, lifting the label off the other links' line. */
+    overflow: visible;
     box-shadow: inset 0 0 0 1.5px transparent;
     transition:
         color 140ms ease,
@@ -537,10 +543,6 @@
 
     .dropdown {
         display: none;
-    }
-
-    .links a:hover, .activeLink {
-        margin-bottom: -5px;
     }
 }
 

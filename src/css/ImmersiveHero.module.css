@@ -3819,8 +3819,8 @@
 }
 
 /* The stat flash the story plays as a stat is revealed, played here as its
-   scene comes in. --native-lag holds it back until the shape it sits on has
-   arrived. */
+   scene comes in. --native-lag holds it back until the stat is most of the
+   way faded in, so the bar crosses it as it settles rather than after. */
 .native [data-shown] .statMark {
   animation:
     statWipeIn var(--flash-in) var(--ease-out) calc(var(--flash-delay) + var(--native-lag, 0ms)) both,
@@ -3900,14 +3900,14 @@
 }
 
 .nativeDiscStat {
-  --native-lag: 900ms;
+  --native-lag: 400ms;
   position: absolute;
   left: var(--disc-x);
   top: 50%;
   z-index: 2;
   translate: -50% -50%;
   opacity: 0;
-  transition: opacity 600ms ease 700ms;
+  transition: opacity 500ms ease 250ms;
 }
 
 .nativeDisc[data-shown] .nativeDiscStat {
@@ -4021,14 +4021,14 @@
 }
 
 .nativeBubbleStat {
-  --native-lag: 1100ms;
+  --native-lag: 500ms;
   position: absolute;
   inset: 0;
   z-index: 1;
   display: grid;
   place-items: center;
   opacity: 0;
-  transition: opacity 600ms ease 900ms;
+  transition: opacity 500ms ease 350ms;
 }
 
 .nativeBubble[data-shown] .nativeBubbleStat {
