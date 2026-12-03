@@ -51,6 +51,7 @@ import sneha_hover from "../images/about/fall2026/sneha_hover.thumb.jpg";
 import janice from "../images/about/fall2026/janice.thumb.jpg";
 import miles from "../images/about/fall2026/miles.thumb.jpg";
 import matthew from "../images/about/fall2026/matthew.thumb.jpg";
+import matthew_hover from "../images/about/fall2026/matthew_hover.thumb.jpg";
 import turner from "../images/about/fall2026/turner.thumb.jpg";
 import joseph from "../images/about/fall2026/joseph.thumb.jpg";
 import johanna from "../images/about/fall2026/johanna.thumb.jpg";
@@ -477,6 +478,7 @@ const managers = [
     {
         name: "Matthew Rodrigues",
         image: matthew,
+        hoverImage: matthew_hover,
         major: "Computer Science + Business",
         year: "Junior",
         link: "https://www.linkedin.com/in/matt-c-rod/"
