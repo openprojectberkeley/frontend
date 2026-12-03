@@ -7,6 +7,7 @@ import anupriya from "../images/about/fall2026/anupriya.thumb.jpg";
 import anupriya_hover from "../images/about/fall2026/anupriya_hover.thumb.jpg";
 import chad from "../images/about/fall2026/chad.thumb.jpg";
 import christopher from "../images/about/fall2026/christopher.thumb.jpg";
+import christopher_hover from "../images/about/fall2026/christopher_hover.thumb.jpg";
 import ganesh from "../images/about/fall2026/ganesh.thumb.jpg";
 import ganesh_hover from "../images/about/fall2026/ganesh_hover.thumb.jpg";
 import ashleyl from "../images/about/spring2026/ashleyl.thumb.jpg";
@@ -26,6 +27,7 @@ import diego from "../images/about/fall2026/diego.thumb.jpg";
 import felicia from "../images/about/fall2026/felicia.thumb.jpg";
 import peter from "../images/about/fall2026/peter.thumb.jpg";
 import yashom from "../images/about/spring2025/yashom.thumb.jpg";
+import yashom_hover from "../images/about/spring2025/yashom_hover.thumb.jpg";
 
 // Project Managers
 import chester from "../images/about/fall2026/chester.thumb.jpg";
@@ -41,6 +43,7 @@ import navya from "../images/about/fall2026/navya.thumb.jpg";
 import austin from "../images/about/fall2026/austin.thumb.jpg";
 import keira from "../images/about/fall2026/keira.thumb.jpg";
 import nishaad from "../images/about/fall2026/nishaad.thumb.jpg";
+import nishaad_hover from "../images/about/fall2026/nishaad_hover.thumb.jpg";
 // import emily from "../images/about/fall2026/emily.thumb.jpg"; // (placeholder for now)
 import ayah from "../images/about/fall2026/ayah.thumb.jpg";
 import sneha from "../images/about/fall2026/sneha.thumb.jpg";
@@ -183,6 +186,7 @@ export const board = [
         name: "Christopher Chang",
         title: "VP of Projects",
         image: christopher,
+        hoverImage: christopher_hover,
         major: "Data Science & Economics",
         year: "Sophomore",
         link: "https://www.linkedin.com/in/christopherchangg/"
@@ -321,6 +325,7 @@ export const board = [
         name: "Yashom Kapoor",
         title: "VP of Tech",
         image: yashom,
+        hoverImage: yashom_hover,
         major: "Data Science",
         year: "Junior",
         link: "https://www.linkedin.com/in/yashom-kapoor/"
@@ -438,6 +443,7 @@ const managers = [
     {
         name: "Nishaad Sovani",
         image: nishaad,
+        hoverImage: nishaad_hover,
         major: "Statistics + Economics",
         year: "Junior",
         link: "https://www.linkedin.com/in/nishaad-sovani/"
