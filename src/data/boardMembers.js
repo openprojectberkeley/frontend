@@ -26,6 +26,7 @@ import sriya from "../images/about/fall2026/sriya.thumb.jpg";
 import diego from "../images/about/fall2026/diego.thumb.jpg";
 import felicia from "../images/about/fall2026/felicia.thumb.jpg";
 import peter from "../images/about/fall2026/peter.thumb.jpg";
+import peter_hover from "../images/about/fall2026/peter_hover.thumb.jpg";
 import yashom from "../images/about/spring2025/yashom.thumb.jpg";
 import yashom_hover from "../images/about/spring2025/yashom_hover.thumb.jpg";
 
@@ -318,6 +319,7 @@ export const board = [
         name: "Peter Lourenco",
         title: "VP of Tech",
         image: peter,
+        hoverImage: peter_hover,
         major: "EECS",
         year: "Junior",
         link: "https://www.linkedin.com/in/peterllourenco/"
