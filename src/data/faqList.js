@@ -4,9 +4,9 @@ export const faqList = [
 
 `Open Project is unique in that our community is built on the principle of ensuring the best club experience possible for everybody. 
 
-We do not believe in a rigorous application process as we believe that every student with an interest in tech and the motivation to succed in tech should have a space to improve their technical skills while finding a like-minded community they can be a part of.
+We do not believe in a rigorous application process as we believe that every student with an interest in tech and the motivation to succeed in tech should have a space to improve their technical skills while finding a like-minded community they can be a part of.
 
-We also have a unique project matching process, where prospective members rank the projets they are interested in the most, to ensure that the work our members engage in are meaningful to them. This ensures a highly personalized and fulfilling process for all members. `
+We also have a unique project matching process, where prospective members rank the projects they are interested in the most, to ensure that the work our members engage in is meaningful to them. This ensures a highly personalized and fulfilling process for all members. `
     ],
 
     [
@@ -14,13 +14,13 @@ We also have a unique project matching process, where prospective members rank t
 
         `We welcome everybody of all interests and ages! Whether you are a seasoned programmer or just trying to see if tech is a career for you, OP has a space dedicated to helping you grow. 
 
-Open Project offers several programs to it’s members based on skill level. For those just getting started in tech, we have our Professional Development program where members will learn the fundamentals of web development and data science. 
+Open Project offers several programs to its members based on skill level. For those just getting started in tech, we have our Professional Development program where members will learn the fundamentals of web development and data science. 
 
 For more seasoned programmers and data scientists, we have passion projects led by project managers in teams of 10-15 where they work semester long in projects of varying scope and interests.
 
 We also have several client projects, where we work with entities outside of UC Berkeley. These projects are led by our most talented and skilled project managers to ensure our highest quality of work. 
 
-As a reminder, all prospective applicants must attend 1 infosession, 1 meet and greet, and coffee chat one member to apply. Infosession 1 and 2 cover the same material but serve as alternative dates for those that can’t make one.`
+As a reminder, all prospective applicants must attend 1 infosession, 1 meet and greet, and coffee chat with one member to apply. Infosession 1 and 2 cover the same material but serve as alternative dates for those that can’t make one.`
     ],
 
     [
@@ -41,9 +41,9 @@ As a reminder, all prospective applicants must attend 1 infosession, 1 meet and 
     ],
 
     [
-        " I have no previous coding experience. What should I do?",
+        "I have no previous coding experience. What should I do?",
 
-        "No worries! Our Professional Development progam has been meticuously engineered to help you build the fundamental skills necessary to succeed in the industry. From learning about web development to data science, you can build skills that will outlast college! "
+        "No worries! Our Professional Development program has been meticulously engineered to help you build the fundamental skills necessary to succeed in the industry. From learning about web development to data science, you can build skills that will outlast college! "
     ],
 
     [
