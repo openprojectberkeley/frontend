@@ -3,6 +3,7 @@ import Header from './components/Header';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import AnimatedRoutes from './components/AnimatedRoutes';
+import Seo from './components/Seo';
 import { isLite } from './components/liteMode';
 import { snapshotLayout } from './components/snapshotLayout';
 
@@ -24,6 +25,7 @@ function App() {
   return (
     <BrowserRouter>
         <SnapshotRouteMarker />
+        <Seo />
         <Header />
         <ScrollToTop>
           <AnimatedRoutes />

@@ -27,7 +27,7 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "postbuild": "node scripts/generate-thumbnails.js && react-snap",
+    "postbuild": "node scripts/generate-thumbnails.js && react-snap && node scripts/static-html.js",
     "thumbs:community": "node scripts/generate-community-thumbs.js",
     "thumbs:photos": "node scripts/generate-photo-variants.js"
   },

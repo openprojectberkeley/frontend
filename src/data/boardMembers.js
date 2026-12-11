@@ -182,7 +182,7 @@ export const board = [
         image: chad,
         major: "Data Science, Industrial Engineering & Operations Research",
         year: "Senior",
-        link: "www.linkedin.com/in/chad-park1"
+        link: "https://www.linkedin.com/in/chad-park1"
     },
     {
         name: "Christopher Chang",
@@ -216,7 +216,7 @@ export const board = [
         image: annie,
         major: "Cognitive Science, Data Science",
         year: "Sophomore",
-        link: "linkedin.com/in/annie-y-lin"
+        link: "https://linkedin.com/in/annie-y-lin"
     },
     {
         name: "Ashley Iattoni",
@@ -241,7 +241,7 @@ export const board = [
         image: ryan,
         major: "Data Science",
         year: "Junior",
-        link: "www.linkedin.com/in/ryanthelion"
+        link: "https://www.linkedin.com/in/ryanthelion"
     },
     {
         name: "Jonathan Tran",
@@ -265,7 +265,7 @@ export const board = [
         image: arnav,
         major: "EECS",
         year: "Junior",
-        link: "linkedin.com/in/arnavmahadev"
+        link: "https://linkedin.com/in/arnavmahadev"
     },
     {
         name: "Ashwika Gampa",
@@ -289,7 +289,7 @@ export const board = [
         image: nicole,
         major: "Business Administration",
         year: "Junior",
-        link: "www.linkedin.com/in/nicole-y-ta"
+        link: "https://www.linkedin.com/in/nicole-y-ta"
     },
     {
         name: "Sriya Bandarupalli",
@@ -305,7 +305,7 @@ export const board = [
         image: diego,
         major: "Business Administration, Data Science, & Economics",
         year: "Senior",
-        link: "www.linkedin.com/in/diegofllamas"
+        link: "https://www.linkedin.com/in/diegofllamas"
     },
     {
         name: "Felicia Ye",
@@ -356,7 +356,7 @@ const managers = [
         image: jamil,
         major: "Computer Science",
         year: "Sophomore",
-        link: "linkedin.com/in/Jamil-Shirinov"
+        link: "https://linkedin.com/in/Jamil-Shirinov"
     },
     {
         name: "Leo Li",
@@ -370,7 +370,7 @@ const managers = [
         image: janice,
         major: "Applied Math, Data Science",
         year: "Senior",
-        link: "linkedin.com/in/jmaylin"
+        link: "https://linkedin.com/in/jmaylin"
     },
     {
         name: "Melody Shane",
@@ -384,7 +384,7 @@ const managers = [
         image: miles,
         major: "Data Science",
         year: "Junior",
-        link: "www.linkedin.com/in/miles-petrick/"
+        link: "https://www.linkedin.com/in/miles-petrick/"
     },
     {
         name: "Johanna Flores",

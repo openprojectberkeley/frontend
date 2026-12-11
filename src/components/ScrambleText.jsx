@@ -3,6 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import styles from '../css/ImmersiveHero.module.css';
 import scramble from './scramble';
 import { isLite } from './liteMode';
+import { isSnapshot } from './isSnapshot';
 import { tween } from './motion';
 
 /*
@@ -22,6 +23,10 @@ export default function ScrambleText({ text, delay, duration, hold, className })
   const instant = useReducedMotion() || isLite;
 
   useEffect(() => {
+    // Not in the build's snapshot, which would keep whatever letters it caught
+    // the scramble at: it keeps the empty first frame, the full text under it.
+    if (isSnapshot) return undefined;
+
     if (instant) {
       if (liveRef.current) liveRef.current.textContent = text;
       return undefined;
@@ -88,7 +93,8 @@ export function ScrambleRuns({ runs, play, delay = 0, duration, hold, instant: a
       return undefined;
     }
 
-    if (!play) {
+    // The snapshot keeps the empty first frame - see ScrambleText above.
+    if (!play || isSnapshot) {
       write('');
       return undefined;
     }

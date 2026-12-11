@@ -4,6 +4,7 @@ import styles from '../css/ImmersiveHero.module.css';
 import homeStyles from '../css/HomePage.module.css';
 import scramble from './scramble';
 import { isLite } from './liteMode';
+import { isSnapshot } from './isSnapshot';
 import { tween } from './motion';
 import useCursorTip from './useCursorTip';
 import { HIGHLIGHT_TINTS } from './MomentStrip';
@@ -107,8 +108,9 @@ export function TypedRuns({ runs, arrived, reducedMotion, className = styles.abo
       return undefined;
     }
 
-    // Empty until it is first reached.
-    if (!arrived) {
+    // Empty until it is first reached - and in the build's snapshot, which
+    // would keep whatever letters it caught the scramble at.
+    if (!arrived || isSnapshot) {
       write('', 0);
       return undefined;
     }

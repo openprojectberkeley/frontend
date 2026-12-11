@@ -20,6 +20,17 @@
         "4173"
       ],
       "port": 4173
+    },
+    {
+      "name": "frontend-build-static",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "serve",
+        "build",
+        "-l",
+        "4175"
+      ],
+      "port": 4175
     }
   ]
 }

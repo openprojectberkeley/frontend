@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta
       name="description"
-      content="Open Project - Berkeley Tech Club"
+      content="UC Berkeley's largest tech club: 250+ members, a 100% acceptance rate, beginner-friendly workshops and team projects for passion and industry clients."
     />
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
     <!--
@@ -35,14 +35,41 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap" />
-    <title>Open Project</title>
+    <title>Open Project | UC Berkeley's largest tech club</title>
+    <link rel="canonical" href="https://openprojectberkeley.com/" />
+    <!-- Who the club is, for search engines and AI tools. Each page adds its
+         own (an FAQ, a person) - see src/components/Seo.jsx. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Open Project",
+        "alternateName": "Open Project at Berkeley",
+        "url": "https://openprojectberkeley.com/",
+        "logo": "https://openprojectberkeley.com/favicon.svg",
+        "image": "https://openprojectberkeley.com/cover.jpg",
+        "description": "UC Berkeley's largest tech club: 250+ members, a 100% acceptance rate, beginner-friendly workshops and student team projects for passion and industry clients. Founded in Spring 2023.",
+        "foundingDate": "2023",
+        "email": "openprojectberkeley@gmail.com",
+        "parentOrganization": {
+          "@type": "CollegeOrUniversity",
+          "name": "University of California, Berkeley",
+          "url": "https://www.berkeley.edu/"
+        },
+        "sameAs": [
+          "https://www.instagram.com/openprojectberkeley/",
+          "https://linkedin.com/company/openprojectberkeley",
+          "https://github.com/openprojectberkeley"
+        ]
+      }
+    </script>
     <meta name="title" key="title" content="Open Project" />
-    <meta property="og:url" content="openprojectberkeley.com/" />
+    <meta property="og:url" content="https://openprojectberkeley.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Open Project" />
     <meta name="twitter:card" content="summary" />
-    <meta property="og:description" content="A UC Berkeley tech club" />
-    <meta property="og:image" content="%PUBLIC_URL%/cover.jpg" />
+    <meta property="og:description" content="UC Berkeley's largest tech club: 250+ members, a 100% acceptance rate, beginner-friendly workshops and team projects." />
+    <meta property="og:image" content="https://openprojectberkeley.com/cover.jpg" />
     <!--
       The home page's opening - see src/components/homeIntro.js. Decided here,
       before the first paint, rather than in React: the pages are pre-rendered
