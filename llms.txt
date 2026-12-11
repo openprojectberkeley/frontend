@@ -1,0 +1,298 @@
+# Open Project
+
+> UC Berkeley's largest tech club: 250+ members, a 100% acceptance rate, beginner-friendly workshops and student team projects for passion and industry clients.
+
+## Open Project: UC Berkeley's largest tech club
+
+Source: https://openprojectberkeley.com/
+
+Open Project is a student tech club at UC Berkeley with 250+ members and a 100% acceptance rate: there is no gatekeeping application, and no experience is needed to join. Our motto is "Experience for all."
+
+We strive to build an open community for creators passionate about working on tech projects most meaningful to them.
+
+### Why join
+
+- 100% acceptance rate: building real things in tech shouldn't depend on clearing a gatekeeping application.
+- Beginner friendly: OP Launch projects and guided workshops teach the fundamentals of web development and data science, no experience needed.
+- Real projects: build in teams of 5–10 on passion and client projects, matched to what you rank highest. 66 projects across 8 semesters since Spring 2023.
+- OP Studio: client projects for returning members, working with experienced developers and PMs.
+- Professional development: mentorship, networking and industry prep.
+- Community: a big-little mentorship program and socials every week.
+
+### How to join
+
+Applications for Fall 2026 are closed. Recruitment for Spring 2027 opens at the start of next semester; the [apply page](https://openprojectberkeley.com/apply) has the timeline.
+
+- **Book a coffee chat.** Schedule a coffee chat with a board member through Open Portal.
+- **Attend an infosession.** Attend one of our two infosessions and enter the unique code a board member gives you in Open Portal.
+- **Rank projects & apply.** Rank the projects by interest and apply to the ones that excite you most.
+
+## About Open Project
+
+Source: https://openprojectberkeley.com/about/
+
+Open Project was founded at UC Berkeley in Spring 2023 by students who felt that building real things in tech shouldn't depend on clearing a gatekeeping application. We set out to make an open space where anyone curious about tech can learn the fundamentals, join a team working on something they care about, and grow into the industry alongside friends. Everything we run serves that same goal: an open community for creators working on the projects most meaningful to them.
+
+### What we do
+
+- **Education:** Learn the fundamentals of web development and data science in guided workshops, no experience needed.
+- **Projects:** Build in teams of 5–10 on passion and client projects, matched to what you care about most.
+- **Professional Development:** Turn that work into a career through mentorship, networking, and industry prep.
+
+### Project tracks
+
+- **Industry Track:** Build for real organisations and open-source communities outside Berkeley.
+- **Startup Track:** Work alongside early-stage founders to take an idea toward a first product.
+- **Research Track:** Support faculty and student research with engineering and data work.
+
+### Community
+
+Every new member is paired with a big, a friend and mentor who has been around the club, and there is something social every week, from team hangouts to club-wide nights out.
+
+Open Project has 250+ members and a 100% acceptance rate.
+
+## Apply to Open Project (Fall 2026)
+
+Source: https://openprojectberkeley.com/apply/
+
+Applications for Fall 2026 are closed. Recruitment for Spring 2027 opens at the start of next semester; the [apply page](https://openprojectberkeley.com/apply) has the timeline.
+
+Open Project has a 100% acceptance rate and no gatekeeping application. Beginners are welcome: OP Launch projects and our workshops start from the fundamentals.
+
+### Three steps to apply
+
+- **Book a coffee chat.** Schedule a coffee chat with a board member through Open Portal.
+- **Attend an infosession.** Attend one of our two infosessions and enter the unique code a board member gives you in Open Portal.
+- **Rank projects & apply.** Rank the projects by interest and apply to the ones that excite you most.
+
+### Fall 2026 recruitment timeline
+
+- **8/28, Application Opens!:** Applications are now open for Fall 2026!
+- **8/26 – 9/6, Coffee Chats:** Schedule through [Open Portal](https://portal.openprojectberkeley.com). Coffee chats can be duo or individual, so bring a friend if you would like!
+- **8/28, DataBytes:** Join us for DataBytes on Friday, Aug 28th in Hearst Field Annex A1 @ 8PM!
+- **8/31, Infosession #1:** Our first infosession is on Monday, Aug 31st in GPBB 100 @ 8PM.
+- **9/4, Infosession #2:** Our second infosession is on Friday, Sep 4th in VLSB 2040 @ 8PM.
+- **9/5, Application Due!:** Applications are due @12:00 PM (noon) on Saturday, Sep 5th.
+- **9/11, Welcome Night:** Welcome Night is on Friday, Sep 11th (invite only).
+
+### Frequently asked questions
+
+#### What sets this club apart from other tech clubs?
+
+Open Project is unique in that our community is built on the principle of ensuring the best club experience possible for everybody.
+
+We do not believe in a rigorous application process as we believe that every student with an interest in tech and the motivation to succed in tech should have a space to improve their technical skills while finding a like-minded community they can be a part of.
+
+We also have a unique project matching process, where prospective members rank the projets they are interested in the most, to ensure that the work our members engage in are meaningful to them. This ensures a highly personalized and fulfilling process for all members.
+
+#### Who can join?
+
+We welcome everybody of all interests and ages! Whether you are a seasoned programmer or just trying to see if tech is a career for you, OP has a space dedicated to helping you grow.
+
+Open Project offers several programs to it’s members based on skill level. For those just getting started in tech, we have our Professional Development program where members will learn the fundamentals of web development and data science.
+
+For more seasoned programmers and data scientists, we have passion projects led by project managers in teams of 10-15 where they work semester long in projects of varying scope and interests.
+
+We also have several client projects, where we work with entities outside of UC Berkeley. These projects are led by our most talented and skilled project managers to ensure our highest quality of work.
+
+As a reminder, all prospective applicants must attend 1 infosession, 1 meet and greet, and coffee chat one member to apply. Infosession 1 and 2 cover the same material but serve as alternative dates for those that can’t make one.
+
+#### Is there a social aspect to this club?
+
+Yes! One of the main focuses outside of building technical experience in Open Project is fostering a strong tech community on campus. We have a big-little program, where new members can be paired with either upperclassmen or those who have spent more time in the club. They serve as friends and mentors! You will also be spending a lot of time in your project team, and chumming is a big part of our club, where you can spend time outside of work to bond with your teammates! We also host various socials and cross-club socials to help you build an extensive network.
+
+#### How are teams decided?
+
+Creating teams is a vital aspect of our club and we take great care in ensuring that members are placed in teams that align with their interests and capabilities. We consider a variety of factors including previous experiences, project interests and written prompts when forming teams. A matching algorithm is used to group members, which takes into account the preferences of each member and attempts to place them in teams where they will thrive and be able to make a meaningful contribution.
+
+#### What is the time commitment?
+
+As a member of this club, you can expect to invest 4-8 hours per week in working on your project, collaborating with your team members, and attending team and club socials. However, it's important to note that the level of commitment may vary depending on the project team and the stage of the project. We understand that members have different schedules and priorities, so we aim to be flexible and accommodate members' needs while still ensuring that projects are completed successfully.
+
+#### I have no previous coding experience. What should I do?
+
+No worries! Our Professional Development progam has been meticuously engineered to help you build the fundamental skills necessary to succeed in the industry. From learning about web development to data science, you can build skills that will outlast college!
+
+#### Are there any club dues?
+
+To help support the club's activities and ensure its sustainability, there is a $35 fee due at the start of each semester. This fee is used to cover expenses such as club socials, necessary supplies, and other costs associated with running the club. This small investment is essential to the club's success and allows us to provide a wide range of opportunities for members to learn, grow, and create meaningful projects.
+
+## Open Project Fall 2026 projects
+
+Source: https://openprojectberkeley.com/projects/
+
+Members rank the projects they are most interested in and are matched to one. Each project is a team of 5–10 led by project managers. 66 projects across 8 semesters since Spring 2023.
+
+### OP Studio
+
+For returning members looking to be involved in a more serious client project. Working with more experienced devs and PMs, you'll hone your skills and learn what tech looks like in industry.
+
+- **Atlas** (client: LG NOVA): One searchable workspace for LG NOVA's project knowledge. Difficulty: intermediate. Topics: AI, Data, Productivity. Project managers: Chester Duan, Cindy Wang.
+- **CloudTCP** (client: Traffic Patterns, LLC): AI-drafted traffic control plans, in minutes not hours. Difficulty: advanced. Topics: AI, Computer Vision, Automation. Project managers: Ashley Iattoni, Benjamin Huang.
+- **Nexus** (client: iPick.ai): AI-powered investing on real-time data and live news. Difficulty: advanced. Topics: AI, Data, Finance. Project managers: Ganesh Karayi, Arnav Mahadev, Jonathan Tran, Diego Llamas.
+- **Smpler** (client: Smpler): Automated investment analysis for institutional managers. Difficulty: intermediate. Topics: AI, Data, Finance. Project managers: Sainik Ghosh, Justin Le.
+- **Village Hub** (client: Tiny Village Spirit & Hope Solutions): One place for residents, resources and community support. Difficulty: intermediate. Topics: AI, Community. Project managers: Felicia Ye, Helena Zhang, Emmanuel Elizalde-Ocampo.
+
+### OP Launch
+
+Your first steps in Open Project. Projects in OP Launch help grow your fundamentals in development and systems while becoming a part of our growing OP community! We have lots of passion and client projects - there's something here for everyone.
+
+- **Get to the Surface**: A pixel-art platformer from Earth's core into space. Difficulty: beginner. Topics: Games. Project managers: Turner Osswald.
+- **CalConnect**: Finding Berkeley tutors who fit how you learn. Difficulty: beginner. Topics: AI, Education. Project managers: Leo Li, Jamil Shirinov, James Apuyan.
+- **Trinket**: Finish your work, earn collectible trinkets. Difficulty: beginner. Topics: AI, Productivity. Project managers: Keira Tan, Johanna Flores.
+- **Cabal**: Online Diplomacy, where AI takes over for ghosting players. Difficulty: intermediate. Topics: AI, Games. Project managers: Karthik Subramanian, Christopher Chang.
+- **NeoQuest**: Turning "nothing to do" into your next side quest. Difficulty: intermediate. Topics: Community, Maps. Project managers: Nishaad Sovani, Siddharth Garimella, Emily Yue.
+- **CurbIQ**: Routes built around what you can actually navigate. Difficulty: intermediate. Topics: Accessibility, Maps. Project managers: Harshini Pulivarthi, Sneha Atmakur.
+- **SightLine**: Your day's best moments in a 60-second video. Difficulty: intermediate. Topics: Mobile, Video. Project managers: Chad Park, Ryan Lin, Austin Tenbrink.
+- **Sortify**: Point your camera to know which bin it goes in. Difficulty: intermediate. Topics: AI, Computer Vision, Sustainability. Project managers: Caden Luu.
+- **TrailMate**: Hike recommendations tailored to what you enjoy. Difficulty: intermediate. Topics: AI, Maps. Project managers: Janice Lin, Melody Shane, Miles Petrick.
+- **NothingButNet**: Instant feedback on your basketball shooting form. Difficulty: intermediate. Topics: Computer Vision, Sports. Project managers: Navya Lella, Ayah Elzein.
+- **Property Damage**: A two-player fighter in a materials-simulated arena. Difficulty: intermediate. Topics: Games. Project managers: Joseph Ong, Zander Rosenzweig.
+- **Induction**: Do fine-tuned mechanisms transfer to unseen tasks?. Difficulty: intermediate. Topics: AI, Research. Project managers: Leo Park, Haaziq Kazi, Matthew Djumin.
+- **ChessBlitz** (client: School of the Madeline): Teaching K-8 problem solving through chess tactics. Difficulty: intermediate. Topics: AI, Education, Games. Project managers: Matthew Rodrigues, Yashom Kapoor, Peter Lourenco, Ashley Iattoni.
+- **DevPad**: Note-taking for STEM students, with code that runs. Difficulty: intermediate. Topics: Education, Mobile, Productivity. Project managers: Jason Shorey, Yuchan Chung.
+
+## Open Project board, Fall 2026
+
+Source: https://openprojectberkeley.com/board/
+
+### Executive team
+
+- [Mia Salinas](https://openprojectberkeley.com/board/mia-salinas), Co-President
+- [Jenny Liang](https://openprojectberkeley.com/board/jenny-liang), Co-President
+- [Anupriya Islam](https://openprojectberkeley.com/board/anupriya-islam), VP of Projects
+- [Chad Park](https://openprojectberkeley.com/board/chad-park), VP of Projects
+- [Christopher Chang](https://openprojectberkeley.com/board/christopher-chang), VP of Projects
+- [Ganesh Karayi](https://openprojectberkeley.com/board/ganesh-karayi), VP of Projects
+- [Ashley Li](https://openprojectberkeley.com/board/ashley-li), VP of Marketing
+- [Annie Lin](https://openprojectberkeley.com/board/annie-lin), VP of Marketing
+- [Ashley Iattoni](https://openprojectberkeley.com/board/ashley-iattoni), VP of Design
+- [Helena Zhang](https://openprojectberkeley.com/board/helena-zhang), VP of Internals
+- [Ryan Lin](https://openprojectberkeley.com/board/ryan-lin), VP of Internals
+- [Jonathan Tran](https://openprojectberkeley.com/board/jonathan-tran), VP of Professional Development
+- [Megan Nguyen](https://openprojectberkeley.com/board/megan-nguyen), VP of Professional Development
+- [Arnav Mahadev](https://openprojectberkeley.com/board/arnav-mahadev), VP of Professional Development
+- [Ashwika Gampa](https://openprojectberkeley.com/board/ashwika-gampa), VP of Client
+- [Benjamin Huang](https://openprojectberkeley.com/board/benjamin-huang), VP of Client
+- [Nicole Ta](https://openprojectberkeley.com/board/nicole-ta), VP of Externals
+- [Sriya Bandarupalli](https://openprojectberkeley.com/board/sriya-bandarupalli), VP of Externals
+- [Diego Llamas](https://openprojectberkeley.com/board/diego-llamas), VP of Finance
+- [Felicia Ye](https://openprojectberkeley.com/board/felicia-ye), VP of Finance
+- [Peter Lourenco](https://openprojectberkeley.com/board/peter-lourenco), VP of Tech
+- [Yashom Kapoor](https://openprojectberkeley.com/board/yashom-kapoor), VP of Tech
+
+### Project managers
+
+- [Chester Duan](https://openprojectberkeley.com/board/chester-duan), Atlas
+- [Cindy Wang](https://openprojectberkeley.com/board/cindy-wang), Atlas
+- [Ashley Iattoni](https://openprojectberkeley.com/board/ashley-iattoni), CloudTCP, ChessBlitz
+- [Benjamin Huang](https://openprojectberkeley.com/board/benjamin-huang), CloudTCP
+- [Ganesh Karayi](https://openprojectberkeley.com/board/ganesh-karayi), Nexus
+- [Arnav Mahadev](https://openprojectberkeley.com/board/arnav-mahadev), Nexus
+- [Jonathan Tran](https://openprojectberkeley.com/board/jonathan-tran), Nexus
+- [Diego Llamas](https://openprojectberkeley.com/board/diego-llamas), Nexus
+- [Sainik Ghosh](https://openprojectberkeley.com/board/sainik-ghosh), Smpler
+- [Justin Le](https://openprojectberkeley.com/board/justin-le), Smpler
+- [Felicia Ye](https://openprojectberkeley.com/board/felicia-ye), Village Hub
+- [Helena Zhang](https://openprojectberkeley.com/board/helena-zhang), Village Hub
+- [Emmanuel Elizalde-Ocampo](https://openprojectberkeley.com/board/emmanuel-elizalde-ocampo), Village Hub
+- [Turner Osswald](https://openprojectberkeley.com/board/turner-osswald), Get to the Surface
+- [Leo Li](https://openprojectberkeley.com/board/leo-li), CalConnect
+- [Jamil Shirinov](https://openprojectberkeley.com/board/jamil-shirinov), CalConnect
+- [James Apuyan](https://openprojectberkeley.com/board/james-apuyan), CalConnect
+- [Keira Tan](https://openprojectberkeley.com/board/keira-tan), Trinket
+- [Johanna Flores](https://openprojectberkeley.com/board/johanna-flores), Trinket
+- [Karthik Subramanian](https://openprojectberkeley.com/board/karthik-subramanian), Cabal
+- [Christopher Chang](https://openprojectberkeley.com/board/christopher-chang), Cabal
+- [Nishaad Sovani](https://openprojectberkeley.com/board/nishaad-sovani), NeoQuest
+- [Siddharth Garimella](https://openprojectberkeley.com/board/siddharth-garimella), NeoQuest
+- [Emily Yue](https://openprojectberkeley.com/board/emily-yue), NeoQuest
+- [Harshini Pulivarthi](https://openprojectberkeley.com/board/harshini-pulivarthi), CurbIQ
+- [Sneha Atmakur](https://openprojectberkeley.com/board/sneha-atmakur), CurbIQ
+- [Chad Park](https://openprojectberkeley.com/board/chad-park), SightLine
+- [Ryan Lin](https://openprojectberkeley.com/board/ryan-lin), SightLine
+- [Austin Tenbrink](https://openprojectberkeley.com/board/austin-tenbrink), SightLine
+- [Caden Luu](https://openprojectberkeley.com/board/caden-luu), Sortify
+- [Janice Lin](https://openprojectberkeley.com/board/janice-lin), TrailMate
+- [Melody Shane](https://openprojectberkeley.com/board/melody-shane), TrailMate
+- [Miles Petrick](https://openprojectberkeley.com/board/miles-petrick), TrailMate
+- [Navya Lella](https://openprojectberkeley.com/board/navya-lella), NothingButNet
+- [Ayah Elzein](https://openprojectberkeley.com/board/ayah-elzein), NothingButNet
+- [Joseph Ong](https://openprojectberkeley.com/board/joseph-ong), Property Damage
+- [Zander Rosenzweig](https://openprojectberkeley.com/board/zander-rosenzweig), Property Damage
+- [Leo Park](https://openprojectberkeley.com/board/leo-park), Induction
+- [Haaziq Kazi](https://openprojectberkeley.com/board/haaziq-kazi), Induction
+- [Matthew Djumin](https://openprojectberkeley.com/board/matthew-djumin), Induction
+- [Matthew Rodrigues](https://openprojectberkeley.com/board/matthew-rodrigues), ChessBlitz
+- [Yashom Kapoor](https://openprojectberkeley.com/board/yashom-kapoor), ChessBlitz
+- [Peter Lourenco](https://openprojectberkeley.com/board/peter-lourenco), ChessBlitz
+- [Jason Shorey](https://openprojectberkeley.com/board/jason-shorey), DevPad
+- [Yuchan Chung](https://openprojectberkeley.com/board/yuchan-chung), DevPad
+
+## Contact Open Project
+
+Source: https://openprojectberkeley.com/contact/
+
+Questions, concerns or just want to say hello? Email [openprojectberkeley@gmail.com](mailto:openprojectberkeley@gmail.com) or use the contact form on this page.
+
+- Instagram: [@openprojectberkeley](https://www.instagram.com/openprojectberkeley/)
+- LinkedIn: [openprojectberkeley](https://linkedin.com/company/openprojectberkeley)
+- GitHub: [openprojectberkeley](https://github.com/openprojectberkeley)
+- Email: [openprojectberkeley@gmail.com](mailto:openprojectberkeley@gmail.com)
+
+## Board member pages
+
+- https://openprojectberkeley.com/board/annie-lin/
+- https://openprojectberkeley.com/board/anupriya-islam/
+- https://openprojectberkeley.com/board/arnav-mahadev/
+- https://openprojectberkeley.com/board/ashley-iattoni/
+- https://openprojectberkeley.com/board/ashley-li/
+- https://openprojectberkeley.com/board/ashwika-gampa/
+- https://openprojectberkeley.com/board/austin-tenbrink/
+- https://openprojectberkeley.com/board/ayah-elzein/
+- https://openprojectberkeley.com/board/benjamin-huang/
+- https://openprojectberkeley.com/board/caden-luu/
+- https://openprojectberkeley.com/board/chad-park/
+- https://openprojectberkeley.com/board/chester-duan/
+- https://openprojectberkeley.com/board/christopher-chang/
+- https://openprojectberkeley.com/board/cindy-wang/
+- https://openprojectberkeley.com/board/diego-llamas/
+- https://openprojectberkeley.com/board/emily-yue/
+- https://openprojectberkeley.com/board/emmanuel-elizalde-ocampo/
+- https://openprojectberkeley.com/board/felicia-ye/
+- https://openprojectberkeley.com/board/ganesh-karayi/
+- https://openprojectberkeley.com/board/haaziq-kazi/
+- https://openprojectberkeley.com/board/harshini-pulivarthi/
+- https://openprojectberkeley.com/board/helena-zhang/
+- https://openprojectberkeley.com/board/james-apuyan/
+- https://openprojectberkeley.com/board/jamil-shirinov/
+- https://openprojectberkeley.com/board/janice-lin/
+- https://openprojectberkeley.com/board/jason-shorey/
+- https://openprojectberkeley.com/board/jenny-liang/
+- https://openprojectberkeley.com/board/johanna-flores/
+- https://openprojectberkeley.com/board/jonathan-tran/
+- https://openprojectberkeley.com/board/joseph-ong/
+- https://openprojectberkeley.com/board/justin-le/
+- https://openprojectberkeley.com/board/karthik-subramanian/
+- https://openprojectberkeley.com/board/keira-tan/
+- https://openprojectberkeley.com/board/leo-li/
+- https://openprojectberkeley.com/board/leo-park/
+- https://openprojectberkeley.com/board/matthew-djumin/
+- https://openprojectberkeley.com/board/matthew-rodrigues/
+- https://openprojectberkeley.com/board/megan-nguyen/
+- https://openprojectberkeley.com/board/melody-shane/
+- https://openprojectberkeley.com/board/mia-salinas/
+- https://openprojectberkeley.com/board/miles-petrick/
+- https://openprojectberkeley.com/board/navya-lella/
+- https://openprojectberkeley.com/board/nicole-ta/
+- https://openprojectberkeley.com/board/nishaad-sovani/
+- https://openprojectberkeley.com/board/peter-lourenco/
+- https://openprojectberkeley.com/board/ryan-lin/
+- https://openprojectberkeley.com/board/sainik-ghosh/
+- https://openprojectberkeley.com/board/siddharth-garimella/
+- https://openprojectberkeley.com/board/sneha-atmakur/
+- https://openprojectberkeley.com/board/sriya-bandarupalli/
+- https://openprojectberkeley.com/board/turner-osswald/
+- https://openprojectberkeley.com/board/yashom-kapoor/
+- https://openprojectberkeley.com/board/yuchan-chung/
+- https://openprojectberkeley.com/board/zander-rosenzweig/

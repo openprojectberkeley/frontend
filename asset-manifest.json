@@ -1,7 +1,7 @@
 {
   "files": {
     "main.css": "/static/css/main.be9c16c2.css",
-    "main.js": "/static/js/main.10c29275.js",
+    "main.js": "/static/js/main.7469390a.js",
     "static/js/880.d043afb2.chunk.js": "/static/js/880.d043afb2.chunk.js",
     "static/js/453.655fe70d.chunk.js": "/static/js/453.655fe70d.chunk.js",
     "static/js/408.f5a09b94.chunk.js": "/static/js/408.f5a09b94.chunk.js",
@@ -293,13 +293,13 @@
     "static/media/atlassian.svg": "/static/media/atlassian.9a9860219eaea33aa410c38be5665c99.svg",
     "static/media/square.svg": "/static/media/square.537ac435dd9a659343ce2b00b6f09af2.svg",
     "static/media/bankofamerica.svg": "/static/media/bankofamerica.71648f0c475066c104c6bfadfe788bfa.svg",
+    "index.html": "/index.html",
     "static/media/ibm.svg": "/static/media/ibm.494a3c84bb8d49ae9137c0373e65ab28.svg",
     "static/media/lockheedmartin.svg": "/static/media/lockheedmartin.fcb6d5371d15d0e2b1fad5723b61c01a.svg",
     "static/media/doordash.svg": "/static/media/doordash.0a580cec9ea7fd8180558627cd466330.svg",
     "static/media/intel.svg": "/static/media/intel.5d02cd69413dd4d938eb3f3443d1267f.svg",
     "static/media/waymo.svg": "/static/media/waymo.edeea159b52ff2bd51d38407e0100e41.svg",
     "static/media/lg.svg": "/static/media/lg.8dac751397d624ae7cdb5072c3112fd2.svg",
-    "index.html": "/index.html",
     "static/media/paypal.svg": "/static/media/paypal.330d566090da82262c8f337ad341cbc0.svg",
     "static/media/qualcomm.svg": "/static/media/qualcomm.8b387a82bd13db1584922d32f5324cb1.svg",
     "static/media/swirl.svg": "/static/media/swirl.ddb4f22eb67360d41f08.svg",
@@ -311,13 +311,13 @@
     "static/media/coffee-cup.svg": "/static/media/coffee-cup.24bc7d101a2cfd03492ea26967fa87c3.svg",
     "static/media/person-placeholder.svg": "/static/media/person-placeholder.56faf8e558c7bfedbad966a4aa2ebf29.svg",
     "main.be9c16c2.css.map": "/static/css/main.be9c16c2.css.map",
-    "main.10c29275.js.map": "/static/js/main.10c29275.js.map",
+    "main.7469390a.js.map": "/static/js/main.7469390a.js.map",
     "880.d043afb2.chunk.js.map": "/static/js/880.d043afb2.chunk.js.map",
     "453.655fe70d.chunk.js.map": "/static/js/453.655fe70d.chunk.js.map",
     "408.f5a09b94.chunk.js.map": "/static/js/408.f5a09b94.chunk.js.map"
   },
   "entrypoints": [
     "static/css/main.be9c16c2.css",
-    "static/js/main.10c29275.js"
+    "static/js/main.7469390a.js"
   ]
 }
