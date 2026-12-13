@@ -128,8 +128,14 @@ export default function useTitleReveal({ playheadRef, lockupRef, markBoxRef, typ
       if (lockup && !('introLive' in lockup.dataset)) lockup.dataset.introLive = '';
     };
 
+    /* "at Berkeley", out of the typed box's flow just below it. */
+    const subsOf = (typed) => [...typed.querySelectorAll('[data-title-sub]')];
+
     const finish = () => {
-      if (typedRef.current) setMask(typedRef.current, '', '', '');
+      if (typedRef.current) {
+        setMask(typedRef.current, '', '', '');
+        subsOf(typedRef.current).forEach((sub) => setMask(sub, '', '', ''));
+      }
       if (markMask) {
         markMask.group.removeAttribute('mask');
         markMask.mask.remove();
@@ -157,6 +163,8 @@ export default function useTitleReveal({ playheadRef, lockupRef, markBoxRef, typ
       const lockupRect = lockup.getBoundingClientRect();
       const markRect = markBox.getBoundingClientRect();
       const typedRect = typed.getBoundingClientRect();
+      const subs = subsOf(typed);
+      const subRects = subs.map((sub) => sub.getBoundingClientRect());
       const scale = lockupRect.width / lockup.offsetWidth || 1;
       const em = Number.parseFloat(window.getComputedStyle(lockup).fontSize) * scale;
       const block = em * BLOCK_EM;
@@ -164,7 +172,12 @@ export default function useTitleReveal({ playheadRef, lockupRef, markBoxRef, typ
       if (!grid) {
         /* Over everything drawn: the two boxes, and the mark's shapes, which
            drift past the edges of theirs. */
-        const rects = [markRect, typedRect, ...[...markBox.querySelectorAll('[data-part]')].map((part) => part.getBoundingClientRect())];
+        const rects = [
+          markRect,
+          typedRect,
+          ...[...markBox.querySelectorAll('[data-part]')].map((part) => part.getBoundingClientRect()),
+          ...subRects,
+        ];
         const margin = em * MARGIN_EM;
         const gridLeft = Math.min(...rects.map((rect) => rect.left)) - margin;
         const gridTop = Math.min(...rects.map((rect) => rect.top)) - margin;
@@ -195,6 +208,10 @@ export default function useTitleReveal({ playheadRef, lockupRef, markBoxRef, typ
       const at = (rect) => `${(left - rect.left) / scale}px ${(top - rect.top) / scale}px`;
 
       setMask(typed, mask, size, at(typedRect));
+      /* The subline takes the same grid as a mask of its own: the typed box's
+         mask does not reliably reach a positioned child hanging out below it,
+         which let the part of it outside the box show before its blocks. */
+      subs.forEach((sub, index) => setMask(sub, mask, size, at(subRects[index])));
 
       if (!markMask) markMask = makeMarkMask(markBox);
 

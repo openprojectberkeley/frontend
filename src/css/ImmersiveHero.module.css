@@ -740,6 +740,36 @@
 }
 
 /*
+ * "at Berkeley", small and faint under the name and flush with its left edge.
+ * Out of the flow, so the lockup measures and aligns exactly as it did without
+ * it; useTitleReveal adds its box to the reveal's grid. Its letters lean away
+ * from the pointer as the name's do.
+ */
+.titleSub {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  margin-top: -0.15em;
+  font-family: 'Paper Mono', monospace;
+  font-weight: 700;
+  font-size: max(0.8rem, 0.17em);
+  line-height: 1;
+  white-space: pre;
+  /* Its own share of the opening's block reveal - see useTitleReveal. */
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-mode: luminance;
+}
+
+.titleSubLetter {
+  display: inline-block;
+  color: rgba(255, 255, 255, 0.5);
+  /* useTitleRepel pushes in the name's ems; scaled down so these small letters
+     lean in proportion rather than scatter. */
+  translate: calc(var(--push-x, 0px) * 0.35) calc(var(--push-y, 0px) * 0.35);
+}
+
+/*
  * Narrow screens: "Open" over "Project", left-aligned and set close, beside a
  * mark grown to the height of the pair. min-content breaks the name at the
  * space between its words, and the pair can be set larger than one line could.
@@ -757,6 +787,11 @@
     width: min-content;
     white-space: normal;
     line-height: 0.95;
+  }
+
+  /* The tight leading leaves no room under "Project" to tuck it into. */
+  .titleSub {
+    margin-top: 0.7em;
   }
 }
 

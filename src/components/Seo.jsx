@@ -42,7 +42,7 @@ import {
  */
 
 export const SITE_URL = 'https://openprojectberkeley.com';
-const SITE_NAME = 'Open Project';
+const SITE_NAME = 'Open Project @ Berkeley';
 
 const ACCEPTANCE = '100% acceptance rate';
 const MEMBERS = '250+ members';

@@ -37,6 +37,7 @@ import astronaut from '../images/circle.png';
 /* The wordmark beside the logo, a word at a time: each letter is its own
    element so it can lean away from the pointer - see useTitleRepel. */
 const TITLE_WORDS = ['Open', 'Project'];
+const TITLE_SUB = 'at Berkeley';
 
 const CTA_LABEL = 'Get Involved';
 /* The lines the tagline types out and deletes, in turn, forever. */
@@ -4117,6 +4118,18 @@ function NativeScenes() {
                       </span>
                     </Fragment>
                   ))}
+                  {/* Small and faint under the name, left-aligned with it. Inside
+                      the typed box, so it is revealed, pushed, zoomed and faded
+                      with the name - see .titleSub. The hidden space keeps the
+                      heading's text "Open Project at Berkeley". */}
+                  <span className={styles.srOnly}> </span>
+                  <span className={styles.titleSub} data-title-sub="">
+                    {[...TITLE_SUB].map((letter, index) => (
+                      <span key={index} className={styles.titleSubLetter} data-letter="">
+                        {letter}
+                      </span>
+                    ))}
+                  </span>
                 </span>
               </span>
             </h1>

@@ -35,7 +35,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap" />
-    <title>Open Project | UC Berkeley's largest tech club</title>
+    <title>Open Project @ Berkeley | UC Berkeley's largest tech club</title>
     <link rel="canonical" href="https://openprojectberkeley.com/" />
     <!-- Who the club is, for search engines and AI tools. Each page adds its
          own (an FAQ, a person) - see src/components/Seo.jsx. -->
@@ -43,8 +43,8 @@
       {
         "@context": "https://schema.org",
         "@type": "Organization",
-        "name": "Open Project",
-        "alternateName": "Open Project at Berkeley",
+        "name": "Open Project @ Berkeley",
+        "alternateName": ["Open Project at Berkeley", "Open Project"],
         "url": "https://openprojectberkeley.com/",
         "logo": "https://openprojectberkeley.com/favicon.svg",
         "image": "https://openprojectberkeley.com/cover.jpg",
@@ -63,10 +63,21 @@
         ]
       }
     </script>
-    <meta name="title" key="title" content="Open Project" />
+    <!-- The site's own name, which search engines show above its results. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Open Project @ Berkeley",
+        "alternateName": ["Open Project at Berkeley", "Open Project"],
+        "url": "https://openprojectberkeley.com/"
+      }
+    </script>
+    <meta name="title" key="title" content="Open Project @ Berkeley" />
     <meta property="og:url" content="https://openprojectberkeley.com/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Open Project" />
+    <meta property="og:site_name" content="Open Project @ Berkeley" />
+    <meta property="og:title" content="Open Project @ Berkeley" />
     <meta name="twitter:card" content="summary" />
     <meta property="og:description" content="UC Berkeley's largest tech club: 250+ members, a 100% acceptance rate, beginner-friendly workshops and team projects." />
     <meta property="og:image" content="https://openprojectberkeley.com/cover.jpg" />

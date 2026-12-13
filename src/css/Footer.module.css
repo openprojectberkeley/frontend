@@ -201,11 +201,69 @@
     display: flex;
     flex-direction: row;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-end;
     gap: 16px;
     text-align: right;
     color: rgba(2, 6, 23, 0.5);
     font-size: 14px;
     /* The footer's own side margins, so this ends under the link columns. */
     padding: 12px var(--margin-from-screen) 30px;
+}
+/* The social icons with the copyright under them, to the left. */
+.socialColumn {
+    /* The disclaimer gives way, not the copyright. */
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+}
+
+.socialColumn p {
+    margin-top: 10px;
+}
+
+/* The independence statement, with the OCF's hosting badge right above it,
+   both to the right; centred with the rest of the row on a phone. */
+.legal {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+/* Its own top margin is the gap under the badge. */
+.disclaimer {
+    max-width: 560px;
+    margin-top: 6px;
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+.ocfLink {
+    display: block;
+    line-height: 0;
+    transition: opacity 0.15s ease;
+}
+
+.ocfLink:hover,
+.ocfLink:focus-visible {
+    opacity: 0.7;
+}
+
+.ocfBadge {
+    width: 120px;
+    user-select: none;
+}
+
+@media screen and (max-width: 550px) {
+    .copyright {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .socialColumn,
+    .legal {
+        align-items: center;
+        text-align: center;
+    }
 }

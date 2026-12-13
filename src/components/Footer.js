@@ -1,6 +1,7 @@
 import styles from '../css/Footer.module.css';
 import { NavLink } from 'react-router-dom';
 import footerLogo from '../images/footerlogo.png';
+import ocfBadge from '../images/ocf-hosted-penguin.svg';
 import { NavHashLink } from 'react-router-hash-link';
 import { useState } from 'react';
 import { socials } from '../data/site';
@@ -47,28 +48,44 @@ export default function Footer() {
           </div>
         </div>
         <div className={`${styles.copyright} limitWidth`}>
-          <div className={styles.socialLinks}>
-            {socials.map(({ href, icon, name, handle }) => (
-              <a
-                key={name}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${name}: ${handle}`}
-                onPointerEnter={(event) => showHandle(handle, event.clientX, event.clientY)}
-                onPointerMove={(event) => showHandle(handle, event.clientX, event.clientY)}
-                onPointerLeave={hideHandle}
-                onFocus={(event) => {
-                  const box = event.currentTarget.getBoundingClientRect();
-                  showHandle(handle, box.left + box.width / 2, box.bottom);
-                }}
-                onBlur={hideHandle}
-              >
-                <img src={icon} alt="" className={styles.socialicons}/>
-              </a>
-            ))}
+          <div className={styles.socialColumn}>
+            <div className={styles.socialLinks}>
+              {socials.map(({ href, icon, name, handle }) => (
+                <a
+                  key={name}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${name}: ${handle}`}
+                  onPointerEnter={(event) => showHandle(handle, event.clientX, event.clientY)}
+                  onPointerMove={(event) => showHandle(handle, event.clientX, event.clientY)}
+                  onPointerLeave={hideHandle}
+                  onFocus={(event) => {
+                    const box = event.currentTarget.getBoundingClientRect();
+                    showHandle(handle, box.left + box.width / 2, box.bottom);
+                  }}
+                  onBlur={hideHandle}
+                >
+                  <img src={icon} alt="" className={styles.socialicons}/>
+                </a>
+              ))}
+            </div>
+            <p>© {new Date().getFullYear()} Open Project at Berkeley. All rights reserved.</p>
           </div>
-          <p>© {new Date().getFullYear()} Open Project at Berkeley. All rights reserved.</p>
+          <div className={styles.legal}>
+            <a
+              href="https://www.ocf.berkeley.edu"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.ocfLink}
+            >
+              <img src={ocfBadge} alt="Hosted by the OCF" className={styles.ocfBadge} />
+            </a>
+            <p className={styles.disclaimer}>
+              We are a student group acting independently of the University of California. We take
+              full responsibility for our organization and this web site.
+            </p>
+          </div>
         </div>
         {hovered && (
           <span
