@@ -36,7 +36,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap" />
     <title>Open Project @ Berkeley | UC Berkeley's largest tech club</title>
-    <link rel="canonical" href="https://openprojectberkeley.com/" />
+    <link rel="canonical" href="%REACT_APP_SITE_URL%/" />
     <!-- Who the club is, for search engines and AI tools. Each page adds its
          own (an FAQ, a person) - see src/components/Seo.jsx. -->
     <script type="application/ld+json">
@@ -45,9 +45,9 @@
         "@type": "Organization",
         "name": "Open Project @ Berkeley",
         "alternateName": ["Open Project at Berkeley", "Open Project"],
-        "url": "https://openprojectberkeley.com/",
-        "logo": "https://openprojectberkeley.com/favicon.svg",
-        "image": "https://openprojectberkeley.com/cover.jpg",
+        "url": "%REACT_APP_SITE_URL%/",
+        "logo": "%REACT_APP_SITE_URL%/favicon.svg",
+        "image": "%REACT_APP_SITE_URL%/cover.jpg",
         "description": "UC Berkeley's largest tech club: 250+ members, a 100% acceptance rate, beginner-friendly workshops and student team projects for passion and industry clients. Founded in Spring 2023.",
         "foundingDate": "2023",
         "email": "openprojectberkeley@gmail.com",
@@ -70,17 +70,17 @@
         "@type": "WebSite",
         "name": "Open Project @ Berkeley",
         "alternateName": ["Open Project at Berkeley", "Open Project"],
-        "url": "https://openprojectberkeley.com/"
+        "url": "%REACT_APP_SITE_URL%/"
       }
     </script>
     <meta name="title" key="title" content="Open Project @ Berkeley" />
-    <meta property="og:url" content="https://openprojectberkeley.com/" />
+    <meta property="og:url" content="%REACT_APP_SITE_URL%/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Open Project @ Berkeley" />
     <meta property="og:title" content="Open Project @ Berkeley" />
     <meta name="twitter:card" content="summary" />
     <meta property="og:description" content="UC Berkeley's largest tech club: 250+ members, a 100% acceptance rate, beginner-friendly workshops and team projects." />
-    <meta property="og:image" content="https://openprojectberkeley.com/cover.jpg" />
+    <meta property="og:image" content="%REACT_APP_SITE_URL%/cover.jpg" />
     <!--
       The home page's opening - see src/components/homeIntro.js. Decided here,
       before the first paint, rather than in React: the pages are pre-rendered

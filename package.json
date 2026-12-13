@@ -1,7 +1,7 @@
 {
   "name": "openproject",
   "version": "0.1.0",
-  "homepage": "https://openprojectberkeley.com",
+  "homepage": "/",
   "private": true,
   "dependencies": {
     "@testing-library/jest-dom": "^5.17.0",
@@ -23,6 +23,7 @@
   "scripts": {
     "predeploy": "npm run build",
     "deploy": "gh-pages-clean && gh-pages -d build -r https://github.com/openprojectberkeley/frontend.git",
+    "deploy:ocf": "GENERATE_SOURCEMAP=false npm run build && sh scripts/deploy-ocf.sh",
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",

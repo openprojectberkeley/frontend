@@ -11,12 +11,26 @@
  *
  * Fails the build if a pre-rendered page has no summary, so a new route, or a
  * snapshot of a link that should not be a page, is caught here.
+ *
+ * Also writes robots.txt, which names the sitemap by the site's address.
  */
 const fs = require('fs');
 const path = require('path');
 
 const BUILD = path.join(__dirname, '..', 'build');
-const SITE_URL = 'https://openprojectberkeley.com';
+
+// The site's address: from the environment if the build was given one there,
+// as react-scripts does, otherwise from .env.
+function siteUrl() {
+  if (process.env.REACT_APP_SITE_URL) return process.env.REACT_APP_SITE_URL;
+
+  const env = fs.readFileSync(path.join(__dirname, '..', '.env'), 'utf8');
+  const match = env.match(/^REACT_APP_SITE_URL=(.+)$/m);
+  if (!match) throw new Error('static-html: no REACT_APP_SITE_URL in .env');
+  return match[1].trim();
+}
+
+const SITE_URL = siteUrl();
 
 const NOSCRIPT = /<noscript>\s*You need to enable JavaScript to run this app\.\s*<\/noscript>/;
 const SUMMARY = /<article\b[^>]*\bdata-static-summary(?:="[^"]*")?[^>]*>([\s\S]*?)<\/article>/;
@@ -164,7 +178,16 @@ function main() {
 
   fs.writeFileSync(path.join(BUILD, 'llms.txt'), llmsTxt(summaries));
 
-  console.log(`static-html: ${summaries.size} pages given a no-JavaScript summary; wrote sitemap.xml and llms.txt`);
+  fs.writeFileSync(path.join(BUILD, 'robots.txt'), [
+    '# https://www.robotstxt.org/robotstxt.html',
+    'User-agent: *',
+    'Disallow:',
+    '',
+    `Sitemap: ${SITE_URL}/sitemap.xml`,
+    '',
+  ].join('\n'));
+
+  console.log(`static-html: ${summaries.size} pages given a no-JavaScript summary; wrote sitemap.xml, llms.txt and robots.txt`);
 }
 
 main();

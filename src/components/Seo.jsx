@@ -41,7 +41,8 @@ import {
  * semester; the sentences around the data are written here.
  */
 
-export const SITE_URL = 'https://openprojectberkeley.com';
+// The site's address, set in .env.
+export const SITE_URL = process.env.REACT_APP_SITE_URL;
 const SITE_NAME = 'Open Project @ Berkeley';
 
 const ACCEPTANCE = '100% acceptance rate';
