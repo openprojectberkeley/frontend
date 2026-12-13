@@ -1,7 +1,6 @@
 import styles from '../css/Footer.module.css';
 import { NavLink } from 'react-router-dom';
 import footerLogo from '../images/footerlogo.png';
-import ocfBadge from '../images/ocf-hosted-penguin.svg';
 import { NavHashLink } from 'react-router-hash-link';
 import { useState } from 'react';
 import { socials } from '../data/site';
@@ -73,14 +72,6 @@ export default function Footer() {
             <p>© {new Date().getFullYear()} Open Project at Berkeley. All rights reserved.</p>
           </div>
           <div className={styles.legal}>
-            <a
-              href="https://www.ocf.berkeley.edu"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.ocfLink}
-            >
-              <img src={ocfBadge} alt="Hosted by the OCF" className={styles.ocfBadge} />
-            </a>
             <p className={styles.disclaimer}>
               We are a student group acting independently of the University of California. We take
               full responsibility for our organization and this web site.
