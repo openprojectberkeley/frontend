@@ -9,8 +9,10 @@
  * So each one is cut to exactly what a card shows: 960x720, cropped from the
  * centre, which is the same crop the card's object-fit: cover would make. That
  * also means a portrait photo is not decoded at twice the height anyone sees.
- * JPEG rather than PNG because these are photographs: PNG is about twenty times
- * the size here for nothing visible. Anything transparent is flattened on white.
+ * WebP rather than PNG because these are photographs: PNG is about twenty times
+ * the size here for nothing visible. WebP at 78 is at least as close to the
+ * original as the mozjpeg JPEGs at 78 these used to be, and about a fifth
+ * smaller. Anything transparent is flattened on white.
  *
  * Output goes under src/images/community/thumb, and communityMoments.js imports
  * from there. Re-run with `npm run thumbs:community` after adding a photo.
@@ -37,7 +39,7 @@ async function generateCommunityThumbs() {
 
   for (const file of files) {
     const inputPath = path.join(SOURCE_DIR, file);
-    const thumbName = `${path.basename(file, path.extname(file))}.jpg`;
+    const thumbName = `${path.basename(file, path.extname(file))}.webp`;
     const outputPath = path.join(THUMB_DIR, thumbName);
 
     const before = fs.statSync(inputPath).size;
@@ -45,7 +47,7 @@ async function generateCommunityThumbs() {
       .rotate()
       .resize({ width: WIDTH, height: HEIGHT, fit: 'cover', position: 'centre' })
       .flatten({ background: '#ffffff' })
-      .jpeg({ quality: QUALITY, mozjpeg: true })
+      .webp({ quality: QUALITY, effort: 6 })
       .toFile(outputPath);
 
     const after = fs.statSync(outputPath).size;

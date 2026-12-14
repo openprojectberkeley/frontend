@@ -10,12 +10,12 @@
 import star from '../images/star.png';
 import triangle from '../images/triangle.png';
 import square from '../images/square.png';
-import bigLittle from '../images/community/thumb/big_little_3-4-26.jpg';
-import socialNight from '../images/community/thumb/squid_game_4-17-26.jpg';
-import midsems from '../images/community/thumb/midsems_fa26_10-15-26.jpg';
-import midsemsGroup from '../images/community/thumb/midsems_fa26_10-15-26_1.jpg';
-import speakerPanel from '../images/community/thumb/ibm_speaker_panel_10-20-26.jpg';
-import banquet from '../images/community/thumb/banquet_5-5-26_3.jpg';
+import bigLittle from '../images/community/thumb/big_little_3-4-26.webp';
+import socialNight from '../images/community/thumb/squid_game_4-17-26.webp';
+import midsems from '../images/community/thumb/midsems_fa26_10-15-26.webp';
+import midsemsGroup from '../images/community/thumb/midsems_fa26_10-15-26_1.webp';
+import speakerPanel from '../images/community/thumb/ibm_speaker_panel_10-20-26.webp';
+import banquet from '../images/community/thumb/banquet_5-5-26_3.webp';
 
 export const INTRO =
   "Open Project was founded at UC Berkeley in Spring 2023 by students who felt that building real things in tech shouldn't depend on clearing a gatekeeping application. We set out to make an open space where anyone curious about tech can learn the fundamentals, join a team working on something they care about, and grow into the industry alongside friends. Everything we run serves that same goal: an open community for creators working on the projects most meaningful to them.";

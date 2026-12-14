@@ -163,7 +163,25 @@ function useColumnDrift(gridRef, enabled, layoutKey) {
 /*
  * Raises .inView on each card the first time it comes into the window, which
  * plays its photo's blur in and its labels' highlight once and leaves them.
+ *
+ * The photos load lazily, as they near the window, so on a slow connection
+ * one can still be on its way when its card comes in. Then the card waits for
+ * it and plays the same reveal once it is there, rather than blurring in an
+ * empty frame and having the picture pop in after. A photo that fails to load
+ * counts as there (complete is true for it too), so its card still comes in.
  */
+function revealWhenLoaded(card) {
+  const reveal = () => card.classList.add(styles.inView);
+  const photo = card.querySelector(`.${styles.gridImage}`);
+
+  if (!photo || photo.complete) {
+    reveal();
+    return;
+  }
+  photo.addEventListener('load', reveal, { once: true });
+  photo.addEventListener('error', reveal, { once: true });
+}
+
 function useRevealOnce(gridRef) {
   useEffect(() => {
     const grid = gridRef.current;
@@ -174,7 +192,7 @@ function useRevealOnce(gridRef) {
       (entries) => {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
-          entry.target.classList.add(styles.inView);
+          revealWhenLoaded(entry.target);
           observer.unobserve(entry.target);
         });
       },
@@ -404,17 +422,21 @@ export default function Board() {
           <Link to={profilePath(person.name)} className={styles.profileLink} aria-label={`${person.name}'s profile`} />
         )}
         <div className={styles.imageWrapper}>
+          {/* Lazy: there are over a hundred of these and most are far down
+              the page. The card's reveal waits for it - see useRevealOnce. */}
           <img
             className={styles.gridImage}
             src={person.image}
             alt={person.name}
+            loading="lazy"
+            decoding="async"
           />
           {/* What the hover wipe uncovers: the person's hoverImage in
               boardMembers.js. Without one there is no wipe and the card
               keeps its photo. */}
           {hover && person.hoverImage && (
             <>
-              <img className={styles.altImage} src={person.hoverImage} alt="" aria-hidden="true" />
+              <img className={styles.altImage} src={person.hoverImage} alt="" aria-hidden="true" loading="lazy" decoding="async" />
               <span className={styles.wipe} aria-hidden="true" />
             </>
           )}

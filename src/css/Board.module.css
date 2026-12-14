@@ -361,6 +361,18 @@
         transition: none;
     }
 
+    /* The photos load lazily, so one can arrive after its card is on screen.
+       It fades in once there, opacity only, rather than popping in - see
+       useRevealOnce and DESIGN.md. */
+    .gridImage {
+        opacity: 0;
+        transition: opacity 400ms ease;
+    }
+
+    .inView .gridImage {
+        opacity: 1;
+    }
+
     /* Shown at once: the flash's keyframes would otherwise still hold the
        name see-through until they had played. */
     .flash,
