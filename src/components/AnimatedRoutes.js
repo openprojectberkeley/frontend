@@ -1,6 +1,5 @@
 import { useLocation, useRoutes } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import HomePage from './HomePage';
 import About from './About';
 import Contact from './Contact';
@@ -11,9 +10,8 @@ import MemberProfile from './MemberProfile';
 import NotFound from './NotFound';
 import Privacy from './Privacy';
 import styles from '../css/AnimatedRoutes.module.css';
-import { isLite } from './liteMode';
-import { ROUTE_EASE, ROUTE_MS } from './motion';
-const ROUTE_ORDER = ['/', '/about', '/apply', '/board', '/projects', '/contact'];
+import { normalizePath } from './routeOrder';
+import { requestWipe, wipeOn } from './wipeStore';
 
 const routes = [
   { path: '/', element: <HomePage /> },
@@ -27,109 +25,91 @@ const routes = [
   { path: '*', element: <NotFound /> },
 ];
 
-/* Where a path sits in the order: anything not in it, a member's page or the
-   not-found page, is past the end, so that leaving it for any page is going back,
-   sliding in from the left. */
-const orderOf = (path) => {
-  const index = ROUTE_ORDER.indexOf(path);
-
-  return index === -1 ? ROUTE_ORDER.length : index;
-};
-
-function normalizePath(pathname) {
-  if (pathname.length > 1 && pathname.endsWith('/')) {
-    return pathname.slice(0, -1);
-  }
-  return pathname;
+/*
+ * The browser's own scroll restoring is off: it would move the old page as
+ * soon as back or forward is pressed, while the wipe is still coming in over
+ * it. Every page opens at its top instead - see below.
+ */
+if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+  window.history.scrollRestoration = 'manual';
 }
 
-const slideVariants = {
-  enter: (direction) => ({
-    x: direction > 0 ? '100%' : '-100%',
-    opacity: 0.4,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-  },
-  exit: (direction) => ({
-    x: direction > 0 ? '-100%' : '100%',
-    opacity: 0.4,
-  }),
-};
-
+/*
+ * The page for the address, changed under the marquee wipe (see
+ * TransitionWipe).
+ *
+ * The page shown runs behind the address. When the address moves to another
+ * page - a link, back or forward, anything - the old page stays while the
+ * wipe comes in over it, and the new one takes its place the moment the
+ * screen is covered. Where the wipe doesn't play (lite mode, reduced motion)
+ * the page changes at once. A change of query or hash on the same page
+ * changes nothing here.
+ */
 export default function AnimatedRoutes() {
   const location = useLocation();
-  /* Lite mode changes page at once, as reduced motion does: the slide keeps
-     both pages - often the whole home hero - drawing for its length. */
-  const prefersReducedMotion = useReducedMotion() || isLite;
-  const element = useRoutes(routes);
+  const [shown, setShown] = useState(location);
+  const latestRef = useRef(location);
+  latestRef.current = location;
+  /* A wipe is on its way to covering the screen: whatever the address is by
+     then is the page it changes to. */
+  const waitingRef = useRef(false);
 
-  const prevPathRef = useRef(normalizePath(location.pathname));
-  const directionRef = useRef(1);
-  const pageObserverRef = useRef(null);
-  const [containerHeight, setContainerHeight] = useState(undefined);
+  const element = useRoutes(routes, shown);
+  const shownPath = normalizePath(shown.pathname);
 
-  const currentPath = normalizePath(location.pathname);
+  useLayoutEffect(() => {
+    if (location === shown) return;
 
-  if (currentPath !== prevPathRef.current) {
-    directionRef.current = orderOf(currentPath) >= orderOf(prevPathRef.current) ? 1 : -1;
-    prevPathRef.current = currentPath;
-  }
+    const to = normalizePath(location.pathname);
 
-  const transition = prefersReducedMotion
-    ? { duration: 0 }
-    : { type: 'tween', duration: ROUTE_MS / 1000, ease: ROUTE_EASE };
-
-  /*
-   * The container takes the height of the newest page, followed from the
-   * moment that page mounts. By a ref rather than an effect on the path, as
-   * AnimatePresence can mount the new page a render after the path changes: an
-   * effect could find the outgoing page still there, follow it, and collapse
-   * to nothing when it left, clipping the new page away. Only the attaching is
-   * of interest - the outgoing page detaching says nothing about the new one.
-   */
-  const trackPage = useCallback((page) => {
-    if (!page) {
+    if (to === shownPath) {
+      setShown(location);
       return;
     }
 
-    pageObserverRef.current?.disconnect();
-    setContainerHeight(page.offsetHeight);
+    if (waitingRef.current) return;
 
-    // On the next frame, as resizing the container from inside the observer's own
-    // callback, while a page is animating its height, is a ResizeObserver loop.
-    let frameId = null;
+    const swap = () => setShown(latestRef.current);
 
-    pageObserverRef.current = new ResizeObserver(() => {
-      window.cancelAnimationFrame(frameId);
-      frameId = window.requestAnimationFrame(() => setContainerHeight(page.offsetHeight));
+    if (!wipeOn()) {
+      swap();
+      return;
+    }
+
+    waitingRef.current = true;
+
+    const started = requestWipe({
+      from: shownPath,
+      to,
+      onCovered: () => {
+        waitingRef.current = false;
+        swap();
+      },
     });
-    pageObserverRef.current.observe(page);
-  }, []);
 
-  useEffect(() => () => pageObserverRef.current?.disconnect(), []);
+    if (!started) {
+      waitingRef.current = false;
+      swap();
+    }
+    // Only a new address starts anything; `shown` follows from it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location]);
+
+  /*
+   * Every page opens at its top, once it is the page shown - not when the
+   * address changes, which would jump the old page to its top while the wipe
+   * is still coming in over it. A link to a place on the page is left to
+   * whatever scrolls to it.
+   */
+  useLayoutEffect(() => {
+    if (!shown.hash) window.scrollTo(0, 0);
+  }, [shown]);
 
   return (
-    <div
-      className={styles.routeContainer}
-      style={{ height: containerHeight }}
-    >
-      <AnimatePresence initial={false} custom={directionRef.current}>
-        <motion.div
-          key={currentPath}
-          ref={trackPage}
-          custom={directionRef.current}
-          variants={slideVariants}
-          initial={prefersReducedMotion ? false : 'enter'}
-          animate="center"
-          exit={prefersReducedMotion ? undefined : 'exit'}
-          transition={transition}
-          className={styles.page}
-        >
-          {element}
-        </motion.div>
-      </AnimatePresence>
+    <div className={styles.routeContainer}>
+      <div key={shownPath} className={styles.page}>
+        {element}
+      </div>
     </div>
   );
 }

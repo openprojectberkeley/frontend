@@ -4,6 +4,8 @@ import styles from "../css/TeamCarousel.module.css";
 import { useScrambleSwap } from './ScrambleText';
 import { carouselSemesters } from '../data/teamCarousel';
 import { layerDepth, layerSources, photoSource, scrollAtTopExit, useFlatPhoto, useParallax } from './parallaxLayers';
+import { ROUTE_MS } from './motion';
+import { warmBeforeShowing } from './wipeStore';
 
 /*
  * Each semester's photo comes as a stack of parallax layers - layer1 the
@@ -43,6 +45,39 @@ const semesters = carouselSemesters.map((semester) => {
   };
 });
 
+/*
+ * The first semester's layers, decoded ahead of the Board page being shown:
+ * started as the page change to it begins, so they are ready to draw by the
+ * time the wipe uncovers them rather than all decoding in the page's first
+ * frames. The pictures are held on to once decoded, so a later visit finds
+ * them in memory rather than decoding them again. Not in lite mode or for
+ * reduced motion, which get the flat photo and no wipe to hide the work
+ * behind.
+ */
+const warmed = new Map();
+
+function warmFirstSemester() {
+  if (typeof window === 'undefined' || !semesters[0]) return;
+
+  semesters[0].layers.forEach(({ src, srcSet }) => {
+    if (warmed.has(src)) {
+      warmed.get(src).decode?.().catch(() => {});
+      return;
+    }
+
+    const image = new Image();
+    if (srcSet) {
+      image.sizes = PHOTO_SIZES;
+      image.srcset = srcSet;
+    }
+    image.src = src;
+    image.decode?.().catch(() => {});
+    warmed.set(src, image);
+  });
+}
+
+warmBeforeShowing('/board', warmFirstSemester);
+
 // How far a drag has to travel, as a share of the frame's width, to turn the
 // page - or how fast it has to be flicked, in px/ms, if it is shorter.
 const SWIPE_DISTANCE = 0.18;
@@ -66,6 +101,23 @@ const SNAP_SPRING = { type: 'spring', bounce: 0, visualDuration: 0.45 };
 // and would otherwise run through every semester.
 const WHEEL_DISTANCE = 0.12;
 const WHEEL_IDLE_MS = 180;
+// The momentum never goes quiet in time for a reader swiping again, though:
+// it runs on for a second or more, and a swipe started inside it was taken
+// for more of the last one and ignored. So a new swipe is also told apart by
+// what the momentum never does - pick up again, to more than WHEEL_PICKUP
+// times the slowest it has died down to and at least WHEEL_PICKUP_MIN px a
+// step, or turn round.
+const WHEEL_PICKUP = 2;
+const WHEEL_PICKUP_MIN = 6;
+
+// Past the first or last semester the track gives a little and no more: at
+// a third of the pull to begin with, easing off to never more than
+// EDGE_REACH of the frame's width. A sideways scroll pushing past an end
+// lets go and springs back as soon as it eases below EDGE_LET_GO of its
+// fastest - the fingers lifting, or their momentum dying down - rather than
+// riding the momentum out past the edge.
+const EDGE_REACH = 0.06;
+const EDGE_LET_GO = 0.5;
 
 // How many of a photo's layers, from the back, are its background - set per
 // semester as `back` in data/teamCarousel.js - kept to at least one and to no
@@ -271,14 +323,17 @@ export default function TeamCarousel() {
   };
 
   // Where the track would be with the semester shown and `offset` px dragged,
-  // giving way grudgingly past either end rather than following the pointer.
+  // giving way grudgingly past either end, and only so far, rather than
+  // following the pointer - see EDGE_REACH.
   const placeDragged = (from, offset) => {
     const width = widthRef.current;
     const min = -(count - 1) * width;
+    const reach = Math.max(1, width * EDGE_REACH);
+    const give = (over) => reach * (1 - Math.exp(-over / (3 * reach)));
     let x = from + offset;
 
-    if (x > 0) x /= 3;
-    if (x < min) x = min + (x - min) / 3;
+    if (x > 0) x = give(x);
+    if (x < min) x = min - give(min - x);
     trackX.set(x);
   };
 
@@ -315,16 +370,38 @@ export default function TeamCarousel() {
   /*
    * Slides load their layers once they are the current one or next to it,
    * and keep them after, so the first visit doesn't fetch every semester.
+   *
+   * The neighbours wait until the page is in and the browser has a moment:
+   * on arrival only the semester showing is drawn, so the page's first frames
+   * decode one photo's layers rather than three - which, at full size on a
+   * sharp screen, held the page change up on every visit.
    */
-  const [loaded, setLoaded] = useState(() => new Set([0, 1, count - 1]));
+  const [loaded, setLoaded] = useState(() => new Set([0]));
+  const [settled, setSettled] = useState(false);
+
+  useEffect(() => {
+    let idle = null;
+    const timer = window.setTimeout(() => {
+      if (window.requestIdleCallback) {
+        idle = window.requestIdleCallback(() => setSettled(true), { timeout: 1000 });
+      } else {
+        setSettled(true);
+      }
+    }, ROUTE_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (idle !== null) window.cancelIdleCallback?.(idle);
+    };
+  }, []);
 
   useEffect(() => {
     setLoaded((previous) => {
-      const near = [index - 1, index, index + 1].map((i) => (i + count) % count);
+      const near = (settled ? [index - 1, index, index + 1] : [index]).map((i) => (i + count) % count);
       if (near.every((i) => previous.has(i))) return previous;
       return new Set([...previous, ...near]);
     });
-  }, [index, count]);
+  }, [index, count, settled]);
 
   /*
    * Each photo's own proportions, from its first layer once it has loaded: the
@@ -461,7 +538,18 @@ export default function TeamCarousel() {
     const frame = frameRef.current;
     if (!frame) return undefined;
 
-    const gesture = { travelled: 0, turned: false, following: false, from: 0, timer: null };
+    const gesture = {
+      travelled: 0,
+      turned: false,
+      following: false,
+      from: 0,
+      timer: null,
+      // Since turning: which way it was going, and the slowest step since.
+      sign: 0,
+      floor: Infinity,
+      // Pushing past an end: the fastest step so far.
+      peak: 0,
+    };
 
     const quiet = () => {
       gesture.travelled = 0;
@@ -484,7 +572,19 @@ export default function TeamCarousel() {
       window.clearTimeout(gesture.timer);
       gesture.timer = window.setTimeout(quiet, WHEEL_IDLE_MS);
 
-      if (gesture.turned) return;
+      if (gesture.turned) {
+        const speed = Math.abs(dx);
+        const pickedUp = speed > gesture.floor * WHEEL_PICKUP && speed >= WHEEL_PICKUP_MIN;
+        // Past a px or two, so the momentum's last flicker of noise isn't one.
+        const turnedRound = Math.sign(dx) !== gesture.sign && speed >= 2;
+
+        gesture.floor = Math.min(gesture.floor, speed);
+        if (!pickedUp && !turnedRound) return;
+
+        // A new swipe, inside the last one's momentum.
+        gesture.turned = false;
+        gesture.travelled = 0;
+      }
 
       gesture.travelled += dx;
       const width = frame.offsetWidth || 1;
@@ -494,6 +594,8 @@ export default function TeamCarousel() {
 
       if (!atEnd && Math.abs(gesture.travelled) >= width * WHEEL_DISTANCE) {
         gesture.turned = true;
+        gesture.sign = Math.sign(dx);
+        gesture.floor = Infinity;
         gesture.following = false;
         setDragging(false);
         settleBack.current(current + step);
@@ -507,8 +609,28 @@ export default function TeamCarousel() {
         settleBack.current(null);
         gesture.from = trackX.get();
         gesture.following = true;
+        gesture.peak = 0;
         setDragging(true);
       }
+
+      // Past an end, letting go once the push eases off: back to the end, and
+      // the rest of this scroll ignored, as after a turn - a new swipe inside
+      // it still counts.
+      if (atEnd) {
+        const speed = Math.abs(dx);
+
+        gesture.peak = Math.max(gesture.peak, speed);
+        if (speed < gesture.peak * EDGE_LET_GO) {
+          gesture.turned = true;
+          gesture.sign = Math.sign(dx);
+          gesture.floor = speed;
+          gesture.following = false;
+          setDragging(false);
+          settleBack.current(current);
+          return;
+        }
+      }
+
       placeBack.current(gesture.from, -gesture.travelled);
     };
 

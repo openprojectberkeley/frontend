@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-11-26T10:47:06.982Z",
         "reason": "Claude: the moment <img> has no src on purpose; an IntersectionObserver writes src as the card nears the screen (lazy load, MomentStrip.jsx ~L191-213)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "montserrat",
+        "files": [
+          "src/css/TransitionWipe.module.css"
+        ],
+        "createdAt": "2026-12-16T22:09:25.152Z",
+        "reason": "Claude: Montserrat 700 is already loaded site-wide (public/index.html); here it is one of four comparison options in the opt-in ?wipe=1 demo picker, not a new default face"
       }
     ]
   }

@@ -6,8 +6,8 @@
  * and swaps, the pixel title, the stars' spin and scroll parallax, the
  * decorative loops, the typing and scrambling, the reveals' fades, the
  * pointer-following effects, the moments' clips (shown as their posters),
- * blur and drop-shadow animations, backdrop blurs and the sliding page
- * change. What stays is everything the page says, the ticker's turning over,
+ * blur and drop-shadow animations, backdrop blurs and the page change's
+ * wipe. What stays is everything the page says, the ticker's turning over,
  * and the menus' and hovers' own small transitions. The home page's scroll
  * story stays on a slow desktop; on a phone or tablet it goes too, for a still
  * page - see isStillHero.

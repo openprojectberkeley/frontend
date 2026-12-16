@@ -2,11 +2,11 @@
   position: relative;
   width: 100%;
   /*
-   * `clip`, not `hidden`. Both clip the page sliding in and out, but `hidden`
-   * also makes this a scroll container, and a scroll container is what
-   * position: sticky sticks to - so the home page's pinned stage would stick to
-   * a box that scrolls away with it and never pin at all. `clip` clips without
-   * becoming scrollable, leaving the viewport as the scrollport.
+   * `clip`, not `hidden`. Both clip what a page lets hang out past its edges,
+   * but `hidden` also makes this a scroll container, and a scroll container is
+   * what position: sticky sticks to - so the home page's pinned stage would
+   * stick to a box that scrolls away with it and never pin at all. `clip`
+   * clips without becoming scrollable, leaving the viewport as the scrollport.
    *
    * The `hidden` first is the fallback for browsers without `clip` (Safari
    * before 16): they keep the clipping and lose only the pinning.
@@ -16,8 +16,6 @@
 }
 
 .page {
-  position: absolute;
-  top: 0;
-  left: 0;
+  position: relative;
   width: 100%;
 }

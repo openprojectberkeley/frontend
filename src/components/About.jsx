@@ -117,7 +117,7 @@ export default function About() {
    * club's structure in: raised once its top is a quarter of the way up the
    * window, and left raised, so scrolling away and back finds them as they
    * were. Asked of its position rather than of an IntersectionObserver, which
-   * can miss it on a page that arrives by sliding in - see useInViewOnce.
+   * can miss it on a page that arrives under the page change - see useInViewOnce.
    */
   const arrived = useInViewOnce(nextSectionRef, 0.25);
 

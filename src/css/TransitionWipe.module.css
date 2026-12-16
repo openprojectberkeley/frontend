@@ -1,0 +1,208 @@
+/*
+ * The marquee wipe - see components/TransitionWipe.jsx.
+ *
+ * The layer is a stack of rows, each painting its own slice of the backdrop:
+ * the row blinds move each row on its own, so the backdrop can't sit on the
+ * layer behind them. Each row's backdrop is shifted up by the row's own top,
+ * --row-top, so that standing still the slices line up into one screen.
+ */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  overflow: hidden;
+  pointer-events: auto;
+  /* Type to look at, not to pick up: no selecting it, by a drag or a
+     double-click, while it passes. */
+  user-select: none;
+  -webkit-user-select: none;
+  contain: strict;
+  --wipe-ink: #fff;
+  --wipe-dim: 0.35;
+  --wipe-accent: #f9c12c;
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: var(--row-h);
+  /* Square-edged: the track runs well past the row on either side, and the
+     blinds slide the row off the screen with it. */
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  will-change: transform;
+}
+
+.track {
+  display: flex;
+  flex: none;
+  width: max-content;
+  white-space: pre;
+  font-size: var(--font-px);
+  line-height: 1;
+  animation: wipeMarqueeLeft 20s linear infinite;
+  will-change: transform;
+}
+
+.trackReverse {
+  animation-name: wipeMarqueeRight;
+}
+
+.brand {
+  color: var(--wipe-ink);
+  opacity: var(--wipe-dim);
+}
+
+.destination {
+  color: var(--wipe-accent);
+}
+
+@keyframes wipeMarqueeLeft {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes wipeMarqueeRight {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* ---- Typefaces ---------------------------------------------------------- */
+
+.layer[data-font='mono'] {
+  font-family: 'Paper Mono', monospace;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.layer[data-font='mono-heavy'] {
+  font-family: 'Paper Mono', monospace;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.layer[data-font='montserrat'] {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* One weight only: a synthesised bold would break its pixel grid. */
+.layer[data-font='pixel'] {
+  font-family: var(--font-title);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+/* ---- Backdrops ---------------------------------------------------------- */
+
+/* The site's own backdrop: the navy ramp with its grain, see index.css. */
+.layer[data-theme='night'] .row {
+  background: var(--page-backdrop);
+  background-blend-mode: var(--page-backdrop-blend);
+  background-size: auto, auto, 100vw 100vh;
+  background-position:
+    0 calc(-1 * var(--row-top)),
+    113px calc(71px - var(--row-top)),
+    0 calc(-1 * var(--row-top));
+}
+
+/* The same grain over a bigger, brighter glow that wanders while the wipe is
+   up. */
+.layer[data-theme='drift'] .row {
+  background:
+    var(--page-grain),
+    var(--page-grain),
+    radial-gradient(circle at 35% 65%, #12255e 0%, #071033 28%, #02050d 55%, #000 80%);
+  background-blend-mode: overlay, overlay, normal;
+  background-size: auto, auto, 180vw 180vh;
+  animation: wipeDrift 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes wipeDrift {
+  from {
+    background-position:
+      0 calc(-1 * var(--row-top)),
+      113px calc(71px - var(--row-top)),
+      -10vw calc(-20vh - var(--row-top));
+  }
+  to {
+    background-position:
+      0 calc(-1 * var(--row-top)),
+      113px calc(71px - var(--row-top)),
+      -70vw calc(-60vh - var(--row-top));
+  }
+}
+
+.layer[data-theme='ink'] {
+  --wipe-ink: #f9c12c;
+  --wipe-dim: 0.45;
+  --wipe-accent: #f9c12c;
+}
+
+.layer[data-theme='ink'] .row {
+  background: #000;
+}
+
+.layer[data-theme='paper'] {
+  --wipe-ink: #22114f;
+  --wipe-dim: 0.4;
+  --wipe-accent: #22114f;
+}
+
+/*
+ * The light pages' graph paper, as in the home hero and the footer: the paper,
+ * a cell, and four smaller boxes to a side inside it at a little over half the
+ * ink. Each row prints its own slice, shifted up by its top so the ruling runs
+ * on unbroken from row to row.
+ */
+.layer[data-theme='paper'] .row {
+  --sub: 32px;
+  --cell: calc(var(--sub) * 4);
+  --line: rgba(34, 17, 79, 0.07);
+  --line-fine: rgba(34, 17, 79, 0.04);
+  background-color: #fffdf8;
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px),
+    linear-gradient(to right, var(--line-fine) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line-fine) 1px, transparent 1px);
+  background-size:
+    var(--cell) var(--cell),
+    var(--cell) var(--cell),
+    var(--sub) var(--sub),
+    var(--sub) var(--sub);
+  background-position: 0 calc(-1 * var(--row-top));
+}
+
+/* The light pages' paper with nothing printed on it: near-black type on the
+   plain sheet. */
+.layer[data-theme='plain'] {
+  --wipe-ink: #1a1a1a;
+  --wipe-dim: 0.4;
+  --wipe-accent: #1a1a1a;
+}
+
+.layer[data-theme='plain'] .row {
+  background: #fffdf8;
+}
+
+.layer[data-theme='signal'] {
+  --wipe-ink: #1a1a1a;
+  --wipe-dim: 0.45;
+  --wipe-accent: #1a1a1a;
+}
+
+.layer[data-theme='signal'] .row {
+  background: #f9c12c;
+}

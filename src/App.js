@@ -1,11 +1,11 @@
 import { BrowserRouter, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
-import ScrollToTop from './components/ScrollToTop';
 import AnimatedRoutes from './components/AnimatedRoutes';
 import Seo from './components/Seo';
 import { isLite } from './components/liteMode';
 import { snapshotLayout } from './components/snapshotLayout';
+import TransitionWipe from './components/TransitionWipe';
 
 function SnapshotRouteMarker() {
   const location = useLocation();
@@ -27,10 +27,10 @@ function App() {
         <SnapshotRouteMarker />
         <Seo />
         <Header />
-        <ScrollToTop>
-          <AnimatedRoutes />
-        </ScrollToTop>
+        <AnimatedRoutes />
         <Footer />
+        {/* The page change, played over everything - see AnimatedRoutes. */}
+        <TransitionWipe />
     </BrowserRouter>
   );
 }

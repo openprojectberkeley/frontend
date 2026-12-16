@@ -2,8 +2,8 @@ import styles from '../css/ArrivalLines.module.css';
 import scrollToCentre from './scrollToCentre';
 import { ROUTE_MS, prefersReducedMotion } from './motion';
 
-/* Once the page has finished sliding in, with room for what loads as it lands
-   to move things one last time. */
+/* Once the page change has finished uncovering the page, with room for what
+   loads as it lands to move things one last time. */
 const ROUTE_SETTLE_MS = ROUTE_MS + 100;
 // How far each line is from the next, and how much thicker than that it is, so
 // that they overlap and the seams between them hardly show.

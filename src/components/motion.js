@@ -4,13 +4,11 @@
  */
 import { isLite } from './liteMode';
 
-/* How long the page change slides for - see AnimatedRoutes. Anything that has
-   to wait for a new page to be in place counts from this. */
-export const ROUTE_MS = 350;
-
-/* The page change's curve: a hard ease-out, so the new page is most of the way
-   in almost at once and settles from there. */
-export const ROUTE_EASE = [0.32, 0.72, 0, 1];
+/* How long a new page takes to be fully in place from the moment it mounts:
+   the length of the page change's reveal, as the wipe uncovers it - see
+   TransitionWipe. Anything that has to wait for a new page to be in place
+   counts from this. */
+export const ROUTE_MS = 500;
 
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&

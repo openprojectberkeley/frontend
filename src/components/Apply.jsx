@@ -274,7 +274,7 @@ function useScrollDrawing(sectionRef, spineRef, linkRefs, reducedMotion) {
       if (finished) frames.stopScroll();
     };
 
-    // On a frame rather than here, so that ScrollToTop has moved the window off
+    // On a frame rather than here, so that AnimatedRoutes has moved the window off
     // wherever the last page left it - from there, everything would be passed.
     const frames = onScrollFrame(draw, { immediate: false });
 

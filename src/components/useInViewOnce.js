@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ROUTE_MS } from './motion';
 
-/* Once the page has finished sliding in, with a frame or two to spare. */
+/* Once the page change has finished uncovering the page, with a frame or two
+   to spare. */
 const ROUTE_SETTLE_MS = ROUTE_MS + 50;
 
 /*
@@ -10,10 +11,10 @@ const ROUTE_SETTLE_MS = ROUTE_MS + 50;
  *
  * Asked of the element's position directly, on every scroll and resize and
  * once the route has settled, rather than of an IntersectionObserver: a page
- * that arrives by sliding in, scrolled to the bottom by a link from another
+ * that arrives under the page change, scrolled to the bottom by a link from another
  * page, may give an observer no change to report, and there the reader cannot
  * scroll down to give it one. First asked on the next task, not here, so that
- * ScrollToTop has moved the window off wherever the last page left it.
+ * AnimatedRoutes has moved the window off wherever the last page left it.
  *
  * Asked again whenever `layoutKey` changes, for when what is around the element
  * can bring it on screen with no scrolling at all.
