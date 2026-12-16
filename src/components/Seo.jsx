@@ -13,6 +13,7 @@ import {
 } from '../data/projectsData';
 import { INTRO, clubPipeline, projectTracks } from '../data/clubPipeline';
 import { MISSION } from '../data/aboutValues';
+import PrivacyStatement from './PrivacyStatement';
 import {
   CONTACT_EMAIL,
   CURRENT_SEMESTER,
@@ -83,6 +84,7 @@ function SiteLinks() {
         <li><a href="/board">Board and project managers</a></li>
         <li><a href="/apply">How to apply, timeline and FAQs</a></li>
         <li><a href="/contact">Contact</a></li>
+        <li><a href="/privacy">Privacy statement</a></li>
         <li><a href={PORTAL_URL}>Open Portal (coffee chats and applications)</a></li>
       </ul>
     </nav>
@@ -304,6 +306,16 @@ function ContactSummary() {
   );
 }
 
+function PrivacySummary() {
+  return (
+    <>
+      <h1>Privacy statement</h1>
+      <PrivacyStatement />
+      <SiteLinks />
+    </>
+  );
+}
+
 /* ---------- Which page is which ---------- */
 
 const normalize = (path) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
@@ -351,6 +363,12 @@ function pageFor(pathname) {
         title: `Contact | ${SITE_NAME}`,
         description: `Get in touch with Open Project, UC Berkeley's largest tech club, at ${CONTACT_EMAIL}.`,
         Summary: ContactSummary,
+      };
+    case '/privacy':
+      return {
+        title: `Privacy | ${SITE_NAME}`,
+        description: "What Open Project's website collects, and what it doesn't: no analytics, advertising or tracking cookies.",
+        Summary: PrivacySummary,
       };
     default:
       break;

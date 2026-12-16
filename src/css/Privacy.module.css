@@ -1,0 +1,72 @@
+/* The opening at the top, the statement under it in one column of reading
+   width, with enough of a page that the footer stays low on the window. */
+.page {
+  box-sizing: border-box;
+  min-height: 80vh;
+  min-height: 80dvh;
+  padding: 120px var(--margin-from-screen) 96px;
+}
+
+.statement {
+  position: relative;
+  z-index: 2;
+  max-width: 68ch;
+  margin-top: 56px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.statement h2 {
+  margin: 40px 0 8px;
+  color: #fff;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.statement h2:first-child {
+  margin-top: 0;
+}
+
+.statement p,
+.statement ul {
+  margin: 0 0 12px;
+}
+
+.statement ul {
+  padding-left: 1.25em;
+}
+
+.statement li + li {
+  margin-top: 6px;
+}
+
+.statement a {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.4);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--dur-2) var(--ease-out);
+}
+
+.statement a:hover,
+.statement a:focus-visible {
+  text-decoration-color: #F9C12C;
+}
+
+.statement p:last-child {
+  margin-top: 32px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 14px;
+}
+
+@media screen and (max-width: 768px) {
+  .page {
+    padding-top: 96px;
+  }
+
+  .statement {
+    margin-top: 40px;
+    font-size: 15px;
+  }
+}

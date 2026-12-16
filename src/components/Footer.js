@@ -76,6 +76,7 @@ export default function Footer() {
               We are a student group acting independently of the University of California. We take
               full responsibility for our organization and this web site.
             </p>
+            <NavLink to="/privacy/" className={styles.privacyLink}>Privacy statement</NavLink>
           </div>
         </div>
         {hovered && (

@@ -237,6 +237,20 @@
     line-height: 1.4;
 }
 
+.privacyLink {
+    margin-top: 4px;
+    font-size: 10px;
+    line-height: 1.4;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.privacyLink:hover,
+.privacyLink:focus-visible {
+    color: #020617;
+}
+
 @media screen and (max-width: 550px) {
     .copyright {
         flex-direction: column;

@@ -9,6 +9,7 @@ import Projects from './Projects';
 import Board from './Board';
 import MemberProfile from './MemberProfile';
 import NotFound from './NotFound';
+import Privacy from './Privacy';
 import styles from '../css/AnimatedRoutes.module.css';
 import { isLite } from './liteMode';
 import { ROUTE_EASE, ROUTE_MS } from './motion';
@@ -22,6 +23,7 @@ const routes = [
   { path: '/apply', element: <Apply /> },
   { path: '/projects', element: <Projects /> },
   { path: '/contact', element: <Contact /> },
+  { path: '/privacy', element: <Privacy /> },
   { path: '*', element: <NotFound /> },
 ];
 
