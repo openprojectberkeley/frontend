@@ -77,6 +77,7 @@ export default function Contact() {
         <div className={styles.main}>
           <div ref={headRef}>
             <JoinScene
+              titleAs="h1"
               arrived={headIn}
               reducedMotion={reducedMotion}
               title="Experience For All."

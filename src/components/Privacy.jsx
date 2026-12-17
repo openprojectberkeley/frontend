@@ -26,6 +26,7 @@ export default function Privacy() {
       <div className={`${applyStyles.applyWrapper} ${styles.page} limitWidth`}>
         <div ref={headRef} className={contactStyles.main}>
           <JoinScene
+            titleAs="h1"
             arrived={headIn}
             reducedMotion={reducedMotion}
             title="Privacy."

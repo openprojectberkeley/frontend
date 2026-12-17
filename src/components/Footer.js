@@ -13,7 +13,7 @@ export default function Footer() {
     const hideHandle = () => setHovered(null);
 
     return (
-      <div className={styles.background}>
+      <footer className={styles.background}>
         <img
           src={`${process.env.PUBLIC_URL}/favicon.svg`}
           alt=""
@@ -88,6 +88,6 @@ export default function Footer() {
             {hovered.handle}
           </span>
         )}
-      </div>
+      </footer>
     );
 }

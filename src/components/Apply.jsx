@@ -348,9 +348,9 @@ export default function Apply() {
         <div className={styles.circle}>
           <div className={styles.circleFloat}>
             <img src={circle} alt="" aria-hidden="true" />
-            <h2 className={`${styles.speechBubble} ${headIn || reducedMotion ? styles.speechBubbleIn : ''}`}>
+            <h1 className={`${styles.speechBubble} ${headIn || reducedMotion ? styles.speechBubbleIn : ''}`}>
               Join us!
-            </h2>
+            </h1>
           </div>
         </div>
 

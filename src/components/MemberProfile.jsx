@@ -254,6 +254,7 @@ export default function MemberProfile() {
 
           <div ref={headRef}>
             <JoinScene
+              titleAs="h1"
               arrived={headIn}
               reducedMotion={reducedMotion}
               title={name}

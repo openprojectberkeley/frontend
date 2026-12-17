@@ -27,7 +27,9 @@ function App() {
         <SnapshotRouteMarker />
         <Seo />
         <Header />
-        <AnimatedRoutes />
+        <main>
+          <AnimatedRoutes />
+        </main>
         <Footer />
         {/* The page change, played over everything - see AnimatedRoutes. */}
         <TransitionWipe />

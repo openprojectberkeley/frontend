@@ -38,6 +38,9 @@ import Countdown from './Countdown';
  * pointing back in front of its label. `titleAside` is set in line after the
  * heading, blurring in with it - a board member's profile links.
  *
+ * `titleAs` is the heading's element: h2 by default, as on the home page,
+ * where the scene is a section; h1 where it opens a page of its own.
+ *
  * `title={null}` leaves the heading out, for a page that sets it somewhere
  * of its own - the apply page's, in the astronaut's speech bubble.
  *
@@ -164,6 +167,7 @@ export default function JoinScene({
   headClassName = '',
   titleClassName = '',
   titleAside = null,
+  titleAs: Title = 'h2',
   runs = JOIN_RUNS,
   button = JOIN_BUTTON,
   countdown = null,
@@ -178,11 +182,11 @@ export default function JoinScene({
     <div className={`${styles.aboutHead} ${headClassName}`}>
       {title === null ? null : titleAside ? (
         <div className={styles.titleRow}>
-          <h2 className={`${styles.aboutTitle} ${shown ? styles.revealed : ''} ${titleClassName}`}>{title}</h2>
+          <Title className={`${styles.aboutTitle} ${shown ? styles.revealed : ''} ${titleClassName}`}>{title}</Title>
           <div className={`${styles.titleAside} ${shown ? styles.revealed : ''}`}>{titleAside}</div>
         </div>
       ) : (
-        <h2 className={`${styles.aboutTitle} ${shown ? styles.revealed : ''} ${titleClassName}`}>{title}</h2>
+        <Title className={`${styles.aboutTitle} ${shown ? styles.revealed : ''} ${titleClassName}`}>{title}</Title>
       )}
 
       <div className={styles.joinBody}>

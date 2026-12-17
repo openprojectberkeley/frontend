@@ -3534,8 +3534,15 @@
   color: #FAF3E0;
 }
 
+/* Greyed only as far as the text can still be read: half the cream on black
+   is 4.8:1, past the 4.5:1 the small labels need, so they drop their own
+   dimming here rather than compounding it. */
 .countdownEnded .countdownRow {
-  opacity: 0.3;
+  opacity: 0.5;
+}
+
+.countdownEnded .countdownLabel {
+  opacity: 1;
 }
 
 .countdownRow {

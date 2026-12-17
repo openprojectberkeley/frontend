@@ -337,11 +337,11 @@ export default function Projects() {
         </button>
 
         {/* Page Header */}
-        <header className={styles.pageHeader}>
+        <div className={styles.pageHeader}>
           <h1 className={styles.pageTitle}>
             <ScrambleSwap text={`${semester} Projects`} instant={reducedMotion} />
           </h1>
-        </header>
+        </div>
       </div>
 
       <div className={`${styles.content} ${styles.projectsLayout}`}>
